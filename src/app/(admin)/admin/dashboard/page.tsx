@@ -243,12 +243,12 @@ function StatCard({
   loading: boolean
 }) {
   return (
-    <div className={`bg-paper border rounded-card p-5 transition duration-200 hover:shadow-sm ${border}`}>
+    <div className={`bg-paper border rounded-card p-5 transition duration-200 hover:shadow-card ${border}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-ink-2 text-xs font-semibold">{title}</p>
           {loading ? (
-            <div className="h-8 w-20 bg-paper-3 rounded-lg animate-pulse mt-2" />
+            <div className="h-8 w-20 bg-paper-3 rounded-btn animate-pulse mt-2" />
           ) : (
             <h4 className="text-xl sm:text-2xl font-bold text-ink tracking-tight mt-1 font-mono truncate">{value}</h4>
           )}

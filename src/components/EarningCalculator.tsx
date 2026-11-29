@@ -71,7 +71,7 @@ export default function EarningCalculator() {
             </fieldset>
 
             <div>
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <label htmlFor="calc-registrations" className="label mb-0">
                   Daily successful registrations
                 </label>
@@ -96,7 +96,7 @@ export default function EarningCalculator() {
             </div>
 
             <div>
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <span className="flex items-center gap-1.5">
                   <label htmlFor="calc-payout" className="label mb-0">
                     Payout per registration (USD)

@@ -341,7 +341,7 @@ export default function AdminLinksPage() {
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           href={`/admin/links/${item.id}?type=${item.portal}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper-2 border border-rule text-xs font-semibold text-ink hover:border-accent"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-btn bg-paper-2 border border-rule text-xs font-semibold text-ink hover:border-accent"
                         >
                           <BarChart3 className="h-3.5 w-3.5 text-accent" />
                           Analytics
@@ -350,7 +350,7 @@ export default function AdminLinksPage() {
                           <button
                             disabled={togglingId === item.id}
                             onClick={() => handleToggle(item)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-btn text-xs font-semibold border transition disabled:opacity-50 ${
                               item.isActive
                                 ? 'bg-error-subtle border-error/30 text-error hover:bg-error-subtle'
                                 : 'bg-success-subtle border-success/30 text-success hover:bg-success-subtle'

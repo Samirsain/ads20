@@ -47,9 +47,9 @@ export default function TrafficRegisterPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-2rem)] items-center justify-center relative overflow-hidden -m-4 md:-m-8 bg-paper-2">
-      {/* Decorative Orbs */}
+      {/* Decorative Orbs */}
 
-      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-sm relative z-10 my-8">
+      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-card relative z-10 my-8">
         <div className="flex flex-col items-center mb-8">
           <Link href="/" aria-label="Ads2Pub home" className="mb-5 rounded-btn"><Logo height={32} priority /></Link>
           <h1 className="text-2xl font-bold text-ink tracking-tight">Create Traffic Account</h1>

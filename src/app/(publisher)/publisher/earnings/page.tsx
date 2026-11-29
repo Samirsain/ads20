@@ -214,9 +214,9 @@ export default function PublisherEarningsPage() {
           <button
             key={label}
             onClick={() => setFilter(value)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`px-3 py-1.5 rounded-btn text-xs font-semibold transition ${
               filter === value
-                ? 'bg-accent text-white shadow-sm'
+                ? 'bg-accent text-white shadow-card'
                 : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
             }`}
           >
@@ -228,7 +228,7 @@ export default function PublisherEarningsPage() {
           value={filter}
           max={today}
           onChange={(e) => setFilter(e.target.value)}
-          className="bg-paper border border-rule-strong focus:border-accent rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+          className="bg-paper border border-rule-strong focus:border-accent rounded-btn px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
         />
         {filter && (
           <button
@@ -241,7 +241,7 @@ export default function PublisherEarningsPage() {
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden md:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="hidden md:block bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

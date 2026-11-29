@@ -257,7 +257,7 @@ function PostbackLogCard({
           <button
             onClick={onRefresh}
             disabled={loading}
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-paper-2 border border-rule text-ink-2 hover:text-ink hover:bg-paper-3 transition active:translate-y-px disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-btn bg-paper-2 border border-rule text-ink-2 hover:text-ink hover:bg-paper-3 transition active:translate-y-px disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -348,7 +348,7 @@ function SettingInputCard({
             type="button"
             disabled={loading || saving}
             onClick={quickAction.onClick}
-            className="px-3 py-1.5 rounded-lg bg-accent-subtle border border-accent-soft text-accent text-xs font-semibold hover:bg-accent-subtle transition disabled:opacity-50"
+            className="px-3 py-1.5 rounded-btn bg-accent-subtle border border-accent-soft text-accent text-xs font-semibold hover:bg-accent-subtle transition disabled:opacity-50"
           >
             {quickAction.label}
           </button>
@@ -367,7 +367,7 @@ function SettingInputCard({
         <button
           onClick={onSave}
           disabled={loading || saving}
-          className="flex items-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn px-5 py-3 shadow-xs active:translate-y-px transition disabled:opacity-50 select-none text-sm shrink-0"
+          className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white font-semibold rounded-btn px-5 py-3 shadow-xs active:translate-y-px transition disabled:opacity-50 select-none text-sm shrink-0"
         >
           {saving ? (
             <>

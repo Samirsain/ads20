@@ -33,19 +33,20 @@ function Avatar({ member, className }: { member: TeamMember; className: string }
 function Facts({ member, className = "" }: { member: TeamMember; className?: string }) {
   if (member.age == null && !member.experience) return null;
   return (
-    <dl className={`flex flex-wrap gap-x-6 gap-y-2 text-sm ${className}`}>
+    // Each fact flows like a sentence, so a long experience line wraps cleanly instead of squeezing into a column.
+    <dl className={`flex flex-wrap gap-x-6 gap-y-1.5 text-sm ${className}`}>
       {member.age != null && (
-        <div className="flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-accent" aria-hidden />
-          <dt className="text-ink-2">Age</dt>
-          <dd className="font-medium text-ink num">{member.age} years</dd>
+        <div>
+          <CalendarDays className="mr-1.5 inline h-4 w-4 align-[-3px] text-accent" aria-hidden />
+          <dt className="inline text-ink-2">Age </dt>
+          <dd className="inline font-medium text-ink num">{member.age} years</dd>
         </div>
       )}
       {member.experience && (
-        <div className="flex items-center gap-2">
-          <Briefcase className="h-4 w-4 text-accent" aria-hidden />
-          <dt className="text-ink-2">Experience</dt>
-          <dd className="font-medium text-ink">{member.experience}</dd>
+        <div>
+          <Briefcase className="mr-1.5 inline h-4 w-4 align-[-3px] text-accent" aria-hidden />
+          <dt className="inline text-ink-2">Experience </dt>
+          <dd className="inline font-medium text-ink">{member.experience}</dd>
         </div>
       )}
     </dl>
@@ -64,8 +65,9 @@ function FounderBadge() {
 // The whole card is clickable via the name button's ::after overlay: valid markup, one tab stop per card.
 const stretchedButton = "text-left focus:outline-none after:absolute after:inset-0 after:rounded-card after:content-['']";
 
-const cardMotion =
-  "transition-[border-color,transform,box-shadow] duration-[var(--dur-standard)] ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-rule-strong hover:shadow-pop has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
+// Minimal profile: no card frame. The photo lifts on hover; the whole block is one focusable target.
+const personFocus =
+  "rounded-card has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-focus";
 
 function ViewProfileHint() {
   return (
@@ -92,59 +94,55 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
   return (
     <section id="leadership" className="section border-t border-rule">
       <div className="container-x">
-        <div className="max-w-[60ch]">
+        <div className="mx-auto max-w-[60ch] text-center">
           <h2 className="reveal text-section text-ink">Meet our leadership team</h2>
           <p className="reveal mt-5 text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             The people behind Ads2Pub, building the future of digital advertising.
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Founder: featured */}
-          <article className={`reveal group card relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8 lg:col-span-7 ${cardMotion}`}>
+        {/* Minimal profiles (owner request): founder on top, the two co-founders side by side below, on every screen */}
+        <div className="mx-auto mt-10 max-w-3xl">
+          <article className={`reveal group relative mx-auto flex max-w-md flex-col items-center text-center ${personFocus}`}>
             <Avatar
               member={founder}
-              className="h-40 w-40 shrink-0 rounded-card text-5xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.02] sm:h-44 sm:w-44"
+              className="h-24 w-24 shrink-0 rounded-full text-3xl ring-4 ring-accent-subtle transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.04] sm:h-32 sm:w-32 sm:text-4xl"
             />
-            <div className="min-w-0 flex-1">
+            <div className="mt-4">
               <FounderBadge />
-              <h3 className="mt-3 text-subhead font-bold text-ink">
-                <button type="button" aria-haspopup="dialog" onClick={() => openProfile(founder)} className={stretchedButton}>
-                  {founder.name}
-                </button>
-              </h3>
-              <p className="mt-1 font-medium text-accent">{founder.designation}</p>
-              {founder.bio && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-2">{founder.bio}</p>}
-              <Facts member={founder} className="mt-4" />
-              <div className="mt-5">
-                <ViewProfileHint />
-              </div>
+            </div>
+            <h3 className="mt-2 text-subhead font-bold text-ink">
+              <button type="button" aria-haspopup="dialog" onClick={() => openProfile(founder)} className={stretchedButton}>
+                {founder.name}
+              </button>
+            </h3>
+            <p className="mt-0.5 font-medium text-accent">{founder.designation}</p>
+            <Facts member={founder} className="mt-2 justify-center" />
+            <div className="mt-3">
+              <ViewProfileHint />
             </div>
           </article>
 
-          {/* Co-founders */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+          <div className="mt-10 grid grid-cols-2 gap-x-4 border-t border-rule pt-10 sm:gap-x-10">
             {coFounders.map((member, i) => (
               <article
                 key={member.id}
-                className={`reveal group card relative flex items-center gap-5 p-5 ${cardMotion}`}
+                className={`reveal group relative flex flex-col items-center text-center ${personFocus}`}
                 style={{ "--i": i + 1 } as React.CSSProperties}
               >
                 <Avatar
                   member={member}
-                  className="h-24 w-24 shrink-0 rounded-full text-2xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.03]"
+                  className="h-20 w-20 shrink-0 rounded-full text-2xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.04] sm:h-24 sm:w-24"
                 />
-                <div className="min-w-0">
-                  <h3 className="text-title font-bold text-ink">
-                    <button type="button" aria-haspopup="dialog" onClick={() => openProfile(member)} className={stretchedButton}>
-                      {member.name}
-                    </button>
-                  </h3>
-                  <p className="mt-0.5 text-sm font-medium text-accent">{member.designation}</p>
-                  <Facts member={member} className="mt-2" />
-                  <div className="mt-3">
-                    <ViewProfileHint />
-                  </div>
+                <h3 className="mt-3 text-base font-bold text-ink sm:text-title">
+                  <button type="button" aria-haspopup="dialog" onClick={() => openProfile(member)} className={stretchedButton}>
+                    {member.name}
+                  </button>
+                </h3>
+                <p className="mt-0.5 text-sm font-medium text-accent">{member.designation}</p>
+                <Facts member={member} className="mt-2 justify-center" />
+                <div className="mt-2">
+                  <ViewProfileHint />
                 </div>
               </article>
             ))}
@@ -173,7 +171,7 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
             </div>
 
             <div className="px-6 pb-8 sm:px-8">
-              <Avatar member={selected} className="relative -mt-16 h-36 w-36 rounded-card text-5xl ring-4 ring-paper sm:-mt-20 sm:h-44 sm:w-44" />
+              <Avatar member={selected} className="relative -mt-16 h-36 w-36 rounded-full text-5xl ring-4 ring-paper sm:-mt-20 sm:h-44 sm:w-44" />
               {selected.id === founder.id && (
                 <div className="mt-5">
                   <FounderBadge />

@@ -189,7 +189,7 @@ export default function AdminWithdrawalsPage() {
           <div className="flex bg-paper-3 rounded-btn p-1">
             <button
               onClick={() => setActiveTab('publisher')}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
+              className={`px-4 py-2 rounded-btn text-xs font-semibold transition ${
                 activeTab === 'publisher' ? 'bg-accent text-white shadow-xs' : 'text-ink-2'
               }`}
             >
@@ -197,7 +197,7 @@ export default function AdminWithdrawalsPage() {
             </button>
             <button
               onClick={() => setActiveTab('traffic')}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
+              className={`px-4 py-2 rounded-btn text-xs font-semibold transition ${
                 activeTab === 'traffic' ? 'bg-success text-white shadow-xs' : 'text-ink-2'
               }`}
             >
@@ -210,7 +210,7 @@ export default function AdminWithdrawalsPage() {
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                className={`px-2.5 py-1.5 rounded-btn text-xs font-semibold transition ${
                   statusFilter === st
                     ? 'bg-charcoal text-white'
                     : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
@@ -235,7 +235,7 @@ export default function AdminWithdrawalsPage() {
       </div>
 
       {/* Desktop Table (xl+ so 768px & 1024px get clean card grid without column clipping) */}
-      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -299,20 +299,20 @@ export default function AdminWithdrawalsPage() {
                               <>
                                 <button
                                   onClick={() => openActionModal(w, 'APPROVED')}
-                                  className="px-2.5 py-1 rounded-lg bg-accent-subtle hover:bg-accent text-accent hover:text-white border border-accent-soft text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-btn bg-accent-subtle hover:bg-accent text-accent hover:text-white border border-accent-soft text-xs font-semibold transition"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'PAID')}
-                                  className="p-1.5 rounded-lg bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 transition"
+                                  className="p-1.5 rounded-btn bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 transition"
                                   title="Mark Paid"
                                 >
                                   <Check className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'REJECTED')}
-                                  className="p-1.5 rounded-lg bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 transition"
+                                  className="p-1.5 rounded-btn bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 transition"
                                   title="Reject & Refund"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -323,19 +323,19 @@ export default function AdminWithdrawalsPage() {
                               <>
                                 <button
                                   onClick={() => openActionModal(w, 'PAID')}
-                                  className="px-2.5 py-1 rounded-lg bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-btn bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 text-xs font-semibold transition"
                                 >
                                   Mark Paid
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'UNCERTAIN')}
-                                  className="px-2 py-1 rounded-lg bg-warning-subtle hover:bg-warning text-warning hover:text-white border border-warning/30 text-xs font-semibold transition"
+                                  className="px-2 py-1 rounded-btn bg-warning-subtle hover:bg-warning text-warning hover:text-white border border-warning/30 text-xs font-semibold transition"
                                 >
                                   Uncertain
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'REJECTED')}
-                                  className="p-1.5 rounded-lg bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 transition"
+                                  className="p-1.5 rounded-btn bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 transition"
                                   title="Reject"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -346,13 +346,13 @@ export default function AdminWithdrawalsPage() {
                               <>
                                 <button
                                   onClick={() => openActionModal(w, 'PAID')}
-                                  className="px-2.5 py-1 rounded-lg bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-btn bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 text-xs font-semibold transition"
                                 >
                                   Confirm Paid
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'REJECTED')}
-                                  className="px-2.5 py-1 rounded-lg bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-btn bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 text-xs font-semibold transition"
                                 >
                                   Release &amp; Reject
                                 </button>
@@ -360,7 +360,7 @@ export default function AdminWithdrawalsPage() {
                             )}
                             <button
                               onClick={() => setExpandedHistoryId(isOpen ? null : w.id)}
-                              className="p-1.5 rounded-lg border border-rule text-muted hover:text-ink"
+                              className="p-1.5 rounded-btn border border-rule text-muted hover:text-ink"
                               title="View Status History"
                             >
                               <History className="h-3.5 w-3.5" />

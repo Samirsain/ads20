@@ -38,7 +38,7 @@ export const teamSchema = z
       name: z.string().trim().min(1, 'Name is required').max(80, 'Name is too long'),
       designation: z.string().trim().min(1, 'Designation is required').max(80, 'Designation is too long'),
       age: z.number().int('Age must be a whole number').min(1, 'Age is invalid').max(120, 'Age is invalid').nullable(),
-      experience: z.string().trim().max(60, 'Experience must be 60 characters or fewer'),
+      experience: z.string().trim().max(120, 'Experience must be 120 characters or fewer'),
       bio: z.string().trim().max(1200, 'Bio must be 1200 characters or fewer'),
       photo: z
         .string()

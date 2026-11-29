@@ -123,7 +123,7 @@ export default function AdminTeamPage() {
           <button
             onClick={save}
             disabled={busy}
-            className="flex items-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn px-5 py-3 shadow-xs active:translate-y-px transition disabled:opacity-50 text-sm"
+            className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white font-semibold rounded-btn px-5 py-3 shadow-xs active:translate-y-px transition disabled:opacity-50 text-sm"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {saving ? 'Saving...' : 'Save changes'}
@@ -170,7 +170,7 @@ export default function AdminTeamPage() {
                     </div>
                   )}
                   <div className="flex sm:flex-col gap-2">
-                    <label className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-accent-subtle border border-accent-soft text-accent text-xs font-semibold hover:bg-accent-subtle transition cursor-pointer ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+                    <label className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-btn bg-accent-subtle border border-accent-soft text-accent text-xs font-semibold hover:bg-accent-subtle transition cursor-pointer ${busy ? 'pointer-events-none opacity-50' : ''}`}>
                       <Upload className="h-3.5 w-3.5" />
                       {m.photo ? 'Replace' : 'Upload'}
                       <input
@@ -189,7 +189,7 @@ export default function AdminTeamPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => update(i, { photo: '' })}
-                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-paper border border-rule text-ink-2 text-xs font-semibold hover:bg-error-subtle hover:text-error transition disabled:opacity-50"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-btn bg-paper border border-rule text-ink-2 text-xs font-semibold hover:bg-error-subtle hover:text-error transition disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Remove
@@ -221,7 +221,7 @@ export default function AdminTeamPage() {
                     <input
                       className={inputCls}
                       value={m.experience}
-                      maxLength={60}
+                      maxLength={120}
                       placeholder="e.g. 3+ Years"
                       disabled={busy}
                       onChange={(e) => update(i, { experience: e.target.value })}

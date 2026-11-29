@@ -115,8 +115,9 @@ export default function Hero() {
               </svg>
               <LinkChip />
               <div className="relative h-[200px]">
-                <div className="absolute inset-x-0 top-[98px] h-1 bg-rule" />
-                <div className="channel-fill absolute inset-x-0 top-[98px] h-1 bg-accent" />
+                {/* The channel ends at the payout square (last column start + 24px padding + half the 28px node) */}
+                <div className="absolute left-0 right-[calc(25%-38px)] top-[98px] h-1 bg-rule" />
+                <div className="channel-fill absolute left-0 right-[calc(25%-38px)] top-[98px] h-1 bg-accent" />
                 <div className="absolute inset-x-0 top-[44px] grid grid-cols-4">
                   <p className="col-span-2 border-t border-rule pl-6 pt-2 text-xs font-medium text-ink-2">Today</p>
                   <p className="col-span-2 border-t border-rule pl-6 pt-2 text-xs font-medium text-ink-2">Next day</p>

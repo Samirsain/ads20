@@ -163,7 +163,7 @@ export default function PublisherDashboard() {
           </Link>
           <Link
             href="/publisher/withdraw"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-accent hover:opacity-95 text-white text-sm font-semibold shadow-sm transition active:translate-y-px"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-accent hover:bg-accent-hover text-white text-sm font-semibold shadow-card transition active:translate-y-px"
           >
             Withdraw
             <ArrowRight className="h-4 w-4" />
@@ -512,12 +512,12 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon: Icon, description, accent, loading, badge }: StatCardProps) {
   return (
-    <div className={`bg-paper border rounded-card p-5 shadow-xs transition duration-200 hover:shadow-sm ${accent}`}>
+    <div className={`bg-paper border rounded-card p-5 shadow-xs transition duration-200 hover:shadow-card ${accent}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-ink-2 text-xs font-semibold">{title}</p>
           {loading ? (
-            <div className="h-8 w-24 bg-paper-3 rounded-lg animate-pulse mt-2" />
+            <div className="h-8 w-24 bg-paper-3 rounded-btn animate-pulse mt-2" />
           ) : (
             <h4 className="text-2xl font-bold text-ink tracking-tight mt-1 font-mono tabular-nums truncate">{value}</h4>
           )}

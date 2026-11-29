@@ -155,7 +155,7 @@ export default function TrafficEarningsPage() {
               onClick={() => setFilterMode(mode)}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-btn text-sm font-semibold border transition active:translate-y-px ${
                 filterMode === mode
-                  ? 'bg-accent text-white border-accent shadow-sm'
+                  ? 'bg-accent text-white border-accent shadow-card'
                   : 'bg-paper text-ink-2 border-rule hover:border-accent hover:text-accent'
               }`}
             >
@@ -198,7 +198,7 @@ export default function TrafficEarningsPage() {
 
       {/* Summary Card */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-charcoal text-white rounded-card p-5 border border-rule-dark shadow-sm">
+        <div className="bg-charcoal text-white rounded-card p-5 border border-rule-dark shadow-card">
           <div className="flex items-center gap-2 mb-1 text-muted">
             <DollarSign className="h-4 w-4 text-success" />
             <span className="text-xs font-semibold">
@@ -206,7 +206,7 @@ export default function TrafficEarningsPage() {
             </span>
           </div>
           {loading ? (
-            <div className="h-8 w-28 bg-paper/20 rounded-lg animate-pulse mt-1" />
+            <div className="h-8 w-28 bg-paper/20 rounded-btn animate-pulse mt-1" />
           ) : (
             <p className="text-3xl font-display font-semibold num tabular-nums">${Number(totalAmount).toFixed(2)}</p>
           )}
@@ -217,7 +217,7 @@ export default function TrafficEarningsPage() {
             <span className="text-xs font-semibold text-ink-2">Conversions</span>
           </div>
           {loading ? (
-            <div className="h-8 w-20 bg-paper-3 rounded-lg animate-pulse mt-1" />
+            <div className="h-8 w-20 bg-paper-3 rounded-btn animate-pulse mt-1" />
           ) : (
             <p className="text-3xl font-display font-semibold num tabular-nums text-ink">{totalCount}</p>
           )}
@@ -225,7 +225,7 @@ export default function TrafficEarningsPage() {
       </div>
 
       {/* Table & Mobile Cards */}
-      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -359,14 +359,14 @@ export default function TrafficEarningsPage() {
               <button
                 onClick={() => fetchEarnings(page - 1)}
                 disabled={page <= 1 || loading}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rule text-xs font-medium text-ink-2 hover:bg-paper-3 disabled:opacity-40 transition"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-btn border border-rule text-xs font-medium text-ink-2 hover:bg-paper-3 disabled:opacity-40 transition"
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Prev
               </button>
               <button
                 onClick={() => fetchEarnings(page + 1)}
                 disabled={page >= totalPages || loading}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rule text-xs font-medium text-ink-2 hover:bg-paper-3 disabled:opacity-40 transition"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-btn border border-rule text-xs font-medium text-ink-2 hover:bg-paper-3 disabled:opacity-40 transition"
               >
                 Next <ChevronRight className="h-3.5 w-3.5" />
               </button>

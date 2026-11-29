@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Logo from "@/components/Logo";
+import { InstallAppButton } from "@/components/PwaManager";
 
 const COLUMNS = [
   {
@@ -41,13 +41,8 @@ export default function Footer() {
             <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-on-dark-2">
               Ads2Pub is a high-performance smart traffic monetization system connecting social media networks to optimized campaigns. Next-day settlement with daily payouts ($15 minimum).
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/publisher/register" className="btn btn-inverse btn-sm">
-                Sign up free
-              </Link>
-              <Link href="/publisher/login" className="btn btn-sm border-rule-dark text-on-dark hover:bg-charcoal-2">
-                Login
-              </Link>
+            <div className="mt-6">
+              <InstallAppButton compact />
             </div>
           </div>
 

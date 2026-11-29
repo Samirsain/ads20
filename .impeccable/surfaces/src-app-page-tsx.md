@@ -9,7 +9,7 @@ Scope: public homepage (/), visitor mode Persuade. Audience: social-first publis
 
 ## Direction contract
 
-THESIS: Every click is a lane that converges into a payout. The page refuses the category default of a centred headline over three feature cards and a stats row; it shows the mechanism instead.
+THESIS: Every click is a lane that converges into a payout. The page refuses the category default of a centred headline over three feature cards; it shows the mechanism instead. Owner pins (not drift): the quiet row of owner-confirmed figures directly under the hero was approved in the owner's layout sketch on 2026-11-29, and the leadership PRD explicitly requires a "Founder" badge on the founder's card.
 
 OWN-WORLD: White and off-white ground, Corporate Emerald #006B4F only on actions and the brand lanes, one charcoal #101C19 band for the payout schedule and a charcoal footer. Manrope 700 heads, Inter body. 6px buttons, 10px cards, 1px #DFE5E1 hairlines, minimal shadow. The logo kit's lane geometry (thick strokes, S-curve convergence, square placement) is the only ornament.
 

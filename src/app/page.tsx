@@ -26,28 +26,29 @@ export default async function Home() {
       <main className="flex-grow">
         <Hero />
         <HowItWorks />
+        {/* Moved up (owner request): the team is reachable after a short scroll on mobile */}
+        <LeadershipTeam members={team} />
         <EarningCalculator />
         <SupportedSources />
         <Features />
         <PaymentsSection />
-        <Advertise />
-        <LeadershipTeam members={team} />
 
-        {/* Closing conversion */}
+        {/* Closing conversion: one path per audience */}
         <section className="section border-t border-rule">
-          <div className="container-x flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="reveal max-w-[34ch]">
+          <div className="container-x grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-0">
+            <div className="reveal lg:pr-10">
               <h2 className="text-section text-ink">Start earning today.</h2>
-              <p className="mt-4 text-lead text-ink-2">Free account, next-day settlement, daily payouts from $15.</p>
+              <p className="mt-4 max-w-[40ch] text-lead text-ink-2">Free publisher account with next-day settlement in IST.</p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link href="/publisher/register" className="btn btn-primary btn-lg">
+                  Sign up free
+                </Link>
+                <Link href="/publisher/login" className="btn btn-secondary btn-lg">
+                  Login
+                </Link>
+              </div>
             </div>
-            <div className="reveal flex flex-col gap-3 sm:flex-row" style={{ "--i": 1 } as React.CSSProperties}>
-              <Link href="/publisher/register" className="btn btn-primary btn-lg">
-                Sign up free
-              </Link>
-              <Link href="/publisher/login" className="btn btn-secondary btn-lg">
-                Login
-              </Link>
-            </div>
+            <Advertise />
           </div>
         </section>
       </main>

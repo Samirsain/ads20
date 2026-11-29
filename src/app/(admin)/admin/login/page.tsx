@@ -62,7 +62,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper-2 p-4">
-      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-sm">
+      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-card">
         <div className="flex flex-col items-center mb-8">
           <Link href="/" aria-label="Ads2Pub home" className="mb-5 rounded-btn"><Logo height={32} priority /></Link>
           <h1 className="text-2xl font-bold text-ink tracking-tight">Admin Portal</h1>
@@ -112,7 +112,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-charcoal hover:bg-charcoal-2 text-white font-medium rounded-btn py-3 shadow-sm active:translate-y-px transition disabled:opacity-50 disabled:pointer-events-none mt-8"
+            className="w-full flex items-center justify-center gap-2 bg-charcoal hover:bg-charcoal-2 text-white font-medium rounded-btn py-3 shadow-card active:translate-y-px transition disabled:opacity-50 disabled:pointer-events-none mt-8"
           >
             {loading ? (
               <>

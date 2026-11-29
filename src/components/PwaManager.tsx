@@ -118,7 +118,7 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
           <div className="bg-paper border border-rule rounded-card max-w-sm w-full p-5 space-y-3 shadow-card">
             <div className="flex items-center justify-between">
               <h4 className="font-bold text-ink text-sm">Install Ads2Pub on iOS</h4>
-              <button onClick={() => setIosModalOpen(false)} className="p-1 rounded-lg hover:bg-paper-3">
+              <button onClick={() => setIosModalOpen(false)} className="p-1 rounded-btn hover:bg-paper-3">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -182,7 +182,7 @@ export default function PwaManager() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-2.5 py-1 rounded-lg bg-warning text-white font-semibold shrink-0"
+            className="px-2.5 py-1 rounded-btn bg-warning text-white font-semibold shrink-0"
           >
             Retry
           </button>
@@ -195,7 +195,7 @@ export default function PwaManager() {
           <button
             type="button"
             onClick={applyUpdate}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-accent text-white font-semibold"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-btn bg-accent text-white font-semibold"
           >
             <RefreshCw className="h-3 w-3" /> Update
           </button>

@@ -144,7 +144,7 @@ export default function AdminEarningsPage() {
               onClick={() => setFilterMode(mode)}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-btn text-sm font-semibold border transition active:translate-y-px ${
                 filterMode === mode
-                  ? 'bg-charcoal text-white border-charcoal shadow-sm'
+                  ? 'bg-charcoal text-white border-charcoal shadow-card'
                   : 'bg-paper text-ink-2 border-rule hover:border-rule-strong hover:text-ink'
               }`}
             >
@@ -187,7 +187,7 @@ export default function AdminEarningsPage() {
 
       {/* Platform Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-charcoal text-white rounded-card p-5 shadow-sm border border-rule-dark">
+        <div className="bg-charcoal text-white rounded-card p-5 shadow-card border border-rule-dark">
           <div className="flex items-center gap-2 mb-1 text-muted">
             <DollarSign className="h-4 w-4 text-success" />
             <span className="text-xs font-semibold">
@@ -195,7 +195,7 @@ export default function AdminEarningsPage() {
             </span>
           </div>
           {loading ? (
-            <div className="h-9 w-32 bg-paper/20 rounded-lg animate-pulse mt-1" />
+            <div className="h-9 w-32 bg-paper/20 rounded-btn animate-pulse mt-1" />
           ) : (
             <p className="text-3xl sm:text-4xl font-display font-semibold num tabular-nums">${Number(data?.platformTotal ?? 0).toFixed(2)}</p>
           )}
@@ -207,9 +207,9 @@ export default function AdminEarningsPage() {
             <span className="text-xs font-semibold text-ink-2">Total Conversions</span>
           </div>
           {loading ? (
-            <div className="h-9 w-20 bg-paper-3 rounded-lg animate-pulse mt-1" />
+            <div className="h-9 w-20 bg-paper-3 rounded-btn animate-pulse mt-1" />
           ) : (
-            <p className="text-3xl sm:text-4xl font-bold text-ink font-mono tabular-nums">{data?.totalConversions ?? 0}</p>
+            <p className="text-3xl sm:text-4xl font-display font-semibold text-ink num">{data?.totalConversions ?? 0}</p>
           )}
         </div>
 
@@ -219,15 +219,15 @@ export default function AdminEarningsPage() {
             <span className="text-xs font-semibold text-ink-2">Active Users</span>
           </div>
           {loading ? (
-            <div className="h-9 w-16 bg-paper-3 rounded-lg animate-pulse mt-1" />
+            <div className="h-9 w-16 bg-paper-3 rounded-btn animate-pulse mt-1" />
           ) : (
-            <p className="text-3xl sm:text-4xl font-bold text-ink font-mono tabular-nums">{data?.users.length ?? 0}</p>
+            <p className="text-3xl sm:text-4xl font-display font-semibold text-ink num">{data?.users.length ?? 0}</p>
           )}
         </div>
       </div>
 
       {/* Per-User Earnings Table & Mobile Cards */}
-      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="px-5 sm:px-6 py-4 border-b border-rule flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-accent" />
           <h2 className="font-bold text-ink text-sm">Per-User Breakdown</h2>

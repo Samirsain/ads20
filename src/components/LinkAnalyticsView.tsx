@@ -150,12 +150,12 @@ export default function LinkAnalyticsView({
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="font-mono text-xs bg-paper-2 border border-rule rounded-lg px-3 py-1.5 text-accent truncate max-w-full">
+                <span className="font-mono text-xs bg-paper-2 border border-rule rounded-btn px-3 py-1.5 text-accent truncate max-w-full">
                   {data.link.trackingUrl}
                 </span>
                 <button
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold shadow-xs hover:opacity-95 transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-accent text-white text-xs font-semibold shadow-xs hover:bg-accent-hover transition"
                 >
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied ? 'Copied!' : 'Copy Link'}
@@ -164,7 +164,7 @@ export default function LinkAnalyticsView({
                   href={data.link.trackingUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-paper border border-rule text-ink hover:bg-paper-2 text-xs font-medium transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-2 text-xs font-medium transition"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   Open
@@ -278,7 +278,7 @@ export default function LinkAnalyticsView({
           {loading ? (
             <div className="space-y-3 animate-pulse">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-8 bg-paper-3 rounded-lg" />
+                <div key={i} className="h-8 bg-paper-3 rounded-btn" />
               ))}
             </div>
           ) : !data || data.countryStats.length === 0 ? (
