@@ -62,7 +62,7 @@ export default function PublisherLoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper-2 p-4">
-      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-sm">
+      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-card">
         <div className="flex flex-col items-center mb-8">
           <Link href="/" aria-label="Ads2Pub home" className="mb-5 rounded-btn"><Logo height={32} priority /></Link>
           <h1 className="text-2xl font-bold text-ink tracking-tight">Publisher Login</h1>

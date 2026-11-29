@@ -267,7 +267,7 @@ export default function AdminSettlementPage() {
                 <button
                   onClick={() => handleRunSettlement(u.date)}
                   disabled={running !== null}
-                  className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-btn bg-accent text-white text-xs font-semibold disabled:opacity-50"
                 >
                   {running === u.date ? 'Settling...' : 'Settle Day'}
                 </button>
@@ -356,7 +356,7 @@ export default function AdminSettlementPage() {
       </div>
 
       {/* Recent Batch Runs */}
-      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="px-6 py-4 border-b border-rule">
           <h3 className="font-bold text-ink">Recent Settlement &amp; Batch Runs</h3>
         </div>

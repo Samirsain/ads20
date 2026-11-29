@@ -72,7 +72,7 @@ export default function TrafficSidebar() {
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-paper border-r border-rule shadow-sm transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-paper border-r border-rule shadow-card transition-transform duration-300 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -94,7 +94,7 @@ export default function TrafficSidebar() {
                 onClick={() => setOpen(false)}
                 className={`flex items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium transition ${
                   active
-                    ? 'bg-accent text-white shadow-sm'
+                    ? 'bg-accent text-white shadow-card'
                     : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
                 }`}
               >

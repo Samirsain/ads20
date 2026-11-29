@@ -123,9 +123,9 @@ export default function AdminPublisherEarningsPage() {
           <button
             key={label}
             onClick={() => setDateFilter(value)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`px-3 py-1.5 rounded-btn text-xs font-semibold transition ${
               dateFilter === value
-                ? 'bg-accent text-white shadow-sm'
+                ? 'bg-accent text-white shadow-card'
                 : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
             }`}
           >
@@ -137,7 +137,7 @@ export default function AdminPublisherEarningsPage() {
           value={dateFilter}
           max={today}
           onChange={e => setDateFilter(e.target.value)}
-          className="bg-paper border border-rule-strong focus:border-accent rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+          className="bg-paper border border-rule-strong focus:border-accent rounded-btn px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
         />
         <div className="ml-auto relative max-w-xs w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
@@ -170,7 +170,7 @@ export default function AdminPublisherEarningsPage() {
       )}
 
       {/* Desktop Table */}
-      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -208,8 +208,8 @@ export default function AdminPublisherEarningsPage() {
                       <div className="font-semibold text-ink">{row.publisherName}</div>
                       <div className="text-muted text-xs mt-0.5">{row.publisherEmail}</div>
                     </td>
-                    <td className="px-6 py-4 text-right font-mono text-ink">{row.impressions.toLocaleString()}</td>
-                    <td className="px-6 py-4 text-right font-mono text-accent">{row.conversions.toLocaleString()}</td>
+                    <td className="px-6 py-4 text-right num text-ink">{row.impressions.toLocaleString()}</td>
+                    <td className="px-6 py-4 text-right num text-accent">{row.conversions.toLocaleString()}</td>
                     <td className="px-6 py-4 text-right">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-success-subtle border border-success/30 text-success">
                         ${row.cpmRate.toFixed(2)} CPM

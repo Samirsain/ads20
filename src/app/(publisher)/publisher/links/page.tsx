@@ -219,7 +219,7 @@ export default function PublisherLinksPage() {
               setCreatedLink(null)
               setCreateOpen(true)
             }}
-            className="flex items-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn px-5 py-2.5 shadow-sm active:translate-y-px transition text-sm"
+            className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white font-semibold rounded-btn px-5 py-2.5 shadow-card active:translate-y-px transition text-sm"
           >
             <Plus className="h-4 w-4" />
             Create New Link
@@ -320,14 +320,14 @@ export default function PublisherLinksPage() {
                         <button
                           title="Copy short link"
                           onClick={() => copyToClipboard(link.trackingUrl, link.id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 hover:text-accent transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-accent text-ink-2 hover:text-accent transition"
                         >
                           {copiedId === link.id ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                         </button>
                         <Link
                           title="View link analytics"
                           href={`/publisher/links/${link.id}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 hover:text-accent transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-accent text-ink-2 hover:text-accent transition"
                         >
                           <BarChart3 className="h-3.5 w-3.5" />
                         </Link>
@@ -338,14 +338,14 @@ export default function PublisherLinksPage() {
                             setEditName(link.name)
                             setEditUrl(link.targetUrl)
                           }}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 hover:text-accent transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-accent text-ink-2 hover:text-accent transition"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           title="Delete link"
                           onClick={() => setDeleting(link)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-error/30 text-ink-2 hover:text-error transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-error/30 text-ink-2 hover:text-error transition"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -473,7 +473,7 @@ export default function PublisherLinksPage() {
               <h3 className="text-lg font-bold text-ink">Create New Link</h3>
               <button
                 onClick={() => setCreateOpen(false)}
-                className="text-ink-2 hover:text-ink p-1.5 rounded-lg"
+                className="text-ink-2 hover:text-ink p-1.5 rounded-btn"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -494,7 +494,7 @@ export default function PublisherLinksPage() {
                   </span>
                   <button
                     onClick={() => copyToClipboard(createdLink.url, 'modal-copy')}
-                    className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-semibold shrink-0"
+                    className="px-3 py-1.5 bg-accent text-white rounded-btn text-xs font-semibold shrink-0"
                   >
                     {copiedId === 'modal-copy' ? 'Copied!' : 'Copy'}
                   </button>
@@ -561,7 +561,7 @@ export default function PublisherLinksPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="w-full flex items-center justify-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn py-3 shadow-sm transition disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white font-semibold rounded-btn py-3 shadow-card transition disabled:opacity-50"
                 >
                   {creating ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating...</> : 'Create Link'}
                 </button>

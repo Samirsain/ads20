@@ -182,7 +182,7 @@ export default function TrafficLinksPage() {
               setCreatedLink(null)
               setModalOpen(true)
             }}
-            className="flex items-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn px-5 py-2.5 shadow-sm active:translate-y-px transition text-sm"
+            className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white font-semibold rounded-btn px-5 py-2.5 shadow-card active:translate-y-px transition text-sm"
           >
             <Plus className="h-5 w-5" />
             Create Link
@@ -244,13 +244,13 @@ export default function TrafficLinksPage() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => copyToClipboard(link.trackingUrl, link.id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
                         >
                           {copiedId === link.id ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                         </button>
                         <Link
                           href={`/traffic/links/${link.id}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
                         >
                           <BarChart3 className="h-3.5 w-3.5" />
                         </Link>
@@ -260,13 +260,13 @@ export default function TrafficLinksPage() {
                             setEditName(link.name)
                             setEditUrl(link.targetUrl)
                           }}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => setDeleting(link)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-error/30 text-ink-2 hover:text-error transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-btn bg-paper-2 border border-rule hover:border-error/30 text-ink-2 hover:text-error transition"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -371,7 +371,7 @@ export default function TrafficLinksPage() {
                   <span className="font-mono text-xs text-accent truncate flex-1">{createdLink}</span>
                   <button
                     onClick={() => copyToClipboard(createdLink, 'modal-copy')}
-                    className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-semibold"
+                    className="px-3 py-1.5 bg-accent text-white rounded-btn text-xs font-semibold"
                   >
                     {copiedId === 'modal-copy' ? 'Copied' : 'Copy'}
                   </button>

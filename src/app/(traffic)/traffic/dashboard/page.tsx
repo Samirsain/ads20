@@ -101,7 +101,7 @@ export default function TrafficDashboard() {
         <div className="flex items-center gap-2.5 flex-wrap">
           <Link
             href="/traffic/withdraw"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-white hover:bg-accent-pressed text-sm font-semibold shadow-sm transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-btn bg-accent text-white hover:bg-accent-pressed text-sm font-semibold shadow-card transition"
           >
             <CreditCard className="h-4 w-4" />
             Withdraw
@@ -313,7 +313,7 @@ function StatCard({ title, value, subtext, icon: Icon, accent, loading }: StatCa
         <div className="min-w-0">
           <p className="text-ink-2 text-xs font-semibold">{title}</p>
           {loading ? (
-            <div className="h-8 w-20 bg-paper-3 rounded-lg animate-pulse mt-2" />
+            <div className="h-8 w-20 bg-paper-3 rounded-btn animate-pulse mt-2" />
           ) : (
             <h4 className="text-xl lg:text-2xl font-display font-semibold num tabular-nums text-ink tracking-tight mt-1 truncate">
               {value}

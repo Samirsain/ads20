@@ -335,7 +335,7 @@ export default function AdminReportsPage() {
           {selectedDates.length > 0 && tab === 'active' && (
             <button
               onClick={() => openClearPreview(selectedDates)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-error hover:bg-error-hover text-white text-sm font-semibold shadow-sm transition active:translate-y-px"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-error hover:bg-error-hover text-white text-sm font-semibold shadow-card transition active:translate-y-px"
             >
               <Trash2 className="h-4 w-4" />
               Clear Selected ({selectedDates.length})
@@ -379,7 +379,7 @@ export default function AdminReportsPage() {
           onClick={() => setTab('active')}
           className={`px-4 py-2 rounded-btn text-sm font-semibold transition ${
             tab === 'active'
-              ? 'bg-accent text-white shadow-sm'
+              ? 'bg-accent text-white shadow-card'
               : 'bg-paper border border-rule text-ink-2 hover:bg-paper-3'
           }`}
         >
@@ -389,7 +389,7 @@ export default function AdminReportsPage() {
           onClick={() => setTab('archived')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-btn text-sm font-semibold transition ${
             tab === 'archived'
-              ? 'bg-accent text-white shadow-sm'
+              ? 'bg-accent text-white shadow-card'
               : 'bg-paper border border-rule text-ink-2 hover:bg-paper-3'
           }`}
         >
@@ -400,7 +400,7 @@ export default function AdminReportsPage() {
           onClick={() => setTab('audit')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-btn text-sm font-semibold transition ${
             tab === 'audit'
-              ? 'bg-accent text-white shadow-sm'
+              ? 'bg-accent text-white shadow-card'
               : 'bg-paper border border-rule text-ink-2 hover:bg-paper-3'
           }`}
         >
@@ -425,7 +425,7 @@ export default function AdminReportsPage() {
                 <button
                   key={m.id}
                   onClick={() => setDateMode(m.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  className={`px-3 py-1.5 rounded-btn text-xs font-semibold transition ${
                     dateMode === m.id
                       ? 'bg-charcoal text-white'
                       : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
@@ -447,7 +447,7 @@ export default function AdminReportsPage() {
                   type="date"
                   value={singleDate}
                   onChange={(e) => setSingleDate(e.target.value)}
-                  className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
+                  className="border border-rule-strong rounded-btn px-3 py-1.5 text-xs text-ink"
                 />
               </div>
             )}
@@ -458,14 +458,14 @@ export default function AdminReportsPage() {
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
+                  className="border border-rule-strong rounded-btn px-3 py-1.5 text-xs text-ink"
                 />
                 <span className="text-xs text-muted">to</span>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
+                  className="border border-rule-strong rounded-btn px-3 py-1.5 text-xs text-ink"
                 />
               </div>
             )}
@@ -477,7 +477,7 @@ export default function AdminReportsPage() {
                     type="date"
                     value={multiInput}
                     onChange={(e) => setMultiInput(e.target.value)}
-                    className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
+                    className="border border-rule-strong rounded-btn px-3 py-1.5 text-xs text-ink"
                   />
                   <button
                     type="button"
@@ -486,7 +486,7 @@ export default function AdminReportsPage() {
                         setMultiDates((p) => [...p, multiInput].sort())
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-btn bg-accent text-white text-xs font-semibold"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Date
                   </button>
@@ -534,7 +534,7 @@ export default function AdminReportsPage() {
           </div>
 
           {/* Reports Table (xl+ desktop) */}
-          <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+          <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-card">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -662,7 +662,7 @@ export default function AdminReportsPage() {
                           <button
                             onClick={() => openClearPreview([r.date])}
                             disabled={isTodayOrFuture}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-error/30 bg-error-subtle text-error disabled:opacity-40"
+                            className="px-3 py-1.5 rounded-btn text-xs font-semibold border border-error/30 bg-error-subtle text-error disabled:opacity-40"
                           >
                             Clear
                           </button>
@@ -672,7 +672,7 @@ export default function AdminReportsPage() {
                               setRestoreDates([r.date])
                               setRestoreReason('')
                             }}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent"
+                            className="px-3 py-1.5 rounded-btn text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent"
                           >
                             Restore
                           </button>
@@ -682,7 +682,7 @@ export default function AdminReportsPage() {
                     {isExpanded && r.breakdown.length > 0 && (
                       <div className="pt-2 border-t border-rule space-y-1.5">
                         {r.breakdown.map((b) => (
-                          <div key={`${b.accountType}-${b.accountId}`} className="flex justify-between text-xs bg-paper-2 rounded-lg px-2.5 py-1.5">
+                          <div key={`${b.accountType}-${b.accountId}`} className="flex justify-between text-xs bg-paper-2 rounded-btn px-2.5 py-1.5">
                             <span className="truncate font-medium text-ink">{b.name}</span>
                             <span className="font-display font-semibold num text-success shrink-0">${b.earnings.toFixed(2)}</span>
                           </div>
@@ -700,7 +700,7 @@ export default function AdminReportsPage() {
       {tab === 'audit' && (
         <div className="space-y-6">
           {/* Verified Backups */}
-          <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+          <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
             <div className="px-6 py-4 border-b border-rule">
               <h3 className="font-bold text-ink">Verified Report Backups</h3>
               <p className="text-xs text-ink-2">Restricted admin-only archives created prior to clearing report visibility</p>
@@ -723,12 +723,12 @@ export default function AdminReportsPage() {
                     <tr key={b.id}>
                       <td className="px-5 py-3 font-mono text-xs">{b.id}</td>
                       <td className="px-5 py-3 font-mono text-xs">{b.reportDates.join(', ')}</td>
-                      <td className="px-5 py-3 text-right font-mono">{b.recordCount}</td>
+                      <td className="px-5 py-3 text-right num">{b.recordCount}</td>
                       <td className="px-5 py-3 font-mono text-xs text-ink-2">{b.checksumSha256.slice(0, 16)}…</td>
                       <td className="px-5 py-3 text-right">
                         <button
                           onClick={() => downloadBackup(b.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-rule text-xs font-semibold hover:bg-paper-3"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-btn border border-rule text-xs font-semibold hover:bg-paper-3"
                         >
                           <Download className="h-3.5 w-3.5" /> JSON
                         </button>
@@ -741,7 +741,7 @@ export default function AdminReportsPage() {
           </div>
 
           {/* Audit Log */}
-          <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+          <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
             <div className="px-6 py-4 border-b border-rule">
               <h3 className="font-bold text-ink">Durable Admin Audit Log</h3>
             </div>
@@ -794,7 +794,7 @@ export default function AdminReportsPage() {
                 <Trash2 className="h-5 w-5 text-error" />
                 Confirm Safe Report Clearing
               </h3>
-              <button onClick={() => setClearModalOpen(false)} className="p-1.5 rounded-lg hover:bg-paper-3">
+              <button onClick={() => setClearModalOpen(false)} className="p-1.5 rounded-btn hover:bg-paper-3">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -986,9 +986,9 @@ function FragmentRow({
             {row.date}
           </button>
         </td>
-        <td className="px-4 py-3.5 text-right font-mono">{row.totalClicks.toLocaleString()}</td>
-        <td className="px-4 py-3.5 text-right font-mono">{row.validClicks.toLocaleString()}</td>
-        <td className="px-4 py-3.5 text-right font-mono text-accent">{row.conversionsCount}</td>
+        <td className="px-4 py-3.5 text-right num">{row.totalClicks.toLocaleString()}</td>
+        <td className="px-4 py-3.5 text-right num">{row.validClicks.toLocaleString()}</td>
+        <td className="px-4 py-3.5 text-right num text-accent">{row.conversionsCount}</td>
         <td className="px-4 py-3.5 text-right font-display font-semibold num text-success">${row.earnings.toFixed(4)}</td>
         <td className="px-4 py-3.5 text-center">
           <span className="px-2 py-0.5 rounded-full text-xs font-semibold border bg-paper-2 border-rule">
@@ -1013,7 +1013,7 @@ function FragmentRow({
             <button
               onClick={onClear}
               disabled={isTodayOrFuture}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-error/30 bg-error-subtle text-error hover:bg-error hover:text-white transition disabled:opacity-40"
+              className="px-2.5 py-1 rounded-btn text-xs font-semibold border border-error/30 bg-error-subtle text-error hover:bg-error hover:text-white transition disabled:opacity-40"
             >
               Clear
             </button>
@@ -1022,14 +1022,14 @@ function FragmentRow({
               {row.clearedMeta && (
                 <button
                   onClick={() => onDownloadBackup(row.clearedMeta!.backupId)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-rule hover:bg-paper-3"
+                  className="px-2.5 py-1 rounded-btn text-xs font-semibold border border-rule hover:bg-paper-3"
                 >
                   Backup
                 </button>
               )}
               <button
                 onClick={onRestore}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-btn text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition"
               >
                 <RotateCcw className="h-3 w-3" /> Restore
               </button>

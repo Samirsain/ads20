@@ -131,7 +131,7 @@ export default function AdminPublishersPage() {
       )}
 
       {/* Desktop Table */}
-      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -218,7 +218,7 @@ export default function AdminPublishersPage() {
                       <button
                         onClick={() => toggleActiveStatus(pub.id, pub.isActive)}
                         disabled={actionLoadingId === pub.id}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border active:translate-y-px transition disabled:opacity-50 ${
+                        className={`px-3.5 py-1.5 rounded-btn text-xs font-semibold border active:translate-y-px transition disabled:opacity-50 ${
                           pub.isActive
                             ? 'bg-error-subtle hover:bg-error hover:text-white border-error/30 text-error hover:border-error'
                             : 'bg-success-subtle hover:bg-success hover:text-white border-success/30 text-success hover:border-success'

@@ -256,7 +256,7 @@ export default function AdminConversionsPage() {
               value={f.from}
               max={f.to || data?.today}
               onChange={(e) => update({ from: e.target.value })}
-              className="bg-paper border border-rule-strong focus:border-accent rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+              className="bg-paper border border-rule-strong focus:border-accent rounded-btn px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
             />
             <span className="text-muted text-xs">to</span>
             <input
@@ -266,12 +266,12 @@ export default function AdminConversionsPage() {
               min={f.from || undefined}
               max={data?.today}
               onChange={(e) => update({ to: e.target.value })}
-              className="bg-paper border border-rule-strong focus:border-accent rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
+              className="bg-paper border border-rule-strong focus:border-accent rounded-btn px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
             />
             <button
               onClick={() => data && update({ from: data.today, to: data.today })}
               disabled={!data}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper-3 text-ink-2 hover:bg-paper-3 transition disabled:opacity-50"
+              className="px-3 py-1.5 rounded-btn text-xs font-semibold bg-paper-3 text-ink-2 hover:bg-paper-3 transition disabled:opacity-50"
             >
               Today
             </button>
@@ -395,7 +395,7 @@ export default function AdminConversionsPage() {
               <td className="px-5 py-4 text-right">
                 <button
                   onClick={() => update({ publisherId: p.publisherId, linkId: '' }, 'links')}
-                  className="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition"
+                  className="whitespace-nowrap px-3 py-1.5 rounded-btn text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition"
                 >
                   Open
                 </button>
@@ -435,7 +435,7 @@ export default function AdminConversionsPage() {
                 <button
                   onClick={() => update({ linkId: l.linkId }, 'records')}
                   disabled={l.conversions === 0}
-                  className="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition disabled:opacity-40 disabled:pointer-events-none"
+                  className="whitespace-nowrap px-3 py-1.5 rounded-btn text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition disabled:opacity-40 disabled:pointer-events-none"
                 >
                   View records
                 </button>
@@ -506,7 +506,7 @@ function SummaryCard({
     <div className={`bg-paper border rounded-card p-5 ${accent ? 'border-accent-soft' : 'border-rule'}`}>
       <p className="text-ink-2 text-xs font-semibold">{label}</p>
       {loading ? (
-        <div className="h-8 w-20 bg-paper-3 rounded-lg animate-pulse mt-2" />
+        <div className="h-8 w-20 bg-paper-3 rounded-btn animate-pulse mt-2" />
       ) : (
         <p className="text-3xl font-bold mt-1 text-ink">
           {(value ?? 0).toLocaleString()}
@@ -548,7 +548,7 @@ function TableShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+    <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
@@ -610,7 +610,7 @@ function Pager({
           aria-label="Previous page"
           disabled={page <= 1 || disabled}
           onClick={() => onPage(page - 1)}
-          className="p-1.5 bg-paper border border-rule rounded-lg text-ink-2 hover:text-ink disabled:opacity-50 transition"
+          className="p-1.5 bg-paper border border-rule rounded-btn text-ink-2 hover:text-ink disabled:opacity-50 transition"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -618,7 +618,7 @@ function Pager({
           aria-label="Next page"
           disabled={page >= pages || disabled}
           onClick={() => onPage(page + 1)}
-          className="p-1.5 bg-paper border border-rule rounded-lg text-ink-2 hover:text-ink disabled:opacity-50 transition"
+          className="p-1.5 bg-paper border border-rule rounded-btn text-ink-2 hover:text-ink disabled:opacity-50 transition"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

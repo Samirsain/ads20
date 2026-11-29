@@ -117,7 +117,7 @@ export default function AdminTrafficUsersPage() {
       )}
 
       {/* Table Container */}
-      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+      <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -190,7 +190,7 @@ export default function AdminTrafficUsersPage() {
                       <button
                         onClick={() => toggleActiveStatus(user.id, user.isActive)}
                         disabled={actionLoadingId === user.id}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border active:translate-y-px transition disabled:opacity-50 ${
+                        className={`px-3.5 py-1.5 rounded-btn text-xs font-semibold border active:translate-y-px transition disabled:opacity-50 ${
                           user.isActive
                             ? 'bg-error-subtle hover:bg-error hover:text-white border-error/30 text-error hover:border-error'
                             : 'bg-success-subtle hover:bg-success hover:text-white border-success/30 text-success hover:border-success'

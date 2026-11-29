@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T00:00:00Z",
+  "title": "Design System: Ads2Pub",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Corporate Emerald", "canonical": "#006B4F", "tonalRamp": ["#004532", "#00543E", "#006B4F", "#2E8A6C", "#7DBF9E", "#B6DDC7", "#CDE9D8", "#EAF4EE"] },
+      "accent-hover": { "role": "primary", "displayName": "Emerald Hover", "canonical": "#00543E" },
+      "accent-pressed": { "role": "primary", "displayName": "Emerald Pressed", "canonical": "#004532" },
+      "accent-ink": { "role": "primary", "displayName": "On Emerald", "canonical": "#FFFFFF" },
+      "accent-soft": { "role": "primary", "displayName": "Pale Emerald", "canonical": "#CDE9D8" },
+      "accent-soft-hover": { "role": "primary", "displayName": "Pale Emerald Hover", "canonical": "#B6DDC7" },
+      "accent-subtle": { "role": "primary", "displayName": "Emerald Wash", "canonical": "#EAF4EE" },
+      "charcoal": { "role": "secondary", "displayName": "Ledger Charcoal", "canonical": "#101C19", "tonalRamp": ["#0A1210", "#101C19", "#1B2924", "#2C3B36", "#4A5A54", "#7A8A83", "#A9B8B1", "#DCE3DF"] },
+      "charcoal-2": { "role": "secondary", "displayName": "Charcoal Panel", "canonical": "#1B2924" },
+      "on-dark": { "role": "secondary", "displayName": "Inverse Text", "canonical": "#FFFFFF" },
+      "on-dark-2": { "role": "secondary", "displayName": "Sage Grey", "canonical": "#A9B8B1" },
+      "rule-dark": { "role": "secondary", "displayName": "Charcoal Hairline", "canonical": "#2C3B36" },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#FFFFFF", "tonalRamp": ["#17211D", "#5D6762", "#68736D", "#C5CEC9", "#DFE5E1", "#EEF1EC", "#F6F7F4", "#FFFFFF"] },
+      "paper-2": { "role": "neutral", "displayName": "Off-White Paper", "canonical": "#F6F7F4" },
+      "paper-3": { "role": "neutral", "displayName": "Pressed Paper", "canonical": "#EEF1EC" },
+      "ink": { "role": "neutral", "displayName": "Forest Ink", "canonical": "#17211D" },
+      "ink-2": { "role": "neutral", "displayName": "Slate Ink", "canonical": "#5D6762" },
+      "muted": { "role": "neutral", "displayName": "Muted Sage", "canonical": "#68736D" },
+      "rule": { "role": "neutral", "displayName": "Hairline", "canonical": "#DFE5E1" },
+      "rule-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "#C5CEC9" },
+      "focus": { "role": "primary", "displayName": "Focus Emerald", "canonical": "#006B4F" },
+      "scrim": { "role": "neutral", "displayName": "Charcoal Scrim", "canonical": "rgb(16 28 25 / 0.6)" },
+      "success": { "role": "semantic", "displayName": "Success", "canonical": "#16803D", "tonalRamp": ["#16803D", "#EEF7F1"] },
+      "success-subtle": { "role": "semantic", "displayName": "Success Tint", "canonical": "#EEF7F1" },
+      "warning": { "role": "semantic", "displayName": "Warning", "canonical": "#B45309", "tonalRamp": ["#B45309", "#FCF0E2"] },
+      "warning-subtle": { "role": "semantic", "displayName": "Warning Tint", "canonical": "#FCF0E2" },
+      "error": { "role": "semantic", "displayName": "Error", "canonical": "#B42318", "tonalRamp": ["#912018", "#B42318", "#FBEAE8"] },
+      "error-hover": { "role": "semantic", "displayName": "Error Hover", "canonical": "#912018" },
+      "error-subtle": { "role": "semantic", "displayName": "Error Tint", "canonical": "#FBEAE8" },
+      "info": { "role": "semantic", "displayName": "Info", "canonical": "#2563EB", "tonalRamp": ["#2563EB", "#EEF3FE"] },
+      "info-subtle": { "role": "semantic", "displayName": "Info Tint", "canonical": "#EEF3FE" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Homepage hero headline only (text-display)." },
+      "page": { "displayName": "Page", "purpose": "Top heading of secondary public pages (text-page)." },
+      "headline": { "displayName": "Section", "purpose": "Public section headings (text-section)." },
+      "subhead": { "displayName": "Subhead", "purpose": "Sub-section headings (text-subhead)." },
+      "title": { "displayName": "Title", "purpose": "Card and block headings (text-title)." },
+      "figure": { "displayName": "Figure", "purpose": "Headline money and count figures, always tabular (text-figure + num)." },
+      "lead": { "displayName": "Lead", "purpose": "Section ledes and the hero pitch, about 46ch (text-lead)." },
+      "body": { "displayName": "Body", "purpose": "Default Inter text on all surfaces." },
+      "button": { "displayName": "Button", "purpose": "All .btn labels; 16px on large, 13px on small." },
+      "label": { "displayName": "Label", "purpose": "Form labels; table headers at 12px 500." },
+      "code": { "displayName": "Code", "purpose": "Literal codes only: tracking URLs, wallet addresses, TxRef, IFSC. Intentional exception to Hallmark's mono lint. Never for numbers." }
+    },
+    "shadows": [
+      { "name": "card", "value": "0 1px 2px rgb(16 28 25 / 0.05)", "purpose": "Barely-there lift for the tracking-link chip and cards resting on paper-2." },
+      { "name": "pop", "value": "0 18px 40px -18px rgb(16 28 25 / 0.32)", "purpose": "Floating layers only, such as the leadership profile dialog." },
+      { "name": "focus-ring", "value": "outline: 2px solid #006B4F; outline-offset: 2px", "purpose": "Global :focus-visible ring; pale emerald on the charcoal band." },
+      { "name": "field-focus-halo", "value": "0 0 0 3px #EAF4EE", "purpose": "Field focus halo with emerald border; error-subtle halo when aria-invalid." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.2, 0.65, 0.3, 1)", "purpose": "Default ease for hover, state and reveal transitions." },
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Hero entrance and lane draw." },
+      { "name": "dur-instant", "value": "120ms", "purpose": "Press feedback (1px translate)." },
+      { "name": "dur-hover", "value": "180ms", "purpose": "Hover colour changes." },
+      { "name": "dur-standard", "value": "240ms", "purpose": "Dialog open/close, node light-up." },
+      { "name": "dur-enter", "value": "380ms", "purpose": "Section reveal and checkpoint entrance (16px rise)." },
+      { "name": "dur-hero", "value": "620ms", "purpose": "Hero headline and pitch rise, 90ms stagger." },
+      { "name": "stagger", "value": "64ms", "purpose": "Reveal stagger per --i index." },
+      { "name": "lane-draw", "value": "900ms ease-out, 250ms + 110ms per lane", "purpose": "Hero lanes draw in once." },
+      { "name": "channel-fill", "value": "1700ms cubic-bezier(0.45, 0, 0.55, 1) from 1000ms", "purpose": "One click travels the channel; nodes light every 420ms." },
+      { "name": "reduced-motion", "value": "0.01ms", "purpose": "All animation and transition collapse under prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action per region: sign up, start earning, submit.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Start earning today</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 6px; font: 600 0.9375rem/1 Inter, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 180ms cubic-bezier(0.2, 0.65, 0.3, 1), border-color 180ms cubic-bezier(0.2, 0.65, 0.3, 1), transform 120ms cubic-bezier(0.2, 0.65, 0.3, 1); } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid #006B4F; outline-offset: 2px; } .ds-btn-primary { background: #006B4F; color: #FFFFFF; } .ds-btn-primary:hover { background: #00543E; } .ds-btn-primary:active { background: #004532; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternative action beside a primary, login, menu toggle.",
+      "html": "<button class=\"ds-btn-secondary\">Calculate potential earnings</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid #DFE5E1; border-radius: 6px; background: #FFFFFF; color: #17211D; font: 600 0.9375rem/1 Inter, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 180ms cubic-bezier(0.2, 0.65, 0.3, 1), border-color 180ms cubic-bezier(0.2, 0.65, 0.3, 1), transform 120ms; } .ds-btn-secondary:hover { background: #F6F7F4; border-color: #C5CEC9; } .ds-btn-secondary:active { background: #EEF1EC; transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid #006B4F; outline-offset: 2px; }"
+    },
+    {
+      "name": "Inverse Button",
+      "kind": "button",
+      "refersTo": "button-inverse",
+      "description": "The action on the charcoal band only.",
+      "html": "<div style=\"background:#101C19;padding:24px\"><button class=\"ds-btn-inverse\">Request payout</button></div>",
+      "css": ".ds-btn-inverse { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: 6px; background: #CDE9D8; color: #101C19; font: 600 0.9375rem/1 Inter, ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 180ms cubic-bezier(0.2, 0.65, 0.3, 1); } .ds-btn-inverse:hover { background: #B6DDC7; } .ds-btn-inverse:focus-visible { outline: 2px solid #CDE9D8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text input with label and hint; emerald border and wash halo on focus.",
+      "html": "<label class=\"ds-label\" for=\"ds-f\">Payout wallet</label><input id=\"ds-f\" class=\"ds-field\" placeholder=\"TRC20 address\"><p class=\"ds-hint\">Payouts go here at 12:00 to 2:00 PM IST.</p>",
+      "css": ".ds-label { display: block; margin-bottom: 8px; font: 500 0.8125rem/1.3 Inter, ui-sans-serif, sans-serif; color: #17211D; } .ds-field { width: 100%; min-height: 44px; padding: 12px 16px; border: 1px solid #DFE5E1; border-radius: 6px; background: #FFFFFF; color: #17211D; font: 400 0.9375rem/1.4 Inter, ui-sans-serif, sans-serif; transition: border-color 180ms cubic-bezier(0.2, 0.65, 0.3, 1), box-shadow 180ms cubic-bezier(0.2, 0.65, 0.3, 1); } .ds-field::placeholder { color: #68736D; } .ds-field:hover { border-color: #C5CEC9; } .ds-field:focus { outline: none; border-color: #006B4F; box-shadow: 0 0 0 3px #EAF4EE; } .ds-hint { margin-top: 8px; font-size: 0.8125rem; line-height: 1.45; color: #5D6762; }"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Sticky paper bar with kit lockup, five anchors, login and sign up.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-nav-logo\">Ads2Pub</span><nav><a class=\"ds-nav-link\" href=\"#\">How it works</a><a class=\"ds-nav-link\" href=\"#\">Daily payouts</a></nav><a class=\"ds-nav-cta\" href=\"#\">Sign up free</a></header>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; padding: 0 32px; background: #FFFFFF; border-bottom: 1px solid #DFE5E1; } .ds-nav-logo { font: 700 1.25rem Manrope, ui-sans-serif, sans-serif; color: #006B4F; letter-spacing: -0.022em; } .ds-nav nav { display: flex; gap: 4px; } .ds-nav-link { padding: 8px 12px; border-radius: 6px; font: 500 0.875rem Inter, ui-sans-serif, sans-serif; color: #5D6762; text-decoration: none; transition: background-color 180ms, color 180ms; } .ds-nav-link:hover { background: #F6F7F4; color: #17211D; } .ds-nav-link:focus-visible { outline: 2px solid #006B4F; outline-offset: 2px; } .ds-nav-cta { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 6px; background: #006B4F; color: #FFFFFF; font: 600 0.8125rem/1 Inter, ui-sans-serif, sans-serif; text-decoration: none; } .ds-nav-cta:hover { background: #00543E; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-brand",
+      "description": "Text-bearing semantic badge; the Founder badge is the brand variant.",
+      "html": "<span class=\"ds-badge ds-badge-brand\">Founder</span> <span class=\"ds-badge ds-badge-success\">Paid</span> <span class=\"ds-badge ds-badge-warning\">Pending</span> <span class=\"ds-badge ds-badge-error\">Rejected</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 4px; font: 500 0.75rem/1 Inter, ui-sans-serif, sans-serif; white-space: nowrap; background: #F6F7F4; color: #5D6762; } .ds-badge-brand { background: #EAF4EE; color: #006B4F; } .ds-badge-success { background: #EEF7F1; color: #16803D; } .ds-badge-warning { background: #FCF0E2; color: #B45309; } .ds-badge-error { background: #FBEAE8; color: #B42318; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Paper surface, 1px hairline, 10px corners, flat at rest.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Today's balance</h3><p class=\"ds-card-figure\">$1,284.50</p><p class=\"ds-card-note\">Settles at IST day close</p></div>",
+      "css": ".ds-card { max-width: 320px; padding: 24px; background: #FFFFFF; border: 1px solid #DFE5E1; border-radius: 10px; } .ds-card-title { margin: 0; font: 600 1.125rem/1.3 Manrope, ui-sans-serif, sans-serif; letter-spacing: -0.022em; color: #17211D; } .ds-card-figure { margin: 12px 0 0; font: 600 2rem/1.1 Manrope, ui-sans-serif, sans-serif; font-variant-numeric: tabular-nums; color: #17211D; } .ds-card-note { margin: 4px 0 0; font: 400 0.875rem/1.5 Inter, ui-sans-serif, sans-serif; color: #5D6762; }"
+    },
+    {
+      "name": "Data Table",
+      "kind": "custom",
+      "refersTo": "table-head",
+      "description": "Ledger table: off-white header, hairline rows, right-aligned tabular numbers, mono only for codes.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>TxRef</th><th class=\"ds-num\">Amount</th></tr></thead><tbody><tr><td class=\"ds-code\">TX-8F21A9</td><td class=\"ds-num\">$215.00</td></tr><tr><td class=\"ds-code\">TX-8F21B4</td><td class=\"ds-num\">$1,040.75</td></tr></tbody></table>",
+      "css": ".ds-table { width: 100%; border-collapse: collapse; font: 400 0.875rem Inter, ui-sans-serif, sans-serif; } .ds-table th { padding: 12px 16px; text-align: left; font: 500 0.75rem/1.3 Inter, ui-sans-serif, sans-serif; color: #5D6762; background: #F6F7F4; border-bottom: 1px solid #DFE5E1; } .ds-table td { padding: 12px 16px; border-bottom: 1px solid #DFE5E1; color: #17211D; } .ds-table tbody tr { transition: background-color 180ms; } .ds-table tbody tr:hover { background: #F6F7F4; } .ds-table .ds-num { text-align: right; font-variant-numeric: tabular-nums; } .ds-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }"
+    },
+    {
+      "name": "Convergence Strip",
+      "kind": "custom",
+      "refersTo": "link-chip",
+      "description": "Signature: emerald lanes S-curve into the tracking-link chip, then one channel lights square checkpoint nodes.",
+      "html": "<div class=\"ds-conv\"><svg viewBox=\"0 0 168 200\" width=\"120\" height=\"144\" aria-hidden=\"true\"><path class=\"ds-lane\" pathLength=\"1\" d=\"M0,28 H40 C84,28 96,54 120,76 C136,90 146,100 168,100\"/><path class=\"ds-lane\" pathLength=\"1\" d=\"M0,100 H168\"/><path class=\"ds-lane\" pathLength=\"1\" d=\"M0,172 H40 C84,172 96,146 120,124 C136,110 146,100 168,100\"/></svg><div class=\"ds-chip\"><p class=\"ds-chip-k\">Your Ads2Pub link</p><p class=\"ds-chip-v\">ads2pub.com/t/your-code</p></div><div class=\"ds-channel\"><span class=\"ds-node\"></span><span class=\"ds-node\"></span><span class=\"ds-node\"></span><span class=\"ds-node ds-node-last\"></span></div></div>",
+      "css": ".ds-conv { display: flex; align-items: center; } .ds-lane { fill: none; stroke: #006B4F; stroke-width: 8; stroke-linejoin: round; stroke-dasharray: 1; animation: ds-draw 900ms cubic-bezier(0.16, 1, 0.3, 1) both; } @keyframes ds-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } .ds-chip { padding: 12px 16px; background: #FFFFFF; border: 2px solid #006B4F; border-radius: 10px; box-shadow: 0 1px 2px rgb(16 28 25 / 0.05); } .ds-chip-k { margin: 0; font: 400 0.75rem Inter, ui-sans-serif, sans-serif; color: #5D6762; } .ds-chip-v { margin: 2px 0 0; font: 400 0.875rem ui-monospace, SFMono-Regular, Menlo, monospace; color: #17211D; } .ds-channel { position: relative; display: flex; align-items: center; justify-content: space-between; width: 240px; margin-left: 0; } .ds-channel::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: #006B4F; } .ds-node { position: relative; width: 14px; height: 16px; border-radius: 3px; background: #006B4F; } .ds-node-last { width: 28px; height: 32px; } @media (prefers-reduced-motion: reduce) { .ds-lane { animation: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Settlement Ledger",
+    "overview": "Ads2Pub reads like a well-run payments desk, not a growth-hack landing page. The ground is white and off-white paper, the type is a firm geometric sans set tight, and Corporate Emerald appears only where something can be done or where money moves. The one ornament is the logo kit's own geometry: thick emerald lanes that run straight, bend in an S-curve and converge into a single channel. On the homepage those lanes are the actual click-to-payout mechanism (sources, tracking link, click recorded, registration confirmed, settled, paid out), so the brand mark and the product explanation are the same drawing.\n\nDensity is calm on public pages (112px section gaps, 12-column asymmetric splits, a 1344px container) and tighter on the Operate screens (admin, publisher and traffic dashboards), which use the same colours, radii, borders and components with Tailwind's default small text sizes. Depth comes from 1px hairlines and tonal steps between paper, paper-2 and paper-3, plus one charcoal band for the payout schedule and a charcoal footer. Motion is purposeful and plays once: lanes draw in, the channel fills, checkpoint nodes light in sequence, sections rise 16px on reveal, and everything becomes static under reduced motion.\n\nRejected by the owner brief: purple or indigo SaaS palettes, gradients of any kind (including gradient text), glassmorphism, glowing buttons, floating blobs, excessive pills, bento grids, cards inside cards, coloured icon tiles above headings, excessive eyebrow labels, fake logos, testimonials or statistics.",
+    "keyCharacteristics": [
+      "White-dominant (about 70% white, 20% neutral surfaces, 10% emerald) with emerald reserved for actions, active states and the brand lanes.",
+      "Manrope 700 headings with -0.022em tracking over Inter body; tabular numerals for every money figure.",
+      "6px buttons and fields, 10px cards, 4px chips, 3px lane nodes; 1px #DFE5E1 hairlines everywhere.",
+      "Flat at rest; two shadows total, both near-invisible or reserved for floating layers.",
+      "The convergence lane (8px emerald stroke, S-curve, square nodes) is the single signature motif.",
+      "One charcoal band per page for the highest-stakes content (payouts), plus the charcoal footer."
+    ],
+    "rules": [
+      { "name": "The Ten Percent Rule", "body": "Emerald covers roughly a tenth of any public screen. It marks what can be pressed, what is active, and the lanes; it never fills a decorative panel or tints a headline word.", "section": "colors" },
+      { "name": "The One Charcoal Band Rule", "body": "A public page gets at most one charcoal band in its body (the payout schedule on the homepage) plus the charcoal footer. Charcoal means \"this is about your money\" or \"you have reached the end\".", "section": "colors" },
+      { "name": "The Flat Colour Rule", "body": "No gradients anywhere: not on buttons, text, backgrounds or the logo. The logo kit forbids them and the brief bans them.", "section": "colors" },
+      { "name": "The Tabular Money Rule", "body": "Every money amount, balance, count and rate uses tabular numerals via the `num` utility (also applied to number inputs and `td.num` cells, which right-align). Columns of figures must line up digit for digit.", "section": "typography" },
+      { "name": "The Codes-Only Mono Rule", "body": "Monospace is reserved for literal strings a person copies or verifies character by character: tracking URLs (`ads2pub.com/t/your-code`), wallet addresses, TxRef transaction references, IFSC codes and similar IDs. Numbers are not codes; they use Inter or Manrope with `num`. This is an intentional exception the owner keeps even though Hallmark's linter flags monospace.", "section": "typography" },
+      { "name": "The Two Scales Rule", "body": "Public pages use the named fluid scale above (display, page, section, subhead, title, lead, figure). Operate screens (admin, publisher, traffic) keep Tailwind's default text-xs to text-3xl sizes for density. Do not mix the named scale into dashboards or Tailwind sizes into public headings.", "section": "typography" },
+      { "name": "The Quiet Case Rule", "body": "Sentence case everywhere. No uppercase eyebrows or tracked-out labels.", "section": "typography" },
+      { "name": "The Hairline-First Rule", "body": "Separate with a 1px rule before reaching for a shadow. If a surface needs a shadow to be seen, it probably needs a border or a tonal step instead.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep emerald (#006B4F) on actions, active states, links, focus and the brand lanes, around 10% of a public screen.",
+      "Do use Manrope 700 for headings with -0.022em tracking and Inter for everything else.",
+      "Do apply the `num` utility (tabular numerals) to every money amount, balance and count, and right-align numeric table columns.",
+      "Do reserve monospace for literal codes: tracking URLs, wallet addresses, TxRef, IFSC and similar IDs.",
+      "Do use the named fluid type scale on public pages and Tailwind's text-xs to text-3xl sizes on Operate screens.",
+      "Do separate surfaces with 1px #DFE5E1 hairlines and paper tones before adding shadow.",
+      "Do use the official kit lockups: primary on light, reverse on charcoal, at least 120px wide.",
+      "Do draw any new diagram or motif from the lane geometry: 8px strokes, S-curve convergence, square nodes.",
+      "Do give every badge a text label and every status a semantic colour pair.",
+      "Do play motion once and make every animated surface fully legible under reduced motion."
+    ],
+    "donts": [
+      "Don't use gradients, gradient text, glassmorphism, glows, neon, indigo or purple.",
+      "Don't place more than one charcoal band in a page body.",
+      "Don't set headings or labels in uppercase or add eyebrow labels above headings.",
+      "Don't put coloured icon tiles above headings, build bento grids, or nest cards inside cards.",
+      "Don't pill-round buttons, fields or cards; full rounding is only for circular logos and avatars.",
+      "Don't set numbers in monospace; numbers use tabular Inter or Manrope.",
+      "Don't add shadows beyond the card hairline shadow and the pop shadow.",
+      "Don't recolour, stretch, add effects to or redraw the logo.",
+      "Don't publish invented figures, testimonials or customer logos."
+    ]
+  }
+}
