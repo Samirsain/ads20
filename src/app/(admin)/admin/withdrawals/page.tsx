@@ -158,18 +158,18 @@ export default function AdminWithdrawalsPage() {
     <div className="space-y-6 lg:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <Wallet className="h-7 w-7 text-violet-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <Wallet className="h-7 w-7 text-accent" />
             Withdrawals &amp; Payout Lifecycle
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-ink-2 text-sm mt-1">
             Pending &rarr; Approved &rarr; Paid / Rejected / Uncertain with atomic reservation tracking
           </p>
         </div>
         <button
           onClick={fetchWithdrawals}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-sm font-medium self-start sm:self-auto"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-3 text-sm font-medium self-start sm:self-auto"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -177,20 +177,20 @@ export default function AdminWithdrawalsPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">{error}</div>
       )}
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">{successMsg}</div>
+        <div className="p-4 rounded-btn bg-success-subtle border border-success/30 text-success text-sm">{successMsg}</div>
       )}
 
       {/* Tabs + Filters */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-paper border border-rule rounded-card p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-slate-100 rounded-xl p-1">
+          <div className="flex bg-paper-3 rounded-btn p-1">
             <button
               onClick={() => setActiveTab('publisher')}
               className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'publisher' ? 'bg-violet-600 text-white shadow-xs' : 'text-slate-600'
+                activeTab === 'publisher' ? 'bg-accent text-white shadow-xs' : 'text-ink-2'
               }`}
             >
               Publisher ({publisherWithdrawals.length})
@@ -198,7 +198,7 @@ export default function AdminWithdrawalsPage() {
             <button
               onClick={() => setActiveTab('traffic')}
               className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'traffic' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600'
+                activeTab === 'traffic' ? 'bg-success text-white shadow-xs' : 'text-ink-2'
               }`}
             >
               Traffic ({trafficWithdrawals.length})
@@ -212,8 +212,8 @@ export default function AdminWithdrawalsPage() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
                   statusFilter === st
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-charcoal text-white'
+                    : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
                 }`}
               >
                 {st}
@@ -223,23 +223,23 @@ export default function AdminWithdrawalsPage() {
         </div>
 
         <div className="relative w-full lg:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, email, txRef..."
-            className="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900"
+            className="w-full border border-rule-strong rounded-btn pl-9 pr-3 py-2 text-xs text-ink"
           />
         </div>
       </div>
 
       {/* Desktop Table (xl+ so 768px & 1024px get clean card grid without column clipping) */}
-      <div className="hidden xl:block bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider bg-slate-50">
+              <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
                 <th className="px-5 py-4">Requestor</th>
                 <th className="px-5 py-4">Amount</th>
                 <th className="px-5 py-4">Wallet / Network</th>
@@ -249,17 +249,17 @@ export default function AdminWithdrawalsPage() {
                 <th className="px-5 py-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-700 text-sm">
+            <tbody className="divide-y divide-rule text-ink text-sm">
               {loading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
-                    <td className="px-5 py-6" colSpan={7}><div className="h-5 bg-slate-200 rounded w-full" /></td>
+                    <td className="px-5 py-6" colSpan={7}><div className="h-5 bg-paper-3 rounded w-full" /></td>
                   </tr>
                 ))
               ) : currentList.length === 0 ? (
                 <tr>
-                  <td className="px-5 py-12 text-center text-slate-400" colSpan={7}>
-                    <AlertCircle className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+                  <td className="px-5 py-12 text-center text-muted" colSpan={7}>
+                    <AlertCircle className="h-8 w-8 text-muted mx-auto mb-2" />
                     No withdrawal requests found
                   </td>
                 </tr>
@@ -271,30 +271,27 @@ export default function AdminWithdrawalsPage() {
 
                   return (
                     <Fragment key={w.id}>
-                      <tr className="hover:bg-slate-50 transition-colors">
+                      <tr className="hover:bg-paper-2 transition-colors">
                         <td className="px-5 py-4">
-                          <div className="font-semibold text-slate-900">{requesterName}</div>
-                          <div className="text-slate-400 text-xs mt-0.5">{requesterEmail}</div>
+                          <div className="font-semibold text-ink">{requesterName}</div>
+                          <div className="text-muted text-xs mt-0.5">{requesterEmail}</div>
                         </td>
-                        <td className="px-5 py-4 font-mono font-bold text-slate-900">
+                        <td className="px-5 py-4 font-display font-semibold num text-ink">
                           ${Number(w.amount).toFixed(2)}
                         </td>
                         <td className="px-5 py-4">
-                          <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 mr-1.5">
-                            {w.network}
-                          </span>
-                          <span className="font-mono text-xs text-slate-500 break-all">{w.walletAddress}</span>
+                          <PayoutDestination network={w.network} address={w.walletAddress} />
                         </td>
-                        <td className="px-5 py-4 text-slate-500 text-xs whitespace-nowrap">
+                        <td className="px-5 py-4 text-ink-2 text-xs whitespace-nowrap">
                           {new Date(w.requestedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                         </td>
                         <td className="px-5 py-4">
                           <StatusPill status={w.status} />
                         </td>
                         <td className="px-5 py-4 text-xs space-y-0.5 max-w-[180px]">
-                          {w.txReference && <div className="font-mono text-emerald-700 truncate">Ref: {w.txReference}</div>}
-                          {w.note && <div className="text-slate-500 italic truncate">{w.note}</div>}
-                          {!w.txReference && !w.note && <span className="text-slate-400">—</span>}
+                          {w.txReference && <div className="font-mono text-success truncate">Ref: {w.txReference}</div>}
+                          {w.note && <div className="text-ink-2 italic truncate">{w.note}</div>}
+                          {!w.txReference && !w.note && <span className="text-muted">—</span>}
                         </td>
                         <td className="px-5 py-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
@@ -302,20 +299,20 @@ export default function AdminWithdrawalsPage() {
                               <>
                                 <button
                                   onClick={() => openActionModal(w, 'APPROVED')}
-                                  className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-lg bg-accent-subtle hover:bg-accent text-accent hover:text-white border border-accent-soft text-xs font-semibold transition"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'PAID')}
-                                  className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 transition"
+                                  className="p-1.5 rounded-lg bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 transition"
                                   title="Mark Paid"
                                 >
                                   <Check className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'REJECTED')}
-                                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 transition"
+                                  className="p-1.5 rounded-lg bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 transition"
                                   title="Reject & Refund"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -326,19 +323,19 @@ export default function AdminWithdrawalsPage() {
                               <>
                                 <button
                                   onClick={() => openActionModal(w, 'PAID')}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-lg bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 text-xs font-semibold transition"
                                 >
                                   Mark Paid
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'UNCERTAIN')}
-                                  className="px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-600 text-orange-700 hover:text-white border border-orange-200 text-xs font-semibold transition"
+                                  className="px-2 py-1 rounded-lg bg-warning-subtle hover:bg-warning text-warning hover:text-white border border-warning/30 text-xs font-semibold transition"
                                 >
                                   Uncertain
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'REJECTED')}
-                                  className="p-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 transition"
+                                  className="p-1.5 rounded-lg bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 transition"
                                   title="Reject"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -349,13 +346,13 @@ export default function AdminWithdrawalsPage() {
                               <>
                                 <button
                                   onClick={() => openActionModal(w, 'PAID')}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-lg bg-success-subtle hover:bg-success text-success hover:text-white border border-success/30 text-xs font-semibold transition"
                                 >
                                   Confirm Paid
                                 </button>
                                 <button
                                   onClick={() => openActionModal(w, 'REJECTED')}
-                                  className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-semibold transition"
+                                  className="px-2.5 py-1 rounded-lg bg-error-subtle hover:bg-error text-error hover:text-white border border-error/30 text-xs font-semibold transition"
                                 >
                                   Release &amp; Reject
                                 </button>
@@ -363,7 +360,7 @@ export default function AdminWithdrawalsPage() {
                             )}
                             <button
                               onClick={() => setExpandedHistoryId(isOpen ? null : w.id)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-700"
+                              className="p-1.5 rounded-lg border border-rule text-muted hover:text-ink"
                               title="View Status History"
                             >
                               <History className="h-3.5 w-3.5" />
@@ -372,23 +369,23 @@ export default function AdminWithdrawalsPage() {
                         </td>
                       </tr>
                       {isOpen && (
-                        <tr key={`${w.id}-hist`} className="bg-slate-50/70">
+                        <tr key={`${w.id}-hist`} className="bg-paper-2/70">
                           <td colSpan={7} className="px-6 py-3 text-xs">
-                            <p className="font-bold text-slate-600 uppercase mb-1.5">Audit Status History</p>
+                            <p className="font-bold text-ink-2 mb-1.5">Audit Status History</p>
                             {!w.history || w.history.length === 0 ? (
-                              <p className="text-slate-400">No history entries recorded.</p>
+                              <p className="text-muted">No history entries recorded.</p>
                             ) : (
                               <div className="space-y-1">
                                 {w.history.map((h) => (
-                                  <div key={h.id} className="flex flex-wrap gap-3 text-slate-600">
-                                    <span className="font-mono text-slate-400">
+                                  <div key={h.id} className="flex flex-wrap gap-3 text-ink-2">
+                                    <span className="font-mono text-muted">
                                       {new Date(h.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                                     </span>
                                     <span className="font-semibold">
                                       {h.fromStatus ?? 'NEW'} &rarr; {h.toStatus}
                                     </span>
                                     <span>({h.actorType})</span>
-                                    {h.txReference && <span className="font-mono text-emerald-700">Ref: {h.txReference}</span>}
+                                    {h.txReference && <span className="font-mono text-success">Ref: {h.txReference}</span>}
                                     {h.note && <span className="italic">{h.note}</span>}
                                   </div>
                                 ))}
@@ -411,20 +408,20 @@ export default function AdminWithdrawalsPage() {
         {currentList.map((w) => {
           const requesterName = activeTab === 'publisher' ? w.publisher?.name : w.user?.name
           return (
-            <div key={w.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div key={w.id} className="bg-paper border border-rule rounded-card p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-slate-900 text-sm">{requesterName}</p>
-                  <p className="font-mono text-lg font-bold text-emerald-700">${Number(w.amount).toFixed(2)}</p>
+                  <p className="font-semibold text-ink text-sm">{requesterName}</p>
+                  <p className="font-mono text-lg font-bold text-success">${Number(w.amount).toFixed(2)}</p>
                 </div>
                 <StatusPill status={w.status} />
               </div>
-              <p className="font-mono text-xs text-slate-500 break-all">{w.network} · {w.walletAddress}</p>
+              <div className="text-xs"><PayoutDestination network={w.network} address={w.walletAddress} /></div>
               <div className="flex flex-wrap gap-2">
                 {w.status === 'PENDING' && (
                   <button
                     onClick={() => openActionModal(w, 'APPROVED')}
-                    className="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                    className="flex-1 py-2 rounded-btn bg-accent text-white text-xs font-semibold"
                   >
                     Approve
                   </button>
@@ -433,13 +430,13 @@ export default function AdminWithdrawalsPage() {
                   <>
                     <button
                       onClick={() => openActionModal(w, 'PAID')}
-                      className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
+                      className="flex-1 py-2 rounded-btn bg-success text-white text-xs font-semibold"
                     >
                       Mark Paid
                     </button>
                     <button
                       onClick={() => openActionModal(w, 'REJECTED')}
-                      className="flex-1 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"
+                      className="flex-1 py-2 rounded-btn bg-error-subtle border border-error/30 text-error text-xs font-semibold"
                     >
                       Reject
                     </button>
@@ -453,19 +450,19 @@ export default function AdminWithdrawalsPage() {
 
       {/* Action Confirmation Modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+          <div className="bg-paper border border-rule rounded-card max-w-md w-full p-6 space-y-4 shadow-card">
+            <h3 className="text-lg font-bold text-ink">
               Confirm Transition &rarr; {modal.targetStatus}
             </h3>
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-              <p><strong>Amount:</strong> ${Number(modal.withdrawal.amount).toFixed(2)} ({modal.withdrawal.network})</p>
-              <p className="font-mono break-all"><strong>Wallet:</strong> {modal.withdrawal.walletAddress}</p>
+            <div className="p-3.5 rounded-card bg-paper-2 border border-rule text-xs space-y-1">
+              <p><strong>Amount:</strong> ${Number(modal.withdrawal.amount).toFixed(2)}</p>
+              <PayoutDestination network={modal.withdrawal.network} address={modal.withdrawal.walletAddress} />
             </div>
 
             {modal.targetStatus === 'PAID' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Transaction ID / Payment Reference (Required)
                 </label>
                 <input
@@ -473,13 +470,13 @@ export default function AdminWithdrawalsPage() {
                   value={txRef}
                   onChange={(e) => setTxRef(e.target.value)}
                   placeholder="e.g. TXN-948273 or MOCK-PAID-001"
-                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-mono"
+                  className="w-full border border-rule-strong rounded-btn px-3.5 py-2.5 text-sm font-mono"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 {modal.targetStatus === 'REJECTED' || modal.targetStatus === 'UNCERTAIN'
                   ? 'Reason (Required)'
                   : 'Admin Note (Optional)'}
@@ -489,14 +486,14 @@ export default function AdminWithdrawalsPage() {
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
                 placeholder="Enter reason or reference note..."
-                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                className="w-full border border-rule-strong rounded-btn px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setModal(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-sm"
+                className="px-4 py-2 rounded-btn border border-rule text-sm"
               >
                 Cancel
               </button>
@@ -507,7 +504,7 @@ export default function AdminWithdrawalsPage() {
                   (modal.targetStatus === 'PAID' && !txRef.trim()) ||
                   (modal.targetStatus === 'REJECTED' && !noteInput.trim())
                 }
-                className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold disabled:opacity-50"
+                className="px-5 py-2 rounded-btn bg-accent hover:bg-accent-pressed text-white text-sm font-semibold disabled:opacity-50"
               >
                 {submitting ? 'Saving...' : `Confirm ${modal.targetStatus}`}
               </button>
@@ -519,41 +516,65 @@ export default function AdminWithdrawalsPage() {
   )
 }
 
+// Bank (INR) requests store a " | "-separated snapshot (see bankSnapshot in src/lib/payoutMethods.ts):
+// holder | A/C number | IFSC | bank, branch | INR amount @ rate. Admins see it in full to pay.
+function PayoutDestination({ network, address }: { network: string; address: string }) {
+  if (network !== 'BANK_INR') {
+    return (
+      <>
+        <span className="badge mr-1.5">USDT {network}</span>
+        <span className="font-mono text-xs text-ink-2 break-all">{address}</span>
+      </>
+    )
+  }
+  const [holder, acct, ifsc, bank, payout] = address.split(' | ')
+  return (
+    <span className="block text-xs leading-relaxed">
+      <span className="badge badge-brand">Bank (INR)</span>
+      <span className="mt-1 block font-semibold text-ink">{holder}</span>
+      <span className="block font-mono text-ink select-all">{acct}</span>
+      <span className="block font-mono text-ink select-all">{ifsc}</span>
+      {bank && <span className="block text-ink-2">{bank}</span>}
+      {payout && <span className="block font-semibold text-accent num">{payout}</span>}
+    </span>
+  )
+}
+
 function StatusPill({ status }: { status: string }) {
   switch (status) {
     case 'PENDING':
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-warning-subtle border-warning/30 text-warning">
           <Clock className="h-3 w-3" /> PENDING
         </span>
       )
     case 'APPROVED':
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-blue-50 border-blue-200 text-blue-700">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-accent-subtle border-accent-soft text-accent">
           <ShieldCheck className="h-3 w-3" /> APPROVED
         </span>
       )
     case 'PROCESSING':
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-indigo-50 border-indigo-200 text-indigo-700">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-accent-subtle border-accent-soft text-accent">
           <Loader2 className="h-3 w-3 animate-spin" /> PROCESSING
         </span>
       )
     case 'PAID':
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-success-subtle border-success/30 text-success">
           <Check className="h-3 w-3" /> PAID
         </span>
       )
     case 'UNCERTAIN':
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-orange-50 border-orange-200 text-orange-700">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-warning-subtle border-warning/30 text-warning">
           <AlertTriangle className="h-3 w-3" /> UNCERTAIN
         </span>
       )
     default:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-red-50 border-red-200 text-red-700">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-error-subtle border-error/30 text-error">
           <X className="h-3 w-3" /> {status}
         </span>
       )

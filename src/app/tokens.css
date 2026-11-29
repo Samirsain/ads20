@@ -1,0 +1,112 @@
+/* Ads2Pub design tokens. Locked by design-upgread.md (§6 colour, §7 type, §10 layout, §14 motion).
+   Written as a Tailwind v4 @theme block, so every token is also a utility:
+   bg-accent, text-ink-2, border-rule, font-display, rounded-btn, ease-standard, text-section ... */
+@theme static {
+  /* Brand */
+  --color-accent: #006B4F;          /* Corporate Emerald: actions, active states, brand marks */
+  --color-accent-hover: #00543E;
+  --color-accent-pressed: #004532;
+  --color-accent-ink: #FFFFFF;      /* text on emerald */
+  --color-accent-soft: #CDE9D8;     /* brand accent: emerald text on charcoal, selected fills */
+  --color-accent-subtle: #EAF4EE;   /* brand subtle: tinted rows, chips */
+  --color-charcoal: #101C19;        /* brand dark: high-impact bands, footer */
+  --color-charcoal-2: #1B2924;      /* dark surface: panels on charcoal */
+  --color-on-dark: #FFFFFF;         /* inverse text */
+  --color-on-dark-2: #A9B8B1;       /* secondary text on charcoal, 8.4:1 */
+  --color-rule-dark: #2C3B36;       /* hairlines on charcoal */
+
+  /* Neutrals */
+  --color-paper: #FFFFFF;           /* main background, card surface */
+  --color-paper-2: #F6F7F4;         /* secondary background */
+  --color-paper-3: #EEF1EC;         /* pressed / hovered neutral */
+  --color-ink: #17211D;             /* primary text */
+  --color-ink-2: #5D6762;           /* secondary text */
+  --color-muted: #68736D;           /* muted text, 4.5:1 on paper and paper-2 */
+  --color-rule: #DFE5E1;            /* 1px borders and hairlines */
+  --color-focus: #006B4F;
+
+  --color-rule-strong: #C5CEC9;     /* hovered borders */
+  --color-accent-soft-hover: #B6DDC7;
+  --color-scrim: rgb(16 28 25 / 0.6);
+
+  /* Semantic, each with a tinted ground that keeps the text at 4.5:1 or more */
+  --color-success: #16803D;
+  --color-success-subtle: #EEF7F1;
+  --color-warning: #B45309;
+  --color-warning-subtle: #FCF0E2;
+  --color-error: #B42318;
+  --color-error-hover: #912018;
+  --color-error-subtle: #FBEAE8;
+  --color-info: #2563EB;
+  --color-info-subtle: #EEF3FE;
+
+  /* Faces: Manrope for headings, Inter for everything else (next/font variables from layout.tsx) */
+  --font-display: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* codes only: tracking URLs, wallets, TxRef, IDs */
+
+  /* Type scale for public pages (Tailwind's text-xs..3xl stay as-is for dashboards) */
+  --text-display: clamp(2.5rem, 3.6vw + 1.25rem, 4.5rem);      /* 40 -> 72px, weight 700 */
+  --text-display--line-height: 1.04;
+  --text-page: clamp(2.25rem, 2.4vw + 1.25rem, 3.5rem);        /* 36 -> 56px */
+  --text-page--line-height: 1.08;
+  --text-section: clamp(1.875rem, 1.5vw + 1.25rem, 2.75rem);   /* 30 -> 44px */
+  --text-section--line-height: 1.12;
+  --text-subhead: clamp(1.375rem, 0.6vw + 1.1rem, 1.75rem);    /* 22 -> 28px, weight 600 */
+  --text-subhead--line-height: 1.25;
+  --text-title: clamp(1.125rem, 0.25vw + 1.05rem, 1.25rem);    /* 18 -> 20px card heading */
+  --text-title--line-height: 1.3;
+  --text-lead: 1.125rem;                                       /* 18px large body */
+  --text-lead--line-height: 1.6;
+  --text-figure: clamp(1.75rem, 0.9vw + 1.4rem, 2.25rem);      /* 28 -> 36px financial data */
+  --text-figure--line-height: 1.1;
+
+  /* Shape */
+  --radius-btn: 6px;
+  --radius-field: 6px;
+  --radius-card: 10px;
+  --radius-chip: 4px;
+  --shadow-card: 0 1px 2px rgb(16 28 25 / 0.05);
+  --shadow-pop: 0 18px 40px -18px rgb(16 28 25 / 0.32);
+  --tracking-display: -0.022em;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0.65, 0.3, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  /* 8px spacing system */
+  --space-half: 4px;
+  --space-1: 8px;
+  --space-1-5: 12px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+  --space-14: 112px;
+
+  /* Layout: 1280px content inside a 1344px container (brief: 1240 to 1320) */
+  --container: 1344px;
+  --gutter: 32px;
+  --section-gap: 112px;            /* desktop 88 to 120 */
+  --nav-height: 72px;
+
+  /* Motion durations (brief §14) */
+  --dur-instant: 120ms;            /* press feedback */
+  --dur-hover: 180ms;
+  --dur-standard: 240ms;
+  --dur-enter: 380ms;              /* component entrance */
+  --dur-hero: 620ms;               /* hero entrance */
+  --stagger: 64ms;
+
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+}
+@media (max-width: 64rem) { :root { --gutter: 24px; --section-gap: 80px; } }   /* tablet 64 to 88 */
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap: 56px; --nav-height: 64px; } } /* mobile 48 to 64 */

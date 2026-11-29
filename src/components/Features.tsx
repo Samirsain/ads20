@@ -1,99 +1,69 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
-import { Link, BarChart3, Shuffle, Wallet, CheckSquare, Zap } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+
+// Owner copy. "Multiple Withdrawal Options" is dropped here (on record in globals.css): the payout band lists every method.
+const METRICS = ["Clicks", "Unique visitors", "Conversions", "Revenue", "EPC", "CTR"];
 
 const FEATURES_DATA = [
   {
-    icon: Link,
     title: "Easy Link Creation",
     description: "Apni custom tracking link sirf ek click me create karein aur foran traffic send karna shuru karein.",
-    color: "bg-blue-600",
   },
   {
-    icon: BarChart3,
-    title: "Real-Time Reporting",
-    description: "Total clicks, unique visitors, conversions, revenue, EPC aur CTR ko live dashboard me dynamic updates ke sath track karein.",
-    color: "bg-slate-900",
-  },
-  {
-    icon: Shuffle,
     title: "Smart Campaign Matching",
     description: "Ads2Pub ka core system automatic relevant campaigns par traffic route karta hai taaki highest conversions aur maximum profit mile.",
-    color: "bg-emerald-600",
   },
   {
-    icon: Wallet,
-    title: "Multiple Withdrawal Options",
-    description: "USDT, Binance Pay, PayPal, Bank Transfer, Wise, Skrill aur Payoneer jaise local aur global options ke sath paid rahein.",
-    color: "bg-amber-600",
-  },
-  {
-    icon: Zap,
     title: "Fast & Transparent Tracking",
     description: "Advanced redirect techniques ensure karti hain ki aapka single click bhi leak na ho, pure accuracy guarantee ke sath.",
-    color: "bg-cyan-600",
   },
   {
-    icon: CheckSquare,
     title: "Dedicated Publisher Support",
     description: "Kisi bhi problem ya payout setup ke liye 24/7 dedicated support desk. Aapka business, hamari priority.",
-    color: "bg-sky-600",
   },
 ];
 
 export default function Features() {
   return (
-    <section id="features" className="py-20 border-t border-zinc-200 bg-zinc-50/40 relative">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-xs font-normal uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
-            Why Choose Ads2Pub
-          </span>
-          <h2 className="mt-4 text-3xl font-normal tracking-tight text-zinc-900 sm:text-4xl">
-            Smarter Monetization, Faster Payouts
-          </h2>
-          <p className="mt-4 text-lg text-zinc-600 font-normal">
+    <section id="features" className="section border-t border-rule">
+      <div className="container-x grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-5">
+          <h2 className="reveal text-section text-ink">Smarter monetization, faster payouts</h2>
+          <p className="reveal mt-5 text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             Ads2Pub aapke traffic ko optimization technology se analyze karta hai aur campaigns se connect karta hai.
           </p>
         </div>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES_DATA.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <motion.div
-                key={index}
-                initial={{ opacity: 1, y: 0 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: index * 0.05 }}
-                className="glass-panel glass-panel-hover group relative rounded-2xl p-6 transition-all duration-300 overflow-hidden"
-              >
-                {/* Accent top border decoration */}
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-slate-200/80 group-hover:bg-blue-500/40 transition-colors" />
+        <div className="lg:col-span-7">
+          {/* Lead capability: what the publisher watches every day */}
+          <div className="reveal border-t-4 border-accent pt-6">
+            <h3 className="flex items-center gap-3 text-subhead font-bold text-ink">
+              <BarChart3 className="h-6 w-6 text-accent" aria-hidden />
+              Real-Time Reporting
+            </h3>
+            <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-ink-2">
+              Total clicks, unique visitors, conversions, revenue, EPC aur CTR ko live dashboard me dynamic updates ke sath track karein.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2" aria-label="Tracked metrics">
+              {METRICS.map((m) => (
+                <li key={m} className="font-display text-title font-semibold text-ink">
+                  {m}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-                {/* Clean Icon box */}
-                <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${feature.color} text-white shadow-sm transition-transform group-hover:scale-105 duration-300`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-
-                <h3 className="mt-4 text-lg font-normal text-zinc-900 group-hover:text-blue-600 transition-colors">
-                  {feature.title}
-                </h3>
-                
-                <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 font-normal">
-                  {feature.description}
-                </p>
-              </motion.div>
-            );
-          })}
+          <dl className="mt-10 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+            {FEATURES_DATA.map((feature, index) => (
+              <div key={feature.title} className="reveal border-t border-rule py-5" style={{ "--i": index % 2 } as React.CSSProperties}>
+                <dt className="text-base font-semibold text-ink">{feature.title}</dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-ink-2">{feature.description}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-
       </div>
     </section>
   );

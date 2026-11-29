@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Shield, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import Link from 'next/link'
+import Logo from '@/components/Logo'
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
@@ -59,50 +61,48 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-paper-2 p-4">
+      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-sm">
         <div className="flex flex-col items-center mb-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 shadow-sm mb-3">
-            <Shield className="h-6 w-6 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Admin Portal</h1>
-          <p className="text-slate-500 text-sm mt-1">Sign in to manage the affiliate system</p>
+          <Link href="/" aria-label="Ads2Pub home" className="mb-5 rounded-btn"><Logo height={32} priority /></Link>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Admin Portal</h1>
+          <p className="text-ink-2 text-sm mt-1">Sign in to manage the affiliate system</p>
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div className="mb-6 p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Email Address</label>
+            <label className="block text-sm font-medium text-ink mb-2">Email Address</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900 transition"
+              className="w-full bg-paper border border-rule-strong focus:border-charcoal rounded-btn px-4 py-3 text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-charcoal transition"
               placeholder="admin@ads2pub.com"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
+            <label className="block text-sm font-medium text-ink mb-2">Password</label>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-xl px-4 py-3 pr-11 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900 transition"
+                className="w-full bg-paper border border-rule-strong focus:border-charcoal rounded-btn px-4 py-3 pr-11 text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-charcoal transition"
                 placeholder="••••••••"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 transition"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink transition"
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
@@ -112,7 +112,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl py-3 shadow-sm active:scale-[0.98] transition disabled:opacity-50 disabled:pointer-events-none mt-8"
+            className="w-full flex items-center justify-center gap-2 bg-charcoal hover:bg-charcoal-2 text-white font-medium rounded-btn py-3 shadow-sm active:translate-y-px transition disabled:opacity-50 disabled:pointer-events-none mt-8"
           >
             {loading ? (
               <>

@@ -48,6 +48,19 @@ export async function POST(request: NextRequest) {
         )
       }
     }
+    // INR bank payouts convert USD at this rate; it is snapshotted on every bank withdrawal request.
+    if (key === 'usd_inr_rate') {
+      const rate = Number(value)
+      if (!/^\d+(\.\d{1,4})?$/.test(value) || !Number.isFinite(rate) || rate < 1 || rate > 1000) {
+        return NextResponse.json(
+          { success: false, error: 'Enter the rate as INR per 1 USD, for example 84.50 (up to 4 decimals).' },
+          { status: 400 }
+        )
+      }
+    }
+    if (key === 'leadership_team') {
+      return NextResponse.json({ success: false, error: 'Edit leadership profiles at Admin > Leadership Team.' }, { status: 400 })
+    }
     const config = await prisma.globalConfig.upsert({
       where: { key },
       update: { value },

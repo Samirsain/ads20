@@ -1,60 +1,90 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { Layers, LogIn } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import Logo from "@/components/Logo";
 import { InstallAppButton } from "@/components/PwaManager";
 
-export default function Navbar() {
-  return (
-    <header className="sticky top-0 z-50 w-full border-b border-zinc-200 bg-white/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
+const NAV = [
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#features", label: "Features" },
+  { href: "#payments", label: "Daily payouts" },
+  { href: "#advertise", label: "Advertisers" },
+  { href: "#leadership", label: "Our team" },
+];
 
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[#155EEF] to-[#06B6D4] shadow-sm">
-            <Layers className="h-5 w-5 text-white" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-[#101828]">
-            Ads2<span className="text-[#155EEF]">Pub</span>
-          </span>
+export default function Navbar() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-[300] border-b border-rule bg-paper">
+      <div className="container-x flex h-[var(--nav-height)] items-center justify-between gap-6">
+        <Link href="/" className="shrink-0 rounded-btn" aria-label="Ads2Pub home">
+          <Logo height={30} priority />
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6">
-          <a href="#features" className="text-sm font-normal text-zinc-500 hover:text-zinc-900 transition-colors">
-            Features
-          </a>
-          <a href="#how-it-works" className="text-sm font-normal text-zinc-500 hover:text-zinc-900 transition-colors">
-            How It Works
-          </a>
-          <a href="#payments" className="text-sm font-normal text-zinc-500 hover:text-zinc-900 transition-colors">
-            Daily Payouts
-          </a>
+        <nav aria-label="Primary" className="hidden lg:block">
+          <ul className="flex items-center gap-1">
+            {NAV.map((item) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  className="rounded-btn px-3 py-2 text-sm font-medium text-ink-2 transition-colors duration-[var(--dur-hover)] hover:bg-paper-2 hover:text-ink"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </nav>
 
-        {/* Auth Buttons */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden sm:block">
+        <div className="flex items-center gap-2">
+          <div className="hidden xl:block">
             <InstallAppButton compact />
           </div>
-          <Link
-            href="/publisher/login"
-            className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-normal text-zinc-700 hover:bg-zinc-50 transition-all"
-          >
-            <LogIn className="h-4 w-4 text-zinc-400" />
+          <Link href="/publisher/login" className="btn btn-secondary btn-sm hidden sm:inline-flex">
             Login
           </Link>
-
-          <Link
-            href="/publisher/register"
-            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#155EEF] to-[#06B6D4] hover:opacity-95 px-4 py-2 text-sm font-medium text-white shadow-sm transition-all"
-          >
-            Sign Up Free
+          <Link href="/publisher/register" className="btn btn-primary btn-sm">
+            Sign up free
           </Link>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm px-2.5 lg:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
-
       </div>
+
+      {open && (
+        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-rule bg-paper lg:hidden">
+          <ul className="container-x flex flex-col py-2">
+            {NAV.map((item) => (
+              <li key={item.href}>
+                <a
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-12 items-center border-b border-rule text-base font-medium text-ink last:border-0"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+            <li className="flex gap-3 py-4 sm:hidden">
+              <Link href="/publisher/login" className="btn btn-secondary flex-1" onClick={() => setOpen(false)}>
+                Login
+              </Link>
+              <InstallAppButton compact />
+            </li>
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

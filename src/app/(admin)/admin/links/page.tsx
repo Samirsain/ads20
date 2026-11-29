@@ -147,18 +147,18 @@ export default function AdminLinksPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#101828] tracking-tight flex items-center gap-2.5">
-            <Link2 className="h-7 w-7 text-[#155EEF]" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight flex items-center gap-2.5">
+            <Link2 className="h-7 w-7 text-accent" />
             All Users Links
           </h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-ink-2 mt-1 text-sm">
             Inspect user-wise links, clicks, link-wise earnings, analytics, and enable/disable controls
           </p>
         </div>
         <button
           onClick={refresh}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[#101828] hover:bg-slate-100 text-sm font-semibold transition disabled:opacity-50 self-start sm:self-auto"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-3 text-sm font-semibold transition disabled:opacity-50 self-start sm:self-auto"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -166,16 +166,16 @@ export default function AdminLinksPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-3">
+      <div className="bg-paper border border-rule rounded-card p-4 flex flex-col md:flex-row md:items-center gap-3">
         <div className="flex flex-wrap gap-2">
           {(['all', 'publisher', 'traffic'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setPortalFilter(tab)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold capitalize border transition ${
+              className={`px-4 py-2 rounded-btn text-xs font-semibold capitalize border transition ${
                 portalFilter === tab
-                  ? 'bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white border-transparent'
-                  : 'bg-[#F8FAFC] text-slate-600 border-slate-200 hover:text-[#101828]'
+                  ? 'bg-accent text-white border-transparent'
+                  : 'bg-paper-2 text-ink-2 border-rule hover:text-ink'
               }`}
             >
               {tab === 'all' ? 'All Portals' : `${tab} Links`}
@@ -183,71 +183,71 @@ export default function AdminLinksPage() {
           ))}
         </div>
         <div className="relative flex-1">
-          <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by link name, code, destination URL, or user..."
-            className="w-full bg-[#F8FAFC] border border-slate-200 focus:border-[#155EEF] rounded-xl pl-10 pr-4 py-2 text-sm text-[#101828] focus:outline-none focus:ring-1 focus:ring-[#155EEF]"
+            className="w-full bg-paper-2 border border-rule focus:border-accent rounded-btn pl-10 pr-4 py-2 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">
           {error}
         </div>
       )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-center justify-between">
+        <div className="bg-paper border border-rule rounded-card p-4 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Links</p>
-            <p className="text-2xl font-bold font-mono text-[#101828] mt-1">{totalLinks.toLocaleString()}</p>
+            <p className="text-xs font-semibold text-ink-2">Total Links</p>
+            <p className="text-2xl font-display font-semibold num text-ink mt-1">{totalLinks.toLocaleString()}</p>
           </div>
-          <Link2 className="h-6 w-6 text-[#155EEF]" />
+          <Link2 className="h-6 w-6 text-accent" />
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-center justify-between">
+        <div className="bg-paper border border-rule rounded-card p-4 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Combined Clicks</p>
-            <p className="text-2xl font-bold font-mono text-[#101828] mt-1">{totalClicks.toLocaleString()}</p>
+            <p className="text-xs font-semibold text-ink-2">Combined Clicks</p>
+            <p className="text-2xl font-display font-semibold num text-ink mt-1">{totalClicks.toLocaleString()}</p>
           </div>
-          <MousePointerClick className="h-6 w-6 text-[#06B6D4]" />
+          <MousePointerClick className="h-6 w-6 text-accent" />
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-center justify-between">
+        <div className="bg-paper border border-rule rounded-card p-4 shadow-xs flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Link-Wise Earnings</p>
-            <p className="text-2xl font-bold font-mono text-[#155EEF] mt-1">${totalEarnings.toFixed(2)}</p>
+            <p className="text-xs font-semibold text-ink-2">Link-Wise Earnings</p>
+            <p className="text-2xl font-display font-semibold num text-accent mt-1">${totalEarnings.toFixed(2)}</p>
           </div>
-          <DollarSign className="h-6 w-6 text-emerald-600" />
+          <DollarSign className="h-6 w-6 text-success" />
         </div>
       </div>
 
       {/* User-Wise Click Summary */}
       {userSummaries.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
-          <h2 className="text-sm font-bold text-[#101828] uppercase tracking-wide flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#155EEF]" />
+        <div className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-3">
+          <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+            <Users className="h-4 w-4 text-accent" />
             User-Wise Clicks &amp; Links Summary
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {userSummaries.slice(0, 9).map((u) => (
               <div
                 key={`${u.portal}:${u.ownerId}`}
-                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 flex items-center justify-between gap-2"
+                className="rounded-btn border border-rule bg-paper-2 p-3.5 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-sm text-[#101828] truncate">{u.ownerName}</p>
-                  <p className="text-xs text-slate-500 truncate">{u.ownerEmail}</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5 capitalize">
+                  <p className="font-semibold text-sm text-ink truncate">{u.ownerName}</p>
+                  <p className="text-xs text-ink-2 truncate">{u.ownerEmail}</p>
+                  <p className="text-[11px] text-muted mt-0.5 capitalize">
                     {u.portal} · {u.activeLinks}/{u.linkCount} active links
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-mono font-bold text-sm text-[#101828]">{u.totalClicks.toLocaleString()} clicks</p>
-                  <p className="font-mono text-xs font-semibold text-[#155EEF]">${u.totalEarnings.toFixed(2)}</p>
+                  <p className="font-display font-semibold num text-sm text-ink">{u.totalClicks.toLocaleString()} clicks</p>
+                  <p className="font-mono text-xs font-semibold text-accent">${u.totalEarnings.toFixed(2)}</p>
                 </div>
               </div>
             ))}
@@ -256,11 +256,11 @@ export default function AdminLinksPage() {
       )}
 
       {/* Desktop Table */}
-      <div className="hidden xl:block bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider bg-[#F8FAFC]">
+              <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
                 <th className="px-5 py-3.5">Link Name / Code</th>
                 <th className="px-5 py-3.5">Owner</th>
                 <th className="px-5 py-3.5">Destination URL</th>
@@ -270,68 +270,68 @@ export default function AdminLinksPage() {
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-sm text-slate-700">
+            <tbody className="divide-y divide-rule text-sm text-ink">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan={7} className="px-5 py-5"><div className="h-4 bg-slate-100 rounded" /></td>
+                    <td colSpan={7} className="px-5 py-5"><div className="h-4 bg-paper-3 rounded" /></td>
                   </tr>
                 ))
               ) : filteredLinks.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-slate-400">No links match your search.</td>
+                  <td colSpan={7} className="px-5 py-12 text-center text-muted">No links match your search.</td>
                 </tr>
               ) : (
                 filteredLinks.map((item) => (
-                  <tr key={`${item.portal}:${item.id}`} className="hover:bg-slate-50 transition-colors">
+                  <tr key={`${item.portal}:${item.id}`} className="hover:bg-paper-2 transition-colors">
                     <td className="px-5 py-4">
                       <Link
                         href={`/admin/links/${item.id}?type=${item.portal}`}
-                        className="font-bold text-[#101828] hover:text-[#155EEF] block"
+                        className="font-bold text-ink hover:text-accent block"
                       >
                         {item.name}
                       </Link>
                       <div className="flex items-center gap-1.5 mt-1">
-                        <span className="font-mono text-xs bg-blue-50 border border-blue-200 text-[#155EEF] px-2 py-0.5 rounded">
+                        <span className="font-mono text-xs bg-accent-subtle border border-accent-soft text-accent px-2 py-0.5 rounded">
                           {item.uniqueCode}
                         </span>
-                        <span className="text-[11px] uppercase font-semibold text-slate-400">
+                        <span className="text-[11px] font-semibold text-muted">
                           {item.portal}
                         </span>
                       </div>
                     </td>
                     <td className="px-5 py-4">
-                      <div className="font-semibold text-[#101828]">{item.owner.name}</div>
-                      <div className="text-xs text-slate-400">{item.owner.email}</div>
+                      <div className="font-semibold text-ink">{item.owner.name}</div>
+                      <div className="text-xs text-muted">{item.owner.email}</div>
                     </td>
                     <td className="px-5 py-4">
-                      <div className="text-xs text-slate-600 truncate max-w-[200px]" title={item.targetUrl}>
+                      <div className="text-xs text-ink-2 truncate max-w-[200px]" title={item.targetUrl}>
                         {item.targetUrl}
                       </div>
                       <button
                         onClick={() => copyLink(item.trackingUrl, item.id)}
-                        className="text-[11px] font-mono text-[#155EEF] hover:underline flex items-center gap-1 mt-0.5"
+                        className="text-[11px] font-mono text-accent hover:underline flex items-center gap-1 mt-0.5"
                       >
-                        {copiedId === item.id ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                        {copiedId === item.id ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
                         {item.trackingUrl}
                       </button>
                     </td>
                     <td className="px-5 py-4 text-center font-mono">
-                      <span className="font-bold text-[#101828]">{item.totalClicks.toLocaleString()}</span>
-                      <span className="text-xs text-cyan-700 ml-1">({item.todayClicks})</span>
+                      <span className="font-bold text-ink">{item.totalClicks.toLocaleString()}</span>
+                      <span className="text-xs text-accent ml-1">({item.todayClicks})</span>
                     </td>
-                    <td className="px-5 py-4 text-right font-mono font-bold text-[#155EEF]">
+                    <td className="px-5 py-4 text-right font-display font-semibold num text-accent">
                       ${item.earnings.toFixed(4)}
-                      <div className="text-[11px] font-normal text-slate-400">{item.conversions} conv</div>
+                      <div className="text-[11px] font-normal text-muted">{item.conversions} conv</div>
                     </td>
                     <td className="px-5 py-4 text-center">
                       <span
                         className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                           item.isDeleted
-                            ? 'bg-slate-100 border-slate-200 text-slate-500'
+                            ? 'bg-paper-3 border-rule text-ink-2'
                             : item.isActive
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-red-50 border-red-200 text-red-700'
+                            ? 'bg-success-subtle border-success/30 text-success'
+                            : 'bg-error-subtle border-error/30 text-error'
                         }`}
                       >
                         {item.isDeleted ? 'Deleted' : item.isActive ? 'Active' : 'Disabled'}
@@ -341,9 +341,9 @@ export default function AdminLinksPage() {
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           href={`/admin/links/${item.id}?type=${item.portal}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-[#101828] hover:border-[#155EEF]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-paper-2 border border-rule text-xs font-semibold text-ink hover:border-accent"
                         >
-                          <BarChart3 className="h-3.5 w-3.5 text-[#155EEF]" />
+                          <BarChart3 className="h-3.5 w-3.5 text-accent" />
                           Analytics
                         </Link>
                         {!item.isDeleted && (
@@ -352,8 +352,8 @@ export default function AdminLinksPage() {
                             onClick={() => handleToggle(item)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition disabled:opacity-50 ${
                               item.isActive
-                                ? 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
-                                : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                                ? 'bg-error-subtle border-error/30 text-error hover:bg-error-subtle'
+                                : 'bg-success-subtle border-success/30 text-success hover:bg-success-subtle'
                             }`}
                           >
                             <Power className="h-3.5 w-3.5" />
@@ -374,64 +374,64 @@ export default function AdminLinksPage() {
       <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {!loading &&
           filteredLinks.map((item) => (
-            <div key={`${item.portal}:${item.id}`} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+            <div key={`${item.portal}:${item.id}`} className="bg-paper border border-rule rounded-card p-4 shadow-xs space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <Link
                     href={`/admin/links/${item.id}?type=${item.portal}`}
-                    className="font-bold text-[#101828] text-sm truncate block"
+                    className="font-bold text-ink text-sm truncate block"
                   >
                     {item.name}
                   </Link>
-                  <p className="text-xs text-slate-500 truncate">
+                  <p className="text-xs text-ink-2 truncate">
                     {item.owner.name} ({item.owner.email})
                   </p>
                 </div>
                 <span
                   className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${
                     item.isDeleted
-                      ? 'bg-slate-100 border-slate-200 text-slate-500'
+                      ? 'bg-paper-3 border-rule text-ink-2'
                       : item.isActive
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : 'bg-red-50 border-red-200 text-red-700'
+                      ? 'bg-success-subtle border-success/30 text-success'
+                      : 'bg-error-subtle border-error/30 text-error'
                   }`}
                 >
                   {item.isDeleted ? 'Deleted' : item.isActive ? 'Active' : 'Disabled'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-400 truncate">{item.targetUrl}</p>
+              <p className="text-xs text-muted truncate">{item.targetUrl}</p>
 
               <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2 text-center">
-                  <span className="text-slate-500 block">Clicks</span>
-                  <span className="font-mono font-bold text-[#101828]">{item.totalClicks}</span>
+                <div className="bg-paper-2 border border-rule rounded-btn p-2 text-center">
+                  <span className="text-ink-2 block">Clicks</span>
+                  <span className="font-display font-semibold num text-ink">{item.totalClicks}</span>
                 </div>
-                <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2 text-center">
-                  <span className="text-slate-500 block">Today</span>
-                  <span className="font-mono font-bold text-cyan-700">{item.todayClicks}</span>
+                <div className="bg-paper-2 border border-rule rounded-btn p-2 text-center">
+                  <span className="text-ink-2 block">Today</span>
+                  <span className="font-display font-semibold num text-accent">{item.todayClicks}</span>
                 </div>
-                <div className="bg-[#F8FAFC] border border-slate-200 rounded-xl p-2 text-center">
-                  <span className="text-slate-500 block">Earned</span>
-                  <span className="font-mono font-bold text-[#155EEF]">${item.earnings.toFixed(2)}</span>
+                <div className="bg-paper-2 border border-rule rounded-btn p-2 text-center">
+                  <span className="text-ink-2 block">Earned</span>
+                  <span className="font-display font-semibold num text-accent">${item.earnings.toFixed(2)}</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <Link
                   href={`/admin/links/${item.id}?type=${item.portal}`}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-[#101828]"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-btn bg-paper-2 border border-rule text-xs font-semibold text-ink"
                 >
-                  <BarChart3 className="h-3.5 w-3.5 text-[#155EEF]" /> Analytics
+                  <BarChart3 className="h-3.5 w-3.5 text-accent" /> Analytics
                 </Link>
                 {!item.isDeleted && (
                   <button
                     disabled={togglingId === item.id}
                     onClick={() => handleToggle(item)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold border ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-btn text-xs font-semibold border ${
                       item.isActive
-                        ? 'bg-red-50 border-red-200 text-red-700'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        ? 'bg-error-subtle border-error/30 text-error'
+                        : 'bg-success-subtle border-success/30 text-success'
                     }`}
                   >
                     <Power className="h-3.5 w-3.5" />

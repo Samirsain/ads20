@@ -44,15 +44,15 @@ function settlementBadge(status: string) {
   switch (status) {
     case 'SETTLED':
     case 'LEGACY_SETTLED':
-      return { text: 'Settled', cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' }
+      return { text: 'Settled', cls: 'bg-success-subtle border-success/30 text-success' }
     case 'ACCRUING_TODAY':
-      return { text: 'Accruing Today (Next-Day)', cls: 'bg-blue-50 border-blue-200 text-blue-700' }
+      return { text: 'Accruing Today (Next-Day)', cls: 'bg-accent-subtle border-accent-soft text-accent' }
     case 'PENDING_SETTLEMENT':
-      return { text: 'Pending Settlement', cls: 'bg-amber-50 border-amber-200 text-amber-700' }
+      return { text: 'Pending Settlement', cls: 'bg-warning-subtle border-warning/30 text-warning' }
     case 'EXCEPTION':
-      return { text: 'Review', cls: 'bg-red-50 border-red-200 text-red-700' }
+      return { text: 'Review', cls: 'bg-error-subtle border-error/30 text-error' }
     default:
-      return { text: '—', cls: 'bg-slate-100 border-slate-200 text-slate-500' }
+      return { text: '—', cls: 'bg-paper-3 border-rule text-ink-2' }
   }
 }
 
@@ -115,18 +115,18 @@ export default function PublisherEarningsPage() {
     <div className="space-y-6 lg:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <TrendingUp className="h-7 w-7 text-blue-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <TrendingUp className="h-7 w-7 text-accent" />
             Earnings History (IST)
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-ink-2 text-sm mt-1">
             Daily validated traffic &amp; next-day settlement breakdown in Asia/Kolkata (IST)
           </p>
         </div>
         <button
           onClick={fetchEarnings}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition disabled:opacity-50 text-sm font-semibold self-start sm:self-auto"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:text-ink hover:bg-paper-3 active:translate-y-px transition disabled:opacity-50 text-sm font-semibold self-start sm:self-auto"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -134,78 +134,78 @@ export default function PublisherEarningsPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">{error}</div>
       )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-blue-200 rounded-2xl p-5">
+        <div className="bg-paper border border-accent-soft rounded-card p-5">
           <div className="flex items-center gap-2 mb-1.5">
-            <DollarSign className="h-4 w-4 text-blue-600" />
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Available Balance</p>
+            <DollarSign className="h-4 w-4 text-accent" />
+            <p className="text-xs font-semibold text-ink-2">Available Balance</p>
           </div>
           {loading ? (
-            <div className="h-8 bg-slate-200 rounded animate-pulse w-24" />
+            <div className="h-8 bg-paper-3 rounded animate-pulse w-24" />
           ) : (
-            <p className="text-2xl sm:text-3xl font-bold font-mono text-slate-900">
+            <p className="text-2xl sm:text-3xl font-display font-semibold num text-ink">
               ${Number(data?.availableBalance ?? 0).toFixed(2)}
             </p>
           )}
-          <p className="text-xs text-slate-400 mt-1">Settled &amp; withdrawable</p>
+          <p className="text-xs text-muted mt-1">Settled &amp; withdrawable</p>
         </div>
 
-        <div className="bg-white border border-violet-200 rounded-2xl p-5">
+        <div className="bg-paper border border-accent-soft rounded-card p-5">
           <div className="flex items-center gap-2 mb-1.5">
-            <TrendingUp className="h-4 w-4 text-violet-600" />
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today&apos;s Earnings</p>
+            <TrendingUp className="h-4 w-4 text-accent" />
+            <p className="text-xs font-semibold text-ink-2">Today&apos;s Earnings</p>
           </div>
           {loading ? (
-            <div className="h-8 bg-slate-200 rounded animate-pulse w-24" />
+            <div className="h-8 bg-paper-3 rounded animate-pulse w-24" />
           ) : (
-            <p className="text-2xl sm:text-3xl font-bold font-mono text-slate-900">
+            <p className="text-2xl sm:text-3xl font-display font-semibold num text-ink">
               ${Number(data?.todayEarnings ?? 0).toFixed(4)}
             </p>
           )}
-          <p className="text-xs text-slate-400 mt-1">Settles tomorrow (IST)</p>
+          <p className="text-xs text-muted mt-1">Settles tomorrow (IST)</p>
         </div>
 
-        <div className="bg-white border border-emerald-200 rounded-2xl p-5">
+        <div className="bg-paper border border-success/30 rounded-card p-5">
           <div className="flex items-center gap-2 mb-1.5">
-            <BarChart2 className="h-4 w-4 text-emerald-600" />
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Current CPM</p>
+            <BarChart2 className="h-4 w-4 text-success" />
+            <p className="text-xs font-semibold text-ink-2">Current CPM</p>
           </div>
           {loading ? (
-            <div className="h-8 bg-slate-200 rounded animate-pulse w-20" />
+            <div className="h-8 bg-paper-3 rounded animate-pulse w-20" />
           ) : (
-            <p className="text-2xl sm:text-3xl font-bold font-mono text-emerald-600">
+            <p className="text-2xl sm:text-3xl font-display font-semibold num text-success">
               ${(data?.currentCpm ?? 0.5).toFixed(2)}
             </p>
           )}
-          <p className="text-xs text-slate-400 mt-1">Today&apos;s traffic score</p>
+          <p className="text-xs text-muted mt-1">Today&apos;s traffic score</p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
+        <div className="bg-paper border border-rule rounded-card p-5">
           <div className="flex items-center gap-2 mb-1.5">
-            <MousePointerClick className="h-4 w-4 text-slate-500" />
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Accrued</p>
+            <MousePointerClick className="h-4 w-4 text-ink-2" />
+            <p className="text-xs font-semibold text-ink-2">Total Accrued</p>
           </div>
           {loading ? (
-            <div className="h-8 bg-slate-200 rounded animate-pulse w-24" />
+            <div className="h-8 bg-paper-3 rounded animate-pulse w-24" />
           ) : (
-            <p className="text-2xl sm:text-3xl font-bold font-mono text-slate-900">
+            <p className="text-2xl sm:text-3xl font-display font-semibold num text-ink">
               ${Number(data?.totalEarnings ?? 0).toFixed(2)}
             </p>
           )}
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted mt-1">
             {(data?.totalImpressions ?? 0).toLocaleString()} impressions
           </p>
         </div>
       </div>
 
       {/* Date Filters */}
-      <div className="flex flex-wrap items-center gap-2.5 bg-white border border-slate-200 rounded-2xl p-4">
-        <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">IST Date:</span>
+      <div className="flex flex-wrap items-center gap-2.5 bg-paper border border-rule rounded-card p-4">
+        <Calendar className="h-4 w-4 text-muted shrink-0" />
+        <span className="text-xs font-semibold text-ink-2">IST Date:</span>
         {[
           { label: 'All Days', value: '' },
           { label: 'Today', value: today },
@@ -216,8 +216,8 @@ export default function PublisherEarningsPage() {
             onClick={() => setFilter(value)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               filter === value
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-accent text-white shadow-sm'
+                : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
             }`}
           >
             {label}
@@ -228,12 +228,12 @@ export default function PublisherEarningsPage() {
           value={filter}
           max={today}
           onChange={(e) => setFilter(e.target.value)}
-          className="bg-white border border-slate-300 focus:border-blue-500 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="bg-paper border border-rule-strong focus:border-accent rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
         />
         {filter && (
           <button
             onClick={() => setFilter('')}
-            className="text-xs text-slate-500 hover:text-slate-800 transition underline"
+            className="text-xs text-ink-2 hover:text-ink transition underline"
           >
             Clear
           </button>
@@ -241,11 +241,11 @@ export default function PublisherEarningsPage() {
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden md:block bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+      <div className="hidden md:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider bg-slate-50">
+              <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
                 <th className="px-6 py-4">Date (IST)</th>
                 <th className="px-6 py-4 text-right">Clicks</th>
                 <th className="px-6 py-4 text-right">Valid Clicks</th>
@@ -254,18 +254,18 @@ export default function PublisherEarningsPage() {
                 <th className="px-6 py-4 text-right">Earnings (USD)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-700 text-sm">
+            <tbody className="divide-y divide-rule text-ink text-sm">
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-6 py-5" colSpan={6}><div className="h-4 bg-slate-200 rounded w-full" /></td>
+                    <td className="px-6 py-5" colSpan={6}><div className="h-4 bg-paper-3 rounded w-full" /></td>
                   </tr>
                 ))
               ) : filteredData.length === 0 ? (
                 <tr>
-                  <td className="px-6 py-12 text-center text-slate-400" colSpan={6}>
+                  <td className="px-6 py-12 text-center text-muted" colSpan={6}>
                     <div className="flex flex-col items-center gap-2">
-                      <AlertCircle className="h-8 w-8 text-slate-300" />
+                      <AlertCircle className="h-8 w-8 text-muted" />
                       <span>No earnings data for the selected period</span>
                     </div>
                   </td>
@@ -275,12 +275,12 @@ export default function PublisherEarningsPage() {
                   {filteredData.map((row) => {
                     const badge = settlementBadge(row.settlementStatus)
                     return (
-                      <tr key={row.date} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-6 py-4 font-medium text-slate-800">{formatDate(row.date)}</td>
-                        <td className="px-6 py-4 text-right font-mono text-slate-700">{row.impressions.toLocaleString()}</td>
-                        <td className="px-6 py-4 text-right font-mono text-slate-700">{(row.validClicks ?? row.impressions).toLocaleString()}</td>
+                      <tr key={row.date} className="hover:bg-paper-2 transition-colors">
+                        <td className="px-6 py-4 font-medium text-ink">{formatDate(row.date)}</td>
+                        <td className="px-6 py-4 text-right font-mono text-ink">{row.impressions.toLocaleString()}</td>
+                        <td className="px-6 py-4 text-right font-mono text-ink">{(row.validClicks ?? row.impressions).toLocaleString()}</td>
                         <td className="px-6 py-4 text-right">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-success-subtle border border-success/30 text-success">
                             ${row.cpmRate.toFixed(2)}
                           </span>
                         </td>
@@ -290,25 +290,25 @@ export default function PublisherEarningsPage() {
                             {badge.text}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right font-mono font-bold text-slate-900">
+                        <td className="px-6 py-4 text-right font-display font-semibold num text-ink">
                           ${row.earnings.toFixed(4)}
                         </td>
                       </tr>
                     )
                   })}
-                  <tr className="bg-slate-50 border-t-2 border-slate-300">
-                    <td className="px-6 py-3 font-bold text-slate-700">
+                  <tr className="bg-paper-2 border-t-2 border-rule-strong">
+                    <td className="px-6 py-3 font-bold text-ink">
                       {filter ? formatDate(filter) : 'All Time'} Total
                     </td>
-                    <td className="px-6 py-3 text-right font-mono font-bold text-slate-700">
+                    <td className="px-6 py-3 text-right font-display font-semibold num text-ink">
                       {filteredImpressions.toLocaleString()}
                     </td>
-                    <td className="px-6 py-3 text-right font-mono font-bold text-slate-700">
+                    <td className="px-6 py-3 text-right font-display font-semibold num text-ink">
                       {filteredValid.toLocaleString()}
                     </td>
-                    <td className="px-6 py-3 text-right text-slate-400">—</td>
-                    <td className="px-6 py-3 text-center text-slate-400">—</td>
-                    <td className="px-6 py-3 text-right font-mono font-bold text-blue-600">
+                    <td className="px-6 py-3 text-right text-muted">—</td>
+                    <td className="px-6 py-3 text-center text-muted">—</td>
+                    <td className="px-6 py-3 text-right font-display font-semibold num text-accent">
                       ${filteredEarnings.toFixed(4)}
                     </td>
                   </tr>
@@ -323,22 +323,22 @@ export default function PublisherEarningsPage() {
       <div className="md:hidden space-y-3">
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white border border-slate-200 rounded-2xl p-4 animate-pulse h-24" />
+            <div key={i} className="bg-paper border border-rule rounded-card p-4 animate-pulse h-24" />
           ))
         ) : filteredData.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400 text-sm">
+          <div className="bg-paper border border-rule rounded-card p-8 text-center text-muted text-sm">
             No earnings data for the selected period
           </div>
         ) : (
           filteredData.map((row) => {
             const badge = settlementBadge(row.settlementStatus)
             return (
-              <div key={row.date} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5">
+              <div key={row.date} className="bg-paper border border-rule rounded-card p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 text-sm">{formatDate(row.date)}</span>
-                  <span className="font-mono font-bold text-blue-600 text-base">${row.earnings.toFixed(4)}</span>
+                  <span className="font-semibold text-ink text-sm">{formatDate(row.date)}</span>
+                  <span className="font-display font-semibold num text-accent text-base">${row.earnings.toFixed(4)}</span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
                   <span>{row.impressions.toLocaleString()} clicks · ${row.cpmRate.toFixed(2)} CPM</span>
                   <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge.cls}`}>
                     {badge.text}
@@ -350,7 +350,7 @@ export default function PublisherEarningsPage() {
         )}
       </div>
 
-      <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs">
+      <div className="p-4 rounded-btn bg-accent-subtle border border-accent-soft text-accent text-xs">
         <strong>Next-Day Settlement Policy:</strong> Today&apos;s validated earnings accrue in real time and become available for withdrawal the next calendar day (IST). Payouts are processed daily between <strong>12:00 PM – 2:00 PM IST</strong> once your available balance reaches <strong>$15.00</strong>.
       </div>
     </div>

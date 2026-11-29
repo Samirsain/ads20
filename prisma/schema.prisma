@@ -354,6 +354,29 @@ model ClearedTrafficReportDate {
   updatedAt           DateTime            @updatedAt
 }
 
+// Saved payout destination per account and kind, so users don't re-enter it on every withdrawal.
+// Each withdrawal still stores its own snapshot (walletAddress/network), so editing this never
+// changes a request that already exists.
+model PayoutMethod {
+  id            String   @id @default(cuid())
+  accountType   String // PUBLISHER | TRAFFIC
+  accountId     String
+  kind          String // USDT | BANK_INR
+  // USDT
+  walletAddress String?
+  network       String? // TRC20 | ERC20 | BEP20
+  // BANK_INR (IFSC verified against the RBI-derived Razorpay IFSC registry when saved)
+  holderName    String?
+  accountNumber String?
+  ifsc          String?
+  bankName      String?
+  branch        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([accountType, accountId, kind])
+}
+
 // Durable audit log for report clearing/restoring, settlements, payouts, and admin actions.
 model AdminAuditLog {
   id            String   @id @default(cuid())

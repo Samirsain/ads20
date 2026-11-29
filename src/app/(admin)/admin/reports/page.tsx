@@ -323,11 +323,11 @@ export default function AdminReportsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <CalendarRange className="h-7 w-7 text-violet-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <CalendarRange className="h-7 w-7 text-accent" />
             Date-Wise Traffic Reports (IST)
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-ink-2 text-sm mt-1">
             Asia/Kolkata reporting, publisher breakdown, verified backups &amp; safe report clearing
           </p>
         </div>
@@ -335,7 +335,7 @@ export default function AdminReportsPage() {
           {selectedDates.length > 0 && tab === 'active' && (
             <button
               onClick={() => openClearPreview(selectedDates)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition active:scale-95"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-error hover:bg-error-hover text-white text-sm font-semibold shadow-sm transition active:translate-y-px"
             >
               <Trash2 className="h-4 w-4" />
               Clear Selected ({selectedDates.length})
@@ -344,7 +344,7 @@ export default function AdminReportsPage() {
           <button
             onClick={loadReports}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-sm font-medium transition disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-3 text-sm font-medium transition disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -353,21 +353,21 @@ export default function AdminReportsPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2">
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm flex items-start gap-2">
+        <div className="p-4 rounded-btn bg-success-subtle border border-success/30 text-success text-sm flex items-start gap-2">
           <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Safety Guarantee Banner */}
-      <div className="p-4 rounded-2xl bg-violet-50 border border-violet-200 text-violet-900 text-xs flex items-start gap-2.5">
-        <ShieldCheck className="h-4 w-4 text-violet-600 shrink-0 mt-0.5" />
+      <div className="p-4 rounded-card bg-accent-subtle border border-accent-soft text-accent text-xs flex items-start gap-2.5">
+        <ShieldCheck className="h-4 w-4 text-accent shrink-0 mt-0.5" />
         <span>
           <strong>Safe Report Clearing:</strong> Clearing historical dates creates a SHA-256 verified backup and archives report visibility only. Publisher wallets, pending payments, withdrawal history, ledger entries, and click deduplication keys are <strong>never</strong> altered or deleted.
         </span>
@@ -377,20 +377,20 @@ export default function AdminReportsPage() {
       <div className="flex flex-wrap gap-2">
         <button
           onClick={() => setTab('active')}
-          className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+          className={`px-4 py-2 rounded-btn text-sm font-semibold transition ${
             tab === 'active'
-              ? 'bg-violet-600 text-white shadow-sm'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+              ? 'bg-accent text-white shadow-sm'
+              : 'bg-paper border border-rule text-ink-2 hover:bg-paper-3'
           }`}
         >
           Active Reports ({rows.length})
         </button>
         <button
           onClick={() => setTab('archived')}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition ${
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-btn text-sm font-semibold transition ${
             tab === 'archived'
-              ? 'bg-violet-600 text-white shadow-sm'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+              ? 'bg-accent text-white shadow-sm'
+              : 'bg-paper border border-rule text-ink-2 hover:bg-paper-3'
           }`}
         >
           <Archive className="h-4 w-4" />
@@ -398,10 +398,10 @@ export default function AdminReportsPage() {
         </button>
         <button
           onClick={() => setTab('audit')}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition ${
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-btn text-sm font-semibold transition ${
             tab === 'audit'
-              ? 'bg-violet-600 text-white shadow-sm'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+              ? 'bg-accent text-white shadow-sm'
+              : 'bg-paper border border-rule text-ink-2 hover:bg-paper-3'
           }`}
         >
           <FileText className="h-4 w-4" />
@@ -412,7 +412,7 @@ export default function AdminReportsPage() {
       {tab !== 'audit' && (
         <>
           {/* Filter Controls */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div className="bg-paper border border-rule rounded-card p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               {(
                 [
@@ -427,16 +427,16 @@ export default function AdminReportsPage() {
                   onClick={() => setDateMode(m.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                     dateMode === m.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-charcoal text-white'
+                      : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
                   }`}
                 >
                   {m.label}
                 </button>
               ))}
               {today && (
-                <span className="ml-auto text-xs text-slate-400">
-                  Today (IST): <span className="font-mono font-semibold text-slate-600">{today}</span>
+                <span className="ml-auto text-xs text-muted">
+                  Today (IST): <span className="font-mono font-semibold text-ink-2">{today}</span>
                 </span>
               )}
             </div>
@@ -447,7 +447,7 @@ export default function AdminReportsPage() {
                   type="date"
                   value={singleDate}
                   onChange={(e) => setSingleDate(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                  className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
                 />
               </div>
             )}
@@ -458,14 +458,14 @@ export default function AdminReportsPage() {
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                  className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
                 />
-                <span className="text-xs text-slate-400">to</span>
+                <span className="text-xs text-muted">to</span>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                  className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
                 />
               </div>
             )}
@@ -477,7 +477,7 @@ export default function AdminReportsPage() {
                     type="date"
                     value={multiInput}
                     onChange={(e) => setMultiInput(e.target.value)}
-                    className="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                    className="border border-rule-strong rounded-lg px-3 py-1.5 text-xs text-ink"
                   />
                   <button
                     type="button"
@@ -486,7 +486,7 @@ export default function AdminReportsPage() {
                         setMultiDates((p) => [...p, multiInput].sort())
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Date
                   </button>
@@ -496,12 +496,12 @@ export default function AdminReportsPage() {
                     {multiDates.map((d) => (
                       <span
                         key={d}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-violet-800 text-xs font-mono"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent-subtle border border-accent-soft text-accent text-xs font-mono"
                       >
                         {d}
                         <button
                           onClick={() => setMultiDates((p) => p.filter((x) => x !== d))}
-                          className="hover:text-red-600"
+                          className="hover:text-error"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -515,30 +515,30 @@ export default function AdminReportsPage() {
 
           {/* Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl p-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase">Total Clicks</p>
-              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">{totals.totalClicks.toLocaleString()}</p>
+            <div className="bg-paper border border-rule rounded-card p-4">
+              <p className="text-xs font-semibold text-ink-2">Total Clicks</p>
+              <p className="text-2xl font-display font-semibold num text-ink mt-1">{totals.totalClicks.toLocaleString()}</p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase">Valid Clicks</p>
-              <p className="text-2xl font-bold font-mono text-slate-900 mt-1">{totals.validClicks.toLocaleString()}</p>
+            <div className="bg-paper border border-rule rounded-card p-4">
+              <p className="text-xs font-semibold text-ink-2">Valid Clicks</p>
+              <p className="text-2xl font-display font-semibold num text-ink mt-1">{totals.validClicks.toLocaleString()}</p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase">Conversions</p>
-              <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">{totals.conversions.toLocaleString()}</p>
+            <div className="bg-paper border border-rule rounded-card p-4">
+              <p className="text-xs font-semibold text-ink-2">Conversions</p>
+              <p className="text-2xl font-display font-semibold num tabular-nums text-ink mt-1">{totals.conversions.toLocaleString()}</p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase">Total Earnings</p>
-              <p className="text-2xl font-bold font-mono text-emerald-700 mt-1">${totals.earnings.toFixed(4)}</p>
+            <div className="bg-paper border border-rule rounded-card p-4">
+              <p className="text-xs font-semibold text-ink-2">Total Earnings</p>
+              <p className="text-2xl font-display font-semibold num text-success mt-1">${totals.earnings.toFixed(4)}</p>
             </div>
           </div>
 
           {/* Reports Table (xl+ desktop) */}
-          <div className="hidden xl:block bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+          <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider bg-slate-50">
+                  <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
                     {tab === 'active' && <th className="px-3.5 py-3.5 w-10">Sel</th>}
                     <th className="px-3.5 py-3.5">IST Date</th>
                     <th className="px-3.5 py-3.5 text-right">Clicks</th>
@@ -550,16 +550,16 @@ export default function AdminReportsPage() {
                     <th className="px-3.5 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 text-sm text-slate-700">
+                <tbody className="divide-y divide-rule text-sm text-ink">
                   {loading ? (
                     Array.from({ length: 4 }).map((_, i) => (
                       <tr key={i} className="animate-pulse">
-                        <td className="px-5 py-5" colSpan={9}><div className="h-4 bg-slate-200 rounded w-full" /></td>
+                        <td className="px-5 py-5" colSpan={9}><div className="h-4 bg-paper-3 rounded w-full" /></td>
                       </tr>
                     ))
                   ) : (tab === 'archived' ? clearedRows : rows).length === 0 ? (
                     <tr>
-                      <td className="px-6 py-12 text-center text-slate-400" colSpan={9}>
+                      <td className="px-6 py-12 text-center text-muted" colSpan={9}>
                         {tab === 'archived'
                           ? 'No cleared or archived report dates.'
                           : 'No active traffic reports match the selected dates.'}
@@ -598,10 +598,10 @@ export default function AdminReportsPage() {
           <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="bg-white border border-slate-200 rounded-2xl p-4 animate-pulse h-28" />
+                <div key={i} className="bg-paper border border-rule rounded-card p-4 animate-pulse h-28" />
               ))
             ) : (tab === 'archived' ? clearedRows : rows).length === 0 ? (
-              <div className="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400 text-sm">
+              <div className="md:col-span-2 bg-paper border border-rule rounded-card p-8 text-center text-muted text-sm">
                 {tab === 'archived' ? 'No cleared or archived report dates.' : 'No active traffic reports match the selected dates.'}
               </div>
             ) : (
@@ -609,7 +609,7 @@ export default function AdminReportsPage() {
                 const isTodayOrFuture = today ? r.date >= today : false
                 const isExpanded = expandedDate === r.date
                 return (
-                  <div key={r.date} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+                  <div key={r.date} className="bg-paper border border-rule rounded-card p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         {tab === 'active' && (
@@ -621,39 +621,39 @@ export default function AdminReportsPage() {
                             className="h-4 w-4"
                           />
                         )}
-                        <span className="font-mono font-bold text-slate-900">{r.date}</span>
+                        <span className="font-display font-semibold num text-ink">{r.date}</span>
                       </div>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                           r.reportStatus === 'CLEARED'
-                            ? 'bg-slate-100 text-slate-600 border-slate-300'
+                            ? 'bg-paper-3 text-ink-2 border-rule-strong'
                             : r.reportStatus === 'RESTORED'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'bg-accent-subtle text-accent border-accent-soft'
+                            : 'bg-success-subtle text-success border-success/30'
                         }`}
                       >
                         {r.reportStatus}
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="bg-slate-50 rounded-xl p-2 border border-slate-200">
-                        <p className="text-[11px] text-slate-500">Clicks / Valid</p>
-                        <p className="font-mono font-bold text-slate-900 text-xs mt-0.5">{r.totalClicks} / {r.validClicks}</p>
+                      <div className="bg-paper-2 rounded-btn p-2 border border-rule">
+                        <p className="text-[11px] text-ink-2">Clicks / Valid</p>
+                        <p className="font-display font-semibold num text-ink text-xs mt-0.5">{r.totalClicks} / {r.validClicks}</p>
                       </div>
-                      <div className="bg-slate-50 rounded-xl p-2 border border-slate-200">
-                        <p className="text-[11px] text-slate-500">Conv.</p>
-                        <p className="font-mono font-bold text-slate-900 text-xs mt-0.5">{r.conversionsCount}</p>
+                      <div className="bg-paper-2 rounded-btn p-2 border border-rule">
+                        <p className="text-[11px] text-ink-2">Conv.</p>
+                        <p className="font-display font-semibold num text-ink text-xs mt-0.5">{r.conversionsCount}</p>
                       </div>
-                      <div className="bg-slate-50 rounded-xl p-2 border border-slate-200">
-                        <p className="text-[11px] text-slate-500">Earnings</p>
-                        <p className="font-mono font-bold text-emerald-700 text-xs mt-0.5">${r.earnings.toFixed(2)}</p>
+                      <div className="bg-paper-2 rounded-btn p-2 border border-rule">
+                        <p className="text-[11px] text-ink-2">Earnings</p>
+                        <p className="font-display font-semibold num text-success text-xs mt-0.5">${r.earnings.toFixed(2)}</p>
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => setExpandedDate(isExpanded ? null : r.date)}
-                        className="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                        className="text-xs font-semibold text-ink-2 hover:text-ink"
                       >
                         {isExpanded ? 'Hide Breakdown' : `Breakdown (${r.breakdown.length})`}
                       </button>
@@ -662,7 +662,7 @@ export default function AdminReportsPage() {
                           <button
                             onClick={() => openClearPreview([r.date])}
                             disabled={isTodayOrFuture}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 text-red-700 disabled:opacity-40"
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-error/30 bg-error-subtle text-error disabled:opacity-40"
                           >
                             Clear
                           </button>
@@ -672,7 +672,7 @@ export default function AdminReportsPage() {
                               setRestoreDates([r.date])
                               setRestoreReason('')
                             }}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700"
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent"
                           >
                             Restore
                           </button>
@@ -680,11 +680,11 @@ export default function AdminReportsPage() {
                       </div>
                     </div>
                     {isExpanded && r.breakdown.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                      <div className="pt-2 border-t border-rule space-y-1.5">
                         {r.breakdown.map((b) => (
-                          <div key={`${b.accountType}-${b.accountId}`} className="flex justify-between text-xs bg-slate-50 rounded-lg px-2.5 py-1.5">
-                            <span className="truncate font-medium text-slate-800">{b.name}</span>
-                            <span className="font-mono font-bold text-emerald-700 shrink-0">${b.earnings.toFixed(2)}</span>
+                          <div key={`${b.accountType}-${b.accountId}`} className="flex justify-between text-xs bg-paper-2 rounded-lg px-2.5 py-1.5">
+                            <span className="truncate font-medium text-ink">{b.name}</span>
+                            <span className="font-display font-semibold num text-success shrink-0">${b.earnings.toFixed(2)}</span>
                           </div>
                         ))}
                       </div>
@@ -700,15 +700,15 @@ export default function AdminReportsPage() {
       {tab === 'audit' && (
         <div className="space-y-6">
           {/* Verified Backups */}
-          <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h3 className="font-bold text-slate-900">Verified Report Backups</h3>
-              <p className="text-xs text-slate-500">Restricted admin-only archives created prior to clearing report visibility</p>
+          <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+            <div className="px-6 py-4 border-b border-rule">
+              <h3 className="font-bold text-ink">Verified Report Backups</h3>
+              <p className="text-xs text-ink-2">Restricted admin-only archives created prior to clearing report visibility</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                  <tr className="bg-paper-2 border-b border-rule text-xs font-semibold text-ink-2">
                     <th className="px-5 py-3">Backup ID</th>
                     <th className="px-5 py-3">Dates</th>
                     <th className="px-5 py-3 text-right">Records</th>
@@ -716,19 +716,19 @@ export default function AdminReportsPage() {
                     <th className="px-5 py-3 text-right">Download</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-rule">
                   {backups.length === 0 ? (
-                    <tr><td className="px-5 py-8 text-center text-slate-400" colSpan={5}>No backups created yet.</td></tr>
+                    <tr><td className="px-5 py-8 text-center text-muted" colSpan={5}>No backups created yet.</td></tr>
                   ) : backups.map((b) => (
                     <tr key={b.id}>
                       <td className="px-5 py-3 font-mono text-xs">{b.id}</td>
                       <td className="px-5 py-3 font-mono text-xs">{b.reportDates.join(', ')}</td>
                       <td className="px-5 py-3 text-right font-mono">{b.recordCount}</td>
-                      <td className="px-5 py-3 font-mono text-xs text-slate-500">{b.checksumSha256.slice(0, 16)}…</td>
+                      <td className="px-5 py-3 font-mono text-xs text-ink-2">{b.checksumSha256.slice(0, 16)}…</td>
                       <td className="px-5 py-3 text-right">
                         <button
                           onClick={() => downloadBackup(b.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-100"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-rule text-xs font-semibold hover:bg-paper-3"
                         >
                           <Download className="h-3.5 w-3.5" /> JSON
                         </button>
@@ -741,14 +741,14 @@ export default function AdminReportsPage() {
           </div>
 
           {/* Audit Log */}
-          <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h3 className="font-bold text-slate-900">Durable Admin Audit Log</h3>
+          <div className="bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
+            <div className="px-6 py-4 border-b border-rule">
+              <h3 className="font-bold text-ink">Durable Admin Audit Log</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-500 uppercase">
+                  <tr className="bg-paper-2 border-b border-rule font-semibold text-ink-2">
                     <th className="px-5 py-3">Time (IST)</th>
                     <th className="px-5 py-3">Actor</th>
                     <th className="px-5 py-3">Action</th>
@@ -757,10 +757,10 @@ export default function AdminReportsPage() {
                     <th className="px-5 py-3">Reason</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-rule">
                   {auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td className="px-5 py-3 whitespace-nowrap text-slate-500">
+                      <td className="px-5 py-3 whitespace-nowrap text-ink-2">
                         {new Date(log.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                       </td>
                       <td className="px-5 py-3">{log.actorEmail ?? 'Admin'}</td>
@@ -768,14 +768,14 @@ export default function AdminReportsPage() {
                       <td className="px-5 py-3">
                         <span className={`px-2 py-0.5 rounded-full font-semibold ${
                           log.outcome === 'SUCCESS'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-red-50 text-red-700'
+                            ? 'bg-success-subtle text-success'
+                            : 'bg-error-subtle text-error'
                         }`}>{log.outcome}</span>
                       </td>
                       <td className="px-5 py-3 font-mono">
                         {Array.isArray(log.dates) ? log.dates.join(', ') : log.targetId ?? '—'}
                       </td>
-                      <td className="px-5 py-3 text-slate-600">{log.reason ?? '—'}</td>
+                      <td className="px-5 py-3 text-ink-2">{log.reason ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -787,41 +787,41 @@ export default function AdminReportsPage() {
 
       {/* Safe Clear Confirmation Modal */}
       {clearModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+          <div className="bg-paper border border-rule rounded-card max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Trash2 className="h-5 w-5 text-red-600" />
+              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <Trash2 className="h-5 w-5 text-error" />
                 Confirm Safe Report Clearing
               </h3>
-              <button onClick={() => setClearModalOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100">
+              <button onClick={() => setClearModalOpen(false)} className="p-1.5 rounded-lg hover:bg-paper-3">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {previewLoading ? (
-              <p className="text-sm text-slate-500 py-8 text-center">Running safety &amp; dependency checks...</p>
+              <p className="text-sm text-ink-2 py-8 text-center">Running safety &amp; dependency checks...</p>
             ) : preview ? (
               <>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                <div className="p-4 rounded-card bg-paper-2 border border-rule text-xs space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Selected Dates:</span>
-                    <span className="font-mono font-bold text-slate-900">{preview.dates.join(', ')}</span>
+                    <span className="text-ink-2">Selected Dates:</span>
+                    <span className="font-display font-semibold num text-ink">{preview.dates.join(', ')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Total Clicks / Valid:</span>
-                    <span className="font-mono font-bold">
+                    <span className="text-ink-2">Total Clicks / Valid:</span>
+                    <span className="font-display font-semibold num">
                       {preview.totals.totalClicks} / {preview.totals.validClicks}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Earnings Covered:</span>
-                    <span className="font-mono font-bold text-emerald-700">${preview.totals.earnings.toFixed(4)}</span>
+                    <span className="text-ink-2">Earnings Covered:</span>
+                    <span className="font-display font-semibold num text-success">${preview.totals.earnings.toFixed(4)}</span>
                   </div>
                 </div>
 
                 {!preview.allSafe && (
-                  <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs space-y-1.5">
+                  <div className="p-4 rounded-card bg-error-subtle border border-error/30 text-error text-xs space-y-1.5">
                     <p className="font-bold">Action Blocked — Safety Dependencies Failed:</p>
                     {preview.items
                       .filter((i) => !i.safeToClear)
@@ -835,12 +835,12 @@ export default function AdminReportsPage() {
 
                 {preview.allSafe && (
                   <>
-                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+                    <div className="p-3.5 rounded-btn bg-success-subtle border border-success/30 text-success text-xs">
                       A verified SHA-256 backup will be stored first. <strong>Wallet balances, pending payments, payment history, and ledger records will NOT change.</strong>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-ink mb-1">
                         Reason for clearing (recorded in audit log)
                       </label>
                       <input
@@ -848,11 +848,11 @@ export default function AdminReportsPage() {
                         value={clearReason}
                         onChange={(e) => setClearReason(e.target.value)}
                         placeholder="e.g. Payment completed for 23 Nov batch"
-                        className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+                        className="w-full border border-rule-strong rounded-btn px-3.5 py-2.5 text-sm"
                       />
                     </div>
 
-                    <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                    <label className="flex items-start gap-2.5 text-xs text-ink cursor-pointer">
                       <input
                         type="checkbox"
                         checked={confirmCheck1}
@@ -865,7 +865,7 @@ export default function AdminReportsPage() {
                     </label>
 
                     {preview.requiresSecondConfirmation && (
-                      <label className="flex items-start gap-2.5 text-xs text-red-700 font-semibold cursor-pointer bg-red-50 p-3 rounded-xl border border-red-200">
+                      <label className="flex items-start gap-2.5 text-xs text-error font-semibold cursor-pointer bg-error-subtle p-3 rounded-btn border border-error/30">
                         <input
                           type="checkbox"
                           checked={confirmCheck2}
@@ -881,7 +881,7 @@ export default function AdminReportsPage() {
                     <div className="flex justify-end gap-2.5 pt-2">
                       <button
                         onClick={() => setClearModalOpen(false)}
-                        className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium"
+                        className="px-4 py-2 rounded-btn border border-rule text-sm font-medium"
                       >
                         Cancel
                       </button>
@@ -893,7 +893,7 @@ export default function AdminReportsPage() {
                           (preview.requiresSecondConfirmation && !confirmCheck2) ||
                           clearReason.trim().length < 3
                         }
-                        className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50"
+                        className="px-5 py-2 rounded-btn bg-error hover:bg-error-hover text-white text-sm font-semibold disabled:opacity-50"
                       >
                         {clearing ? 'Backing up & Clearing...' : 'Create Backup & Clear Reports'}
                       </button>
@@ -908,10 +908,10 @@ export default function AdminReportsPage() {
 
       {/* Restore Modal */}
       {restoreDates && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">Restore Report Visibility</h3>
-            <p className="text-xs text-slate-500">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+          <div className="bg-paper border border-rule rounded-card max-w-md w-full p-6 space-y-4 shadow-card">
+            <h3 className="text-lg font-bold text-ink">Restore Report Visibility</h3>
+            <p className="text-xs text-ink-2">
               Restoring <strong>{restoreDates.join(', ')}</strong> makes the traffic report visible in Active Reports again. It never re-credits wallets or alters financial history.
             </p>
             <input
@@ -919,19 +919,19 @@ export default function AdminReportsPage() {
               value={restoreReason}
               onChange={(e) => setRestoreReason(e.target.value)}
               placeholder="Reason for restoring..."
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"
+              className="w-full border border-rule-strong rounded-btn px-3.5 py-2.5 text-sm"
             />
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setRestoreDates(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-sm"
+                className="px-4 py-2 rounded-btn border border-rule text-sm"
               >
                 Cancel
               </button>
               <button
                 onClick={handleRestore}
                 disabled={restoring || restoreReason.trim().length < 3}
-                className="px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold disabled:opacity-50"
+                className="px-4 py-2 rounded-btn bg-accent text-white text-sm font-semibold disabled:opacity-50"
               >
                 {restoring ? 'Restoring...' : 'Restore'}
               </button>
@@ -968,7 +968,7 @@ function FragmentRow({
 }) {
   return (
     <>
-      <tr className="hover:bg-slate-50 transition-colors">
+      <tr className="hover:bg-paper-2 transition-colors">
         {tab === 'active' && (
           <td className="px-4 py-3.5">
             <input
@@ -981,17 +981,17 @@ function FragmentRow({
           </td>
         )}
         <td className="px-4 py-3.5">
-          <button onClick={onToggleExpand} className="flex items-center gap-1.5 font-mono font-semibold text-slate-900">
-            {isExpanded ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4 text-slate-400" />}
+          <button onClick={onToggleExpand} className="flex items-center gap-1.5 font-mono font-semibold text-ink">
+            {isExpanded ? <ChevronDown className="h-4 w-4 text-muted" /> : <ChevronRight className="h-4 w-4 text-muted" />}
             {row.date}
           </button>
         </td>
         <td className="px-4 py-3.5 text-right font-mono">{row.totalClicks.toLocaleString()}</td>
         <td className="px-4 py-3.5 text-right font-mono">{row.validClicks.toLocaleString()}</td>
-        <td className="px-4 py-3.5 text-right font-mono text-violet-700">{row.conversionsCount}</td>
-        <td className="px-4 py-3.5 text-right font-mono font-bold text-emerald-700">${row.earnings.toFixed(4)}</td>
+        <td className="px-4 py-3.5 text-right font-mono text-accent">{row.conversionsCount}</td>
+        <td className="px-4 py-3.5 text-right font-display font-semibold num text-success">${row.earnings.toFixed(4)}</td>
         <td className="px-4 py-3.5 text-center">
-          <span className="px-2 py-0.5 rounded-full text-xs font-semibold border bg-slate-50 border-slate-200">
+          <span className="px-2 py-0.5 rounded-full text-xs font-semibold border bg-paper-2 border-rule">
             {row.settlementStatus}
           </span>
         </td>
@@ -999,10 +999,10 @@ function FragmentRow({
           <span
             className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
               row.reportStatus === 'CLEARED'
-                ? 'bg-slate-100 text-slate-600 border-slate-300'
+                ? 'bg-paper-3 text-ink-2 border-rule-strong'
                 : row.reportStatus === 'RESTORED'
-                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                ? 'bg-accent-subtle text-accent border-accent-soft'
+                : 'bg-success-subtle text-success border-success/30'
             }`}
           >
             {row.reportStatus}
@@ -1013,7 +1013,7 @@ function FragmentRow({
             <button
               onClick={onClear}
               disabled={isTodayOrFuture}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white transition disabled:opacity-40"
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-error/30 bg-error-subtle text-error hover:bg-error hover:text-white transition disabled:opacity-40"
             >
               Clear
             </button>
@@ -1022,14 +1022,14 @@ function FragmentRow({
               {row.clearedMeta && (
                 <button
                   onClick={() => onDownloadBackup(row.clearedMeta!.backupId)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 hover:bg-slate-100"
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-rule hover:bg-paper-3"
                 >
                   Backup
                 </button>
               )}
               <button
                 onClick={onRestore}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-600 hover:text-white transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-accent-soft bg-accent-subtle text-accent hover:bg-accent hover:text-white transition"
               >
                 <RotateCcw className="h-3 w-3" /> Restore
               </button>
@@ -1038,23 +1038,23 @@ function FragmentRow({
         </td>
       </tr>
       {isExpanded && (
-        <tr className="bg-slate-50/70">
+        <tr className="bg-paper-2/70">
           <td colSpan={tab === 'active' ? 9 : 8} className="px-6 py-4">
-            <p className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-bold text-ink-2 mb-2">
               Publisher / Account Breakdown ({row.date} IST)
             </p>
             {row.breakdown.length === 0 ? (
-              <p className="text-xs text-slate-400">No account activity recorded for this date.</p>
+              <p className="text-xs text-muted">No account activity recorded for this date.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {row.breakdown.map((b) => (
-                  <div key={`${b.accountType}-${b.accountId}`} className="bg-white border border-slate-200 rounded-xl p-3 text-xs space-y-1">
-                    <div className="flex justify-between font-semibold text-slate-900">
+                  <div key={`${b.accountType}-${b.accountId}`} className="bg-paper border border-rule rounded-btn p-3 text-xs space-y-1">
+                    <div className="flex justify-between font-semibold text-ink">
                       <span>{b.name}</span>
-                      <span className="font-mono text-emerald-700">${b.earnings.toFixed(4)}</span>
+                      <span className="font-mono text-success">${b.earnings.toFixed(4)}</span>
                     </div>
-                    <div className="text-slate-400">{b.email} · {b.accountType}</div>
-                    <div className="flex justify-between text-slate-600 pt-1">
+                    <div className="text-muted">{b.email} · {b.accountType}</div>
+                    <div className="flex justify-between text-ink-2 pt-1">
                       <span>Clicks: {b.totalClicks} (valid: {b.validClicks})</span>
                       <span>{b.settlementStatus}</span>
                     </div>

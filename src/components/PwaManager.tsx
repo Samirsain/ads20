@@ -105,7 +105,7 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
           if (canNativeInstall) void triggerInstall()
           else setIosModalOpen(true)
         }}
-        className={`flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition font-semibold ${
+        className={`flex items-center gap-2 rounded-btn border border-accent-soft bg-accent-subtle text-accent hover:bg-accent-subtle transition font-semibold ${
           compact ? 'px-3 py-2 text-xs' : 'w-full px-4 py-2.5 text-sm'
         }`}
       >
@@ -114,16 +114,16 @@ export function InstallAppButton({ compact = false }: { compact?: boolean }) {
       </button>
 
       {iosModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-paper border border-rule rounded-card max-w-sm w-full p-5 space-y-3 shadow-card">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-slate-900 text-sm">Install Ads2Pub on iOS</h4>
-              <button onClick={() => setIosModalOpen(false)} className="p-1 rounded-lg hover:bg-slate-100">
+              <h4 className="font-bold text-ink text-sm">Install Ads2Pub on iOS</h4>
+              <button onClick={() => setIosModalOpen(false)} className="p-1 rounded-lg hover:bg-paper-3">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              In Safari, tap the <Share className="inline h-3.5 w-3.5 mx-0.5 text-blue-600" />{' '}
+            <p className="text-xs text-ink-2 leading-relaxed">
+              In Safari, tap the <Share className="inline h-3.5 w-3.5 mx-0.5 text-accent" />{' '}
               <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.
             </p>
           </div>
@@ -171,10 +171,10 @@ export default function PwaManager() {
       {offline && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 shadow-lg flex items-center justify-between gap-3 text-xs text-amber-900"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-card border border-warning/30 bg-warning-subtle p-3.5 shadow-card flex items-center justify-between gap-3 text-xs text-warning"
         >
           <div className="flex items-center gap-2.5">
-            <WifiOff className="h-4 w-4 text-amber-700 shrink-0" />
+            <WifiOff className="h-4 w-4 text-warning shrink-0" />
             <span>
               <strong>Offline:</strong> Financial actions &amp; live balances require internet.
             </span>
@@ -182,7 +182,7 @@ export default function PwaManager() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-warning text-white font-semibold shrink-0"
           >
             Retry
           </button>
@@ -190,12 +190,12 @@ export default function PwaManager() {
       )}
 
       {updateWaiting && !offline && (
-        <div className="fixed bottom-4 right-4 z-50 rounded-2xl border border-blue-200 bg-white p-3.5 shadow-lg flex items-center gap-3 text-xs text-slate-700">
+        <div className="fixed bottom-4 right-4 z-50 rounded-card border border-accent-soft bg-paper p-3.5 shadow-card flex items-center gap-3 text-xs text-ink">
           <span>New version of Ads2Pub available</span>
           <button
             type="button"
             onClick={applyUpdate}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-accent text-white font-semibold"
           >
             <RefreshCw className="h-3 w-3" /> Update
           </button>

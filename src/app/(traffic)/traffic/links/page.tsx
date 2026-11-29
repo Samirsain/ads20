@@ -160,17 +160,17 @@ export default function TrafficLinksPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#101828] tracking-tight flex items-center gap-2">
-            <Link2 className="h-7 w-7 text-[#155EEF]" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <Link2 className="h-7 w-7 text-accent" />
             Traffic Links
           </h1>
-          <p className="text-slate-500 mt-1 text-sm">Create named traffic links and monitor clicks, country stats &amp; earnings</p>
+          <p className="text-ink-2 mt-1 text-sm">Create named traffic links and monitor clicks, country stats &amp; earnings</p>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={() => void fetchLinks()}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[#101828] hover:bg-slate-100 active:scale-95 transition disabled:opacity-50 text-sm font-semibold"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-3 active:translate-y-px transition disabled:opacity-50 text-sm font-semibold"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -182,7 +182,7 @@ export default function TrafficLinksPage() {
               setCreatedLink(null)
               setModalOpen(true)
             }}
-            className="flex items-center gap-2 bg-gradient-to-r from-[#155EEF] to-[#06B6D4] hover:opacity-95 text-white font-semibold rounded-xl px-5 py-2.5 shadow-sm active:scale-95 transition text-sm"
+            className="flex items-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn px-5 py-2.5 shadow-sm active:translate-y-px transition text-sm"
           >
             <Plus className="h-5 w-5" />
             Create Link
@@ -191,17 +191,17 @@ export default function TrafficLinksPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">
           {error}
         </div>
       )}
 
       {/* Desktop Table */}
-      <div className="hidden xl:block bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider bg-[#F8FAFC]">
+              <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
                 <th className="px-6 py-4">Link Name / Target</th>
                 <th className="px-6 py-4 text-center">Total Clicks</th>
                 <th className="px-6 py-4 text-center">Today</th>
@@ -210,47 +210,47 @@ export default function TrafficLinksPage() {
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-700 text-sm">
+            <tbody className="divide-y divide-rule text-ink text-sm">
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-6 py-6" colSpan={6}><div className="h-5 bg-slate-100 rounded w-full" /></td>
+                    <td className="px-6 py-6" colSpan={6}><div className="h-5 bg-paper-3 rounded w-full" /></td>
                   </tr>
                 ))
               ) : links.length === 0 ? (
                 <tr>
-                  <td className="px-6 py-12 text-center text-slate-400" colSpan={6}>
-                    <Link2 className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                  <td className="px-6 py-12 text-center text-muted" colSpan={6}>
+                    <Link2 className="h-8 w-8 text-muted mx-auto mb-2" />
                     No links created yet. Click &apos;Create Link&apos; to get started.
                   </td>
                 </tr>
               ) : (
                 links.map((link) => (
-                  <tr key={link.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={link.id} className="hover:bg-paper-2 transition-colors">
                     <td className="px-6 py-4">
-                      <Link href={`/traffic/links/${link.id}`} className="font-bold text-[#101828] hover:text-[#155EEF] block">
+                      <Link href={`/traffic/links/${link.id}`} className="font-bold text-ink hover:text-accent block">
                         {link.name}
                       </Link>
-                      <span className="font-mono bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[#155EEF] text-xs inline-block mt-1">
+                      <span className="font-mono bg-accent-subtle border border-accent-soft px-2 py-0.5 rounded text-accent text-xs inline-block mt-1">
                         {link.uniqueCode}
                       </span>
-                      <div className="text-slate-400 text-xs mt-1 truncate max-w-[220px]" title={link.targetUrl}>{link.targetUrl}</div>
+                      <div className="text-muted text-xs mt-1 truncate max-w-[220px]" title={link.targetUrl}>{link.targetUrl}</div>
                     </td>
-                    <td className="px-6 py-4 text-center font-semibold font-mono text-[#101828]">{link.totalClicks}</td>
-                    <td className="px-6 py-4 text-center font-semibold font-mono text-cyan-700">{link.todayClicks}</td>
-                    <td className="px-6 py-4 text-center font-semibold font-mono text-emerald-600">{link.conversions}</td>
-                    <td className="px-6 py-4 font-mono font-bold text-[#155EEF]">${Number(link.earned).toFixed(2)}</td>
+                    <td className="px-6 py-4 text-center font-semibold font-mono text-ink">{link.totalClicks}</td>
+                    <td className="px-6 py-4 text-center font-semibold font-mono text-accent">{link.todayClicks}</td>
+                    <td className="px-6 py-4 text-center font-semibold font-mono text-success">{link.conversions}</td>
+                    <td className="px-6 py-4 font-display font-semibold num text-accent">${Number(link.earned).toFixed(2)}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => copyToClipboard(link.trackingUrl, link.id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8FAFC] border border-slate-200 hover:border-[#155EEF] text-slate-600 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
                         >
-                          {copiedId === link.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copiedId === link.id ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                         </button>
                         <Link
                           href={`/traffic/links/${link.id}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8FAFC] border border-slate-200 hover:border-[#155EEF] text-slate-600 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
                         >
                           <BarChart3 className="h-3.5 w-3.5" />
                         </Link>
@@ -260,13 +260,13 @@ export default function TrafficLinksPage() {
                             setEditName(link.name)
                             setEditUrl(link.targetUrl)
                           }}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8FAFC] border border-slate-200 hover:border-[#155EEF] text-slate-600 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-accent text-ink-2 transition"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => setDeleting(link)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F8FAFC] border border-slate-200 hover:border-red-300 text-slate-600 hover:text-red-600 transition"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 border border-rule hover:border-error/30 text-ink-2 hover:text-error transition"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -284,52 +284,52 @@ export default function TrafficLinksPage() {
       <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {!loading &&
           links.map((link) => (
-            <div key={link.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
+            <div key={link.id} className="bg-paper border border-rule rounded-card p-4 space-y-3 shadow-xs">
               <div className="flex items-center justify-between gap-2">
-                <Link href={`/traffic/links/${link.id}`} className="font-bold text-[#101828] hover:text-[#155EEF] truncate">
+                <Link href={`/traffic/links/${link.id}`} className="font-bold text-ink hover:text-accent truncate">
                   {link.name}
                 </Link>
-                <span className="font-mono bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[#155EEF] text-xs">
+                <span className="font-mono bg-accent-subtle border border-accent-soft px-2 py-0.5 rounded text-accent text-xs">
                   {link.uniqueCode}
                 </span>
               </div>
-              <p className="text-slate-400 text-xs truncate">{link.targetUrl}</p>
+              <p className="text-muted text-xs truncate">{link.targetUrl}</p>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="bg-[#F8FAFC] rounded-xl p-2.5 border border-slate-200">
-                  <div className="flex items-center gap-1 mb-0.5 text-slate-500">
-                    <MousePointerClick className="h-3 w-3 text-[#155EEF]" /> Total Clicks
+                <div className="bg-paper-2 rounded-btn p-2.5 border border-rule">
+                  <div className="flex items-center gap-1 mb-0.5 text-ink-2">
+                    <MousePointerClick className="h-3 w-3 text-accent" /> Total Clicks
                   </div>
-                  <p className="font-mono font-bold text-[#101828]">{link.totalClicks}</p>
+                  <p className="font-display font-semibold num text-ink">{link.totalClicks}</p>
                 </div>
-                <div className="bg-[#F8FAFC] rounded-xl p-2.5 border border-slate-200">
-                  <div className="flex items-center gap-1 mb-0.5 text-slate-500">
-                    <Clock className="h-3 w-3 text-[#06B6D4]" /> Today
+                <div className="bg-paper-2 rounded-btn p-2.5 border border-rule">
+                  <div className="flex items-center gap-1 mb-0.5 text-ink-2">
+                    <Clock className="h-3 w-3 text-accent" /> Today
                   </div>
-                  <p className="font-mono font-bold text-cyan-700">{link.todayClicks}</p>
+                  <p className="font-display font-semibold num text-accent">{link.todayClicks}</p>
                 </div>
-                <div className="bg-[#F8FAFC] rounded-xl p-2.5 border border-slate-200">
-                  <div className="flex items-center gap-1 mb-0.5 text-slate-500">
-                    <TrendingUp className="h-3 w-3 text-emerald-600" /> Conversions
+                <div className="bg-paper-2 rounded-btn p-2.5 border border-rule">
+                  <div className="flex items-center gap-1 mb-0.5 text-ink-2">
+                    <TrendingUp className="h-3 w-3 text-success" /> Conversions
                   </div>
-                  <p className="font-mono font-bold text-emerald-600">{link.conversions}</p>
+                  <p className="font-display font-semibold num text-success">{link.conversions}</p>
                 </div>
-                <div className="bg-[#F8FAFC] rounded-xl p-2.5 border border-slate-200">
-                  <div className="flex items-center gap-1 mb-0.5 text-slate-500">
-                    <DollarSign className="h-3 w-3 text-[#155EEF]" /> Earned
+                <div className="bg-paper-2 rounded-btn p-2.5 border border-rule">
+                  <div className="flex items-center gap-1 mb-0.5 text-ink-2">
+                    <DollarSign className="h-3 w-3 text-accent" /> Earned
                   </div>
-                  <p className="font-mono font-bold text-[#155EEF]">${Number(link.earned).toFixed(2)}</p>
+                  <p className="font-display font-semibold num text-accent">${Number(link.earned).toFixed(2)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <button
                   onClick={() => copyToClipboard(link.trackingUrl, link.id)}
-                  className="py-2 rounded-xl bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white font-semibold"
+                  className="py-2 rounded-btn bg-accent text-white font-semibold"
                 >
                   {copiedId === link.id ? 'Copied' : 'Copy'}
                 </button>
                 <Link
                   href={`/traffic/links/${link.id}`}
-                  className="py-2 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[#101828] font-semibold text-center"
+                  className="py-2 rounded-btn bg-paper-2 border border-rule text-ink font-semibold text-center"
                 >
                   Analytics
                 </Link>
@@ -339,13 +339,13 @@ export default function TrafficLinksPage() {
                     setEditName(link.name)
                     setEditUrl(link.targetUrl)
                   }}
-                  className="py-2 rounded-xl bg-[#F8FAFC] border border-slate-200 text-[#101828] font-semibold"
+                  className="py-2 rounded-btn bg-paper-2 border border-rule text-ink font-semibold"
                 >
                   Edit
                 </button>
                 <button
                   onClick={() => setDeleting(link)}
-                  className="py-2 rounded-xl bg-[#F8FAFC] border border-slate-200 text-red-600 font-semibold"
+                  className="py-2 rounded-btn bg-paper-2 border border-rule text-error font-semibold"
                 >
                   Delete
                 </button>
@@ -357,28 +357,28 @@ export default function TrafficLinksPage() {
       {/* Create Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-[#101828]/60 backdrop-blur-xs" onClick={() => setModalOpen(false)} />
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-lg relative z-10 space-y-5">
+          <div className="fixed inset-0 bg-charcoal/60" onClick={() => setModalOpen(false)} />
+          <div className="w-full max-w-md bg-paper border border-rule rounded-card p-6 shadow-card relative z-10 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#101828]">Create New Traffic Link</h3>
-              <button onClick={() => setModalOpen(false)} className="text-slate-500 hover:text-[#101828] p-1">
+              <h3 className="text-lg font-bold text-ink">Create New Traffic Link</h3>
+              <button onClick={() => setModalOpen(false)} className="text-ink-2 hover:text-ink p-1">
                 <X className="h-5 w-5" />
               </button>
             </div>
             {createdLink ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 bg-[#F8FAFC] border border-slate-200 rounded-xl p-2.5">
-                  <span className="font-mono text-xs text-[#155EEF] truncate flex-1">{createdLink}</span>
+                <div className="flex items-center gap-2 bg-paper-2 border border-rule rounded-btn p-2.5">
+                  <span className="font-mono text-xs text-accent truncate flex-1">{createdLink}</span>
                   <button
                     onClick={() => copyToClipboard(createdLink, 'modal-copy')}
-                    className="px-3 py-1.5 bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white rounded-lg text-xs font-semibold"
+                    className="px-3 py-1.5 bg-accent text-white rounded-lg text-xs font-semibold"
                   >
                     {copiedId === 'modal-copy' ? 'Copied' : 'Copy'}
                   </button>
                 </div>
                 <button
                   onClick={() => setModalOpen(false)}
-                  className="w-full py-2.5 bg-slate-100 rounded-xl text-[#101828] font-semibold text-sm"
+                  className="w-full py-2.5 bg-paper-3 rounded-btn text-ink font-semibold text-sm"
                 >
                   Done
                 </button>
@@ -386,7 +386,7 @@ export default function TrafficLinksPage() {
             ) : (
               <form onSubmit={handleCreateLink} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#101828] mb-1.5">Link Name</label>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">Link Name</label>
                   <input
                     type="text"
                     required
@@ -394,24 +394,24 @@ export default function TrafficLinksPage() {
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="e.g. Instagram Bio, Campaign 1"
-                    className="w-full border border-slate-300 focus:border-[#155EEF] rounded-xl px-4 py-2.5 text-sm text-[#101828] focus:outline-none focus:ring-1 focus:ring-[#155EEF]"
+                    className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-accent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#101828] mb-1.5">Destination URL</label>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">Destination URL</label>
                   <input
                     type="url"
                     required
                     value={targetUrl}
                     onChange={(e) => setTargetUrl(e.target.value)}
                     placeholder="https://paisawin.online/register"
-                    className="w-full border border-slate-300 focus:border-[#155EEF] rounded-xl px-4 py-2.5 text-sm text-[#101828] font-mono focus:outline-none focus:ring-1 focus:ring-[#155EEF]"
+                    className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink font-mono focus:outline-none focus:ring-1 focus:ring-accent"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white font-semibold text-sm disabled:opacity-50"
+                  className="w-full py-3 rounded-btn bg-accent text-white font-semibold text-sm disabled:opacity-50"
                 >
                   {creating ? 'Creating...' : 'Create Link'}
                 </button>
@@ -424,27 +424,27 @@ export default function TrafficLinksPage() {
       {/* Edit Modal */}
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-[#101828]/60 backdrop-blur-xs" onClick={() => setEditing(null)} />
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-lg relative z-10 space-y-4">
-            <h3 className="text-lg font-bold text-[#101828]">Edit Link</h3>
+          <div className="fixed inset-0 bg-charcoal/60" onClick={() => setEditing(null)} />
+          <div className="w-full max-w-md bg-paper border border-rule rounded-card p-6 shadow-card relative z-10 space-y-4">
+            <h3 className="text-lg font-bold text-ink">Edit Link</h3>
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <input
                 type="text"
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm"
+                className="w-full border border-rule-strong rounded-btn px-4 py-2.5 text-sm"
               />
               <input
                 type="url"
                 required
                 value={editUrl}
                 onChange={(e) => setEditUrl(e.target.value)}
-                className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-mono"
+                className="w-full border border-rule-strong rounded-btn px-4 py-2.5 text-sm font-mono"
               />
               <div className="flex gap-2">
-                <button type="button" onClick={() => setEditing(null)} className="flex-1 py-2.5 border rounded-xl text-sm font-semibold">Cancel</button>
-                <button type="submit" disabled={savingEdit} className="flex-1 py-2.5 bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white rounded-xl text-sm font-semibold">
+                <button type="button" onClick={() => setEditing(null)} className="flex-1 py-2.5 border rounded-btn text-sm font-semibold">Cancel</button>
+                <button type="submit" disabled={savingEdit} className="flex-1 py-2.5 bg-accent text-white rounded-btn text-sm font-semibold">
                   {savingEdit ? 'Saving...' : 'Save'}
                 </button>
               </div>
@@ -456,15 +456,15 @@ export default function TrafficLinksPage() {
       {/* Delete Modal */}
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-[#101828]/60 backdrop-blur-xs" onClick={() => setDeleting(null)} />
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-lg relative z-10 space-y-4">
-            <h3 className="text-lg font-bold text-[#101828]">Delete Link?</h3>
-            <p className="text-sm text-slate-600">
+          <div className="fixed inset-0 bg-charcoal/60" onClick={() => setDeleting(null)} />
+          <div className="w-full max-w-md bg-paper border border-rule rounded-card p-6 shadow-card relative z-10 space-y-4">
+            <h3 className="text-lg font-bold text-ink">Delete Link?</h3>
+            <p className="text-sm text-ink-2">
               Delete <strong>{deleting.name}</strong> ({deleting.uniqueCode})? Historical earnings stay preserved.
             </p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setDeleting(null)} className="flex-1 py-2.5 border rounded-xl text-sm font-semibold">Cancel</button>
-              <button type="button" onClick={handleConfirmDelete} disabled={savingDelete} className="flex-1 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold">
+              <button type="button" onClick={() => setDeleting(null)} className="flex-1 py-2.5 border rounded-btn text-sm font-semibold">Cancel</button>
+              <button type="button" onClick={handleConfirmDelete} disabled={savingDelete} className="flex-1 py-2.5 bg-error text-white rounded-btn text-sm font-semibold">
                 {savingDelete ? 'Deleting...' : 'Confirm Delete'}
               </button>
             </div>
