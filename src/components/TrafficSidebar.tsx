@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import Logo from '@/components/Logo'
+import BalanceBadge from '@/components/BalanceBadge'
 
 const navItems = [
   { href: '/traffic/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
@@ -60,7 +61,7 @@ export default function TrafficSidebar() {
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <Logo height={27} />
-        <InstallAppButton compact />
+        <BalanceBadge portal="traffic" compact />
       </header>
 
       {open && (
@@ -78,6 +79,9 @@ export default function TrafficSidebar() {
         <div className="flex items-center gap-2 px-5 py-5 border-b border-rule">
           <Logo height={28} />
           <span className="ml-auto badge badge-brand">Traffic</span>
+        </div>
+        <div className="px-4 pt-4">
+          <BalanceBadge portal="traffic" />
         </div>
 
         <nav aria-label="Traffic Navigation" className="flex-1 overflow-y-auto p-4 space-y-1">
