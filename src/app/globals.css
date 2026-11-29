@@ -1,10 +1,12 @@
 /* Hallmark · shape: custom (brand-pinned) · genre: modern-minimal · theme: brand · redesign: full
  * paper: #FFFFFF · accent: #006B4F · display: Manrope 700 · body: Inter · hero: convergence strip, three source lanes merge into the tracking link and run on through four payout checkpoints · nav: edge-aligned kit lockup, five anchors, login and sign up · footer: charcoal mast, reverse lockup over link columns · signature: the logo's lanes drawn as the real click-to-payout flow
  * idea: "every click is a lane that converges into a payout" · vibe: "premium enterprise adtech, restrained, exact"
- * axes: light/geometric-sans/chromatic-green · posture: light · contrast: pass · fold: pass · v2.0.0 */
+ * axes: light/geometric-sans/chromatic-green · posture: light · contrast: pass · fold: pass · copy: verbatim (owner's Hinglish copy and confirmed figures) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a restrained emerald page can read as any fintech; the lanes carry Ads2Pub's own mechanics (IST settlement, 12 to 2 PM payout) so the argument is payday, not palette */
 /* Hallmark · dropped onClick={() => setPlatform(key)} · the calculator now calls selectPlatform(key), which sets the traffic source and its payout in one render: same behaviour */
 /* Hallmark · dismissed kept #calculator, #features, #how-it-works, #leadership, #payments · still linked, from the NAV and COLUMNS arrays in Navbar.tsx and Footer.tsx (href={item.href}), which the source scan cannot read */
+/* Hallmark · dropped "Multiple Withdrawal Options" feature, the first two payout advantages, the gateway footnote and the per-row Approved and Active pills · each repeated a fact the payout band or a section lede already states once */
+/* Hallmark · dropped the standalone Advertise band and the footer sign-up pair · advertisers now share the closing section with publishers, one path each, and the navbar already carries sign-up */
 /* Hallmark · dismissed 28a · the leadership photos sit in the ninth section, far below the fold; the hero has no image, so lazy loading is right */
 /* Hallmark · dismissed F4 · btn-danger lives only in admin destructive actions and btn-inverse only on the charcoal payout band, never beside btn-primary */
 /* Hallmark · dismissed 49 · .btn sets white-space: nowrap and buttons go full width under 640px, so "Calculate potential earnings" never wraps or overflows at 320px */

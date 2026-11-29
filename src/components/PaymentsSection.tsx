@@ -13,9 +13,9 @@ const SUPPORTED_METHODS = [
   { name: "Payoneer", details: "Direct local bank transfer route" },
 ];
 
+// The first two owner items ("Daily Payments (12:00 PM to 2:00 PM IST)", "Low $15.00 Minimum Withdrawal
+// Threshold") are dropped on record: the section head and schedule already state both.
 const BENEFITS = [
-  "Daily Payments (12:00 PM to 2:00 PM IST)",
-  "Low $15.00 Minimum Withdrawal Threshold",
   "Next-Day Settlement of Validated Earnings",
   "Transparent Reporting & Ledger Audit Logs",
   "Multiple Withdrawal Options (USDT TRC20/ERC20/BEP20)",
@@ -49,19 +49,29 @@ export default function PaymentsSection() {
 
         {/* Payment schedule on the brand lane */}
         <div className="mt-14">
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
             <h3 className="text-title font-semibold text-on-dark">Payment schedule</h3>
             <p className="text-sm text-on-dark-2">Every day, automatically processed</p>
           </div>
-          <ol className="relative mt-6 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-8">
-            <span aria-hidden className="absolute left-0 right-0 top-[7px] hidden h-1 bg-accent-soft/30 md:block" />
-            {SCHEDULE.map((s, i) => (
-              <li key={s.title} className="reveal relative pl-8 md:pl-0 md:pt-8" style={{ "--i": i } as React.CSSProperties}>
-                <span aria-hidden className="absolute left-0 top-0 h-[18px] w-4 rounded-[3px] bg-accent-soft" />
-                <h4 className="text-base font-semibold text-on-dark">{s.title}</h4>
-                <p className="mt-2 text-sm leading-relaxed text-on-dark-2">{s.body}</p>
-              </li>
-            ))}
+          {/* The hero's lane arriving: same 8px stroke, ending on the large payout square */}
+          <ol className="relative mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
+            {SCHEDULE.map((s, i) => {
+              const last = i === SCHEDULE.length - 1;
+              return (
+                <li
+                  key={s.title}
+                  className={`reveal relative pl-10 md:pl-0 md:pt-12 ${last ? "" : "md:after:absolute md:after:left-0 md:after:top-[10px] md:after:h-2 md:after:w-[calc(100%+2rem)] md:after:bg-accent-soft md:after:content-['']"}`}
+                  style={{ "--i": i } as React.CSSProperties}
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute left-0 z-[1] rounded-[3px] bg-accent-soft ${last ? "-top-[3px] h-8 w-7" : "top-[5px] h-[18px] w-4"}`}
+                  />
+                  <h4 className="text-base font-semibold text-on-dark">{s.title}</h4>
+                  <p className="mt-2 text-sm leading-relaxed text-on-dark-2">{s.body}</p>
+                </li>
+              );
+            })}
           </ol>
         </div>
 
@@ -80,14 +90,13 @@ export default function PaymentsSection() {
 
           <div className="lg:col-span-7 lg:col-start-6">
             <h3 className="text-title font-semibold text-on-dark">Supported payment gateways</h3>
-            <p className="mt-1 text-sm text-on-dark-2">Pick any method that fits your location</p>
+            <p className="mt-1 text-sm text-on-dark-2">Pick any method that fits your location. All methods are active.</p>
             <table className="mt-5 w-full border-collapse text-sm">
-              <caption className="sr-only">Supported payment gateways</caption>
+              <caption className="sr-only">Supported payment gateways, all active</caption>
               <thead>
                 <tr className="border-b border-rule-dark text-left text-xs text-on-dark-2">
                   <th scope="col" className="py-2.5 pr-4 font-medium">Method</th>
-                  <th scope="col" className="hidden py-2.5 pr-4 font-medium sm:table-cell">Details</th>
-                  <th scope="col" className="py-2.5 text-right font-medium">Status</th>
+                  <th scope="col" className="hidden py-2.5 font-medium sm:table-cell">Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -97,17 +106,11 @@ export default function PaymentsSection() {
                       <span className="font-medium text-on-dark">{method.name}</span>
                       <span className="mt-0.5 block text-xs text-on-dark-2 sm:hidden">{method.details}</span>
                     </td>
-                    <td className="hidden py-3 pr-4 text-on-dark-2 sm:table-cell">{method.details}</td>
-                    <td className="py-3 text-right">
-                      <span className="badge bg-charcoal-2 text-accent-soft">Active</span>
-                    </td>
+                    <td className="hidden py-3 text-on-dark-2 sm:table-cell">{method.details}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-5 text-sm text-on-dark-2">
-              Minimum withdrawal threshold starts at $15.00 USD. Daily processing 12:00 to 2:00 PM IST.
-            </p>
           </div>
         </div>
       </div>

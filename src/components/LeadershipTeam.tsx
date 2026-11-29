@@ -101,12 +101,12 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
 
         <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Founder: featured */}
-          <article className={`reveal group card relative flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8 lg:col-span-7 ${cardMotion}`}>
+          <article className={`reveal group card relative flex flex-col items-center p-8 text-center lg:col-span-5 ${cardMotion}`}>
             <Avatar
               member={founder}
-              className="h-40 w-40 shrink-0 rounded-card text-5xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.02] sm:h-44 sm:w-44"
+              className="h-44 w-44 shrink-0 rounded-full text-5xl ring-4 ring-accent-subtle transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.02] sm:h-48 sm:w-48"
             />
-            <div className="min-w-0 flex-1">
+            <div className="mt-6 min-w-0">
               <FounderBadge />
               <h3 className="mt-3 text-subhead font-bold text-ink">
                 <button type="button" aria-haspopup="dialog" onClick={() => openProfile(founder)} className={stretchedButton}>
@@ -115,7 +115,7 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
               </h3>
               <p className="mt-1 font-medium text-accent">{founder.designation}</p>
               {founder.bio && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-2">{founder.bio}</p>}
-              <Facts member={founder} className="mt-4" />
+              <Facts member={founder} className="mt-4 justify-center" />
               <div className="mt-5">
                 <ViewProfileHint />
               </div>
@@ -123,25 +123,25 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
           </article>
 
           {/* Co-founders */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-7">
             {coFounders.map((member, i) => (
               <article
                 key={member.id}
-                className={`reveal group card relative flex items-center gap-5 p-5 ${cardMotion}`}
+                className={`reveal group card relative flex flex-col items-center p-8 text-center ${cardMotion}`}
                 style={{ "--i": i + 1 } as React.CSSProperties}
               >
                 <Avatar
                   member={member}
-                  className="h-24 w-24 shrink-0 rounded-full text-2xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.03]"
+                  className="h-32 w-32 shrink-0 rounded-full text-3xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.03]"
                 />
-                <div className="min-w-0">
+                <div className="mt-5 min-w-0">
                   <h3 className="text-title font-bold text-ink">
                     <button type="button" aria-haspopup="dialog" onClick={() => openProfile(member)} className={stretchedButton}>
                       {member.name}
                     </button>
                   </h3>
                   <p className="mt-0.5 text-sm font-medium text-accent">{member.designation}</p>
-                  <Facts member={member} className="mt-2" />
+                  <Facts member={member} className="mt-3 justify-center" />
                   <div className="mt-3">
                     <ViewProfileHint />
                   </div>
@@ -173,7 +173,7 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
             </div>
 
             <div className="px-6 pb-8 sm:px-8">
-              <Avatar member={selected} className="relative -mt-16 h-36 w-36 rounded-card text-5xl ring-4 ring-paper sm:-mt-20 sm:h-44 sm:w-44" />
+              <Avatar member={selected} className="relative -mt-16 h-36 w-36 rounded-full text-5xl ring-4 ring-paper sm:-mt-20 sm:h-44 sm:w-44" />
               {selected.id === founder.id && (
                 <div className="mt-5">
                   <FounderBadge />

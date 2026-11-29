@@ -10,8 +10,8 @@ const NAV = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#features", label: "Features" },
   { href: "#payments", label: "Daily payouts" },
-  { href: "#advertise", label: "Advertisers" },
   { href: "#leadership", label: "Our team" },
+  { href: "#advertise", label: "Advertisers" },
 ];
 
 export default function Navbar() {
@@ -40,9 +40,6 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="hidden xl:block">
-            <InstallAppButton compact />
-          </div>
           <Link href="/publisher/login" className="btn btn-secondary btn-sm hidden sm:inline-flex">
             Login
           </Link>
