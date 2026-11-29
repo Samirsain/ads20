@@ -221,7 +221,7 @@ export default function AdminTeamPage() {
                     <input
                       className={inputCls}
                       value={m.experience}
-                      maxLength={60}
+                      maxLength={120}
                       placeholder="e.g. 3+ Years"
                       disabled={busy}
                       onChange={(e) => update(i, { experience: e.target.value })}

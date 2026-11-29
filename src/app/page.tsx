@@ -26,11 +26,12 @@ export default async function Home() {
       <main className="flex-grow">
         <Hero />
         <HowItWorks />
+        {/* Moved up (owner request): the team is reachable after a short scroll on mobile */}
+        <LeadershipTeam members={team} />
         <EarningCalculator />
         <SupportedSources />
         <Features />
         <PaymentsSection />
-        <LeadershipTeam members={team} />
 
         {/* Closing conversion: one path per audience */}
         <section className="section border-t border-rule">

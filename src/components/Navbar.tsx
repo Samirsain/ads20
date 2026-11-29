@@ -8,9 +8,9 @@ import { InstallAppButton } from "@/components/PwaManager";
 
 const NAV = [
   { href: "#how-it-works", label: "How it works" },
+  { href: "#leadership", label: "Our team" },
   { href: "#features", label: "Features" },
   { href: "#payments", label: "Daily payouts" },
-  { href: "#leadership", label: "Our team" },
   { href: "#advertise", label: "Advertisers" },
 ];
 
