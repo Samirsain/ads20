@@ -81,11 +81,10 @@ export default function HowItWorks() {
 
         <div className="lg:col-span-6 lg:col-start-7 lg:self-end">
           <div className="card flex h-full flex-col p-6 sm:p-8" aria-live="polite">
-            <p className="flex items-center gap-2 text-sm font-medium text-accent">
-              <Icon className="h-4 w-4" aria-hidden />
-              Step {activeStep + 1} of {STEPS.length}
-            </p>
-            <h3 className="mt-3 text-subhead font-semibold text-ink">{step.title}</h3>
+            <h3 className="flex items-center gap-3 text-subhead font-semibold text-ink">
+              <Icon className="h-6 w-6 shrink-0 text-accent" aria-hidden />
+              {step.title}
+            </h3>
             <p className="mt-4 text-base leading-relaxed text-ink-2">{step.description}</p>
 
             <div className="mb-8 mt-6 border-t border-rule pt-5">

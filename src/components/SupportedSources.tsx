@@ -22,8 +22,9 @@ export default function SupportedSources() {
           <p className="reveal mt-5 text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             Social traffic ko monetization campaigns se connect karein. Hum standard and custom social channels support karte hain.
           </p>
-          <p className="reveal mt-6 text-sm text-ink-2" style={{ "--i": 2 } as React.CSSProperties}>
-            Standard tracking link clicks route instant.
+          <p className="reveal mt-6 flex items-start gap-2 text-sm text-ink-2" style={{ "--i": 2 } as React.CSSProperties}>
+            <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+            <span>All six channels are approved. Standard tracking link clicks route instant.</span>
           </p>
         </div>
 
@@ -37,13 +38,7 @@ export default function SupportedSources() {
               >
                 <Image src={source.iconPath} alt={`${source.name} logo`} width={32} height={32} className="h-8 w-8 shrink-0 rounded-full border border-rule bg-paper object-contain" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-title font-semibold text-ink">{source.name}</h3>
-                    <span className="badge badge-success">
-                      <CheckCircle className="h-3.5 w-3.5" aria-hidden />
-                      {source.status}
-                    </span>
-                  </div>
+                  <h3 className="text-title font-semibold text-ink">{source.name}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{source.desc}</p>
                 </div>
               </li>
