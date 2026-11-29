@@ -92,16 +92,16 @@ export default function AdminPublisherEarningsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#101828] tracking-tight flex items-center gap-2">
-            <BarChart2 className="h-8 w-8 text-[#155EEF]" />
+          <h1 className="text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <BarChart2 className="h-8 w-8 text-accent" />
             Publisher Earnings
           </h1>
-          <p className="text-slate-500 mt-1">Daily CPM-based earnings breakdown for all publishers</p>
+          <p className="text-ink-2 mt-1">Daily CPM-based earnings breakdown for all publishers</p>
         </div>
         <button
           onClick={fetchEarnings}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-btn bg-paper border border-rule text-ink hover:text-ink hover:bg-paper-3 active:translate-y-px transition disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -109,12 +109,12 @@ export default function AdminPublisherEarningsPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">{error}</div>
       )}
 
       {/* Filters Row */}
-      <div className="flex flex-wrap items-center gap-3 bg-white border border-slate-200 rounded-2xl p-4">
-        <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
+      <div className="flex flex-wrap items-center gap-3 bg-paper border border-rule rounded-card p-4">
+        <Calendar className="h-4 w-4 text-muted shrink-0" />
         {[
           { label: 'All Time', value: '' },
           { label: 'Today', value: today },
@@ -125,8 +125,8 @@ export default function AdminPublisherEarningsPage() {
             onClick={() => setDateFilter(value)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               dateFilter === value
-                ? 'bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-accent text-white shadow-sm'
+                : 'bg-paper-3 text-ink-2 hover:bg-paper-3'
             }`}
           >
             {label}
@@ -137,16 +137,16 @@ export default function AdminPublisherEarningsPage() {
           value={dateFilter}
           max={today}
           onChange={e => setDateFilter(e.target.value)}
-          className="bg-white border border-slate-300 focus:border-violet-500 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-violet-500"
+          className="bg-paper border border-rule-strong focus:border-accent rounded-lg px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-1 focus:ring-accent"
         />
         <div className="ml-auto relative max-w-xs w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
           <input
             type="text"
             placeholder="Search publisher..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full bg-white border border-slate-300 focus:border-violet-500 rounded-xl pl-9 pr-4 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-violet-500"
+            className="w-full bg-paper border border-rule-strong focus:border-accent rounded-btn pl-9 pr-4 py-1.5 text-sm text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </div>
       </div>
@@ -154,27 +154,27 @@ export default function AdminPublisherEarningsPage() {
       {/* Summary Totals */}
       {!loading && filtered.length > 0 && (
         <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Impressions</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{totalImpressions.toLocaleString()}</p>
+          <div className="bg-paper border border-rule rounded-card p-4 text-center">
+            <p className="text-xs font-semibold text-muted">Total Impressions</p>
+            <p className="text-2xl font-bold text-ink mt-1">{totalImpressions.toLocaleString()}</p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Leads</p>
-            <p className="text-2xl font-bold text-blue-600 mt-1">{totalConversions.toLocaleString()}</p>
+          <div className="bg-paper border border-rule rounded-card p-4 text-center">
+            <p className="text-xs font-semibold text-muted">Total Leads</p>
+            <p className="text-2xl font-bold text-accent mt-1">{totalConversions.toLocaleString()}</p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 text-center">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total CPM Earnings</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-1">${totalEarnings.toFixed(2)}</p>
+          <div className="bg-paper border border-rule rounded-card p-4 text-center">
+            <p className="text-xs font-semibold text-muted">Total CPM Earnings</p>
+            <p className="text-2xl font-bold text-success mt-1">${totalEarnings.toFixed(2)}</p>
           </div>
         </div>
       )}
 
       {/* Desktop Table */}
-      <div className="hidden xl:block bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider bg-slate-50">
+              <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
                 <th className="px-6 py-4">Date</th>
                 <th className="px-6 py-4">Publisher</th>
                 <th className="px-6 py-4 text-right">Impressions</th>
@@ -184,43 +184,43 @@ export default function AdminPublisherEarningsPage() {
                 <th className="px-6 py-4 text-right">Earnings</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-700 text-sm">
+            <tbody className="divide-y divide-rule text-ink text-sm">
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-6 py-5" colSpan={7}><div className="h-4 bg-slate-200 rounded w-full" /></td>
+                    <td className="px-6 py-5" colSpan={7}><div className="h-4 bg-paper-3 rounded w-full" /></td>
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td className="px-6 py-12 text-center text-slate-400" colSpan={7}>
+                  <td className="px-6 py-12 text-center text-muted" colSpan={7}>
                     <div className="flex flex-col items-center gap-2">
-                      <AlertCircle className="h-8 w-8 text-slate-300" />
+                      <AlertCircle className="h-8 w-8 text-muted" />
                       <span>No earnings data found for the selected filters</span>
                     </div>
                   </td>
                 </tr>
               ) : (
                 filtered.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 text-slate-500 text-xs">{formatDate(row.date)}</td>
+                  <tr key={idx} className="hover:bg-paper-2 transition-colors">
+                    <td className="px-6 py-4 text-ink-2 text-xs">{formatDate(row.date)}</td>
                     <td className="px-6 py-4">
-                      <div className="font-semibold text-slate-900">{row.publisherName}</div>
-                      <div className="text-slate-400 text-xs mt-0.5">{row.publisherEmail}</div>
+                      <div className="font-semibold text-ink">{row.publisherName}</div>
+                      <div className="text-muted text-xs mt-0.5">{row.publisherEmail}</div>
                     </td>
-                    <td className="px-6 py-4 text-right font-mono text-slate-700">{row.impressions.toLocaleString()}</td>
-                    <td className="px-6 py-4 text-right font-mono text-blue-600">{row.conversions.toLocaleString()}</td>
+                    <td className="px-6 py-4 text-right font-mono text-ink">{row.impressions.toLocaleString()}</td>
+                    <td className="px-6 py-4 text-right font-mono text-accent">{row.conversions.toLocaleString()}</td>
                     <td className="px-6 py-4 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-success-subtle border border-success/30 text-success">
                         ${row.cpmRate.toFixed(2)} CPM
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 border border-slate-200 text-slate-700">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-paper-3 border border-rule text-ink">
                         {row.settlementStatus ?? '—'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right font-mono font-bold text-slate-900">${row.earnings.toFixed(4)}</td>
+                    <td className="px-6 py-4 text-right font-display font-semibold num text-ink">${row.earnings.toFixed(4)}</td>
                   </tr>
                 ))
               )}
@@ -233,45 +233,45 @@ export default function AdminPublisherEarningsPage() {
       <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {loading ? (
           Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white border border-slate-200 rounded-2xl p-4 animate-pulse space-y-2">
-              <div className="h-4 bg-slate-200 rounded w-1/2" />
-              <div className="h-3 bg-slate-200 rounded w-1/3" />
+            <div key={i} className="bg-paper border border-rule rounded-card p-4 animate-pulse space-y-2">
+              <div className="h-4 bg-paper-3 rounded w-1/2" />
+              <div className="h-3 bg-paper-3 rounded w-1/3" />
             </div>
           ))
         ) : filtered.length === 0 ? (
-          <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400 text-sm">
+          <div className="col-span-full bg-paper border border-rule rounded-card p-8 text-center text-muted text-sm">
             No earnings data found for the selected filters
           </div>
         ) : (
           filtered.map((row, idx) => (
-            <div key={idx} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div key={idx} className="bg-paper border border-rule rounded-card p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-900 text-sm truncate">{row.publisherName}</p>
-                  <p className="text-xs text-slate-400 truncate">{row.publisherEmail}</p>
+                  <p className="font-semibold text-ink text-sm truncate">{row.publisherName}</p>
+                  <p className="text-xs text-muted truncate">{row.publisherEmail}</p>
                 </div>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 border border-slate-200 text-slate-700 shrink-0">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-paper-3 border border-rule text-ink shrink-0">
                   {row.settlementStatus ?? '—'}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-xs text-slate-500">
+              <div className="flex items-center justify-between text-xs text-ink-2">
                 <span>{formatDate(row.date)}</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full font-semibold bg-success-subtle border border-success/30 text-success">
                   ${row.cpmRate.toFixed(2)} CPM
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2">
-                  <span className="text-slate-500 block">Impr.</span>
-                  <span className="font-mono font-bold text-slate-800">{row.impressions.toLocaleString()}</span>
+                <div className="bg-paper-2 border border-rule rounded-btn p-2">
+                  <span className="text-ink-2 block">Impr.</span>
+                  <span className="font-display font-semibold num text-ink">{row.impressions.toLocaleString()}</span>
                 </div>
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2">
-                  <span className="text-slate-500 block">Leads</span>
-                  <span className="font-mono font-bold text-blue-600">{row.conversions.toLocaleString()}</span>
+                <div className="bg-paper-2 border border-rule rounded-btn p-2">
+                  <span className="text-ink-2 block">Leads</span>
+                  <span className="font-display font-semibold num text-accent">{row.conversions.toLocaleString()}</span>
                 </div>
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-2">
-                  <span className="text-slate-500 block">Earnings</span>
-                  <span className="font-mono font-bold text-emerald-600">${row.earnings.toFixed(4)}</span>
+                <div className="bg-paper-2 border border-rule rounded-btn p-2">
+                  <span className="text-ink-2 block">Earnings</span>
+                  <span className="font-display font-semibold num text-success">${row.earnings.toFixed(4)}</span>
                 </div>
               </div>
             </div>

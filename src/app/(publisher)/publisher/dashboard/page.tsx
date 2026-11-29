@@ -83,13 +83,13 @@ function settlementLabel(status: string) {
   switch (status) {
     case 'SETTLED':
     case 'LEGACY_SETTLED':
-      return { text: 'Settled', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      return { text: 'Settled', cls: 'bg-success-subtle text-success border-success/30' }
     case 'PENDING_SETTLEMENT':
-      return { text: 'Pending settlement', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
+      return { text: 'Pending settlement', cls: 'bg-warning-subtle text-warning border-warning/30' }
     case 'EXCEPTION':
-      return { text: 'Under review', cls: 'bg-red-50 text-red-700 border-red-200' }
+      return { text: 'Under review', cls: 'bg-error-subtle text-error border-error/30' }
     default:
-      return { text: 'No activity', cls: 'bg-slate-100 text-slate-500 border-slate-200' }
+      return { text: 'No activity', cls: 'bg-paper-3 text-ink-2 border-rule' }
   }
 }
 
@@ -138,10 +138,10 @@ export default function PublisherDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#101828] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Publisher Dashboard
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-ink-2 text-sm mt-1">
             Real-time IST traffic analytics, link performance, and daily payouts
           </p>
         </div>
@@ -149,21 +149,21 @@ export default function PublisherDashboard() {
           <button
             onClick={fetchDashboard}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-[#101828] hover:bg-slate-100 active:scale-95 transition disabled:opacity-50 text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-3 active:translate-y-px transition disabled:opacity-50 text-sm font-medium"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <Link
             href="/publisher/links"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-blue-200 text-[#155EEF] hover:bg-blue-50 text-sm font-semibold transition active:scale-95"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-accent-soft text-accent hover:bg-accent-subtle text-sm font-semibold transition active:translate-y-px"
           >
             <Link2 className="h-4 w-4" />
             My Links
           </Link>
           <Link
             href="/publisher/withdraw"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#155EEF] to-[#06B6D4] hover:opacity-95 text-white text-sm font-semibold shadow-sm transition active:scale-95"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-accent hover:opacity-95 text-white text-sm font-semibold shadow-sm transition active:translate-y-px"
           >
             Withdraw
             <ArrowRight className="h-4 w-4" />
@@ -172,7 +172,7 @@ export default function PublisherDashboard() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between gap-3">
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm flex items-center justify-between gap-3">
           <span>{error}</span>
           <button onClick={fetchDashboard} className="underline font-semibold shrink-0">
             Retry
@@ -181,11 +181,11 @@ export default function PublisherDashboard() {
       )}
 
       {/* Daily Payments Available Notice */}
-      <div className="rounded-2xl border border-blue-200 bg-white p-5 sm:p-6 shadow-xs">
+      <div className="rounded-card border border-accent-soft bg-paper p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#155EEF] to-[#06B6D4] px-3 py-1 text-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">
                 <Sparkles className="h-3.5 w-3.5" />
                 Daily Payments Available
               </span>
@@ -193,58 +193,58 @@ export default function PublisherDashboard() {
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                     data.payoutWindow.active
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : 'bg-[#F8FAFC] border-slate-200 text-slate-600'
+                      ? 'bg-success-subtle border-success/30 text-success'
+                      : 'bg-paper-2 border-rule text-ink-2'
                   }`}
                 >
-                  <CalendarClock className="h-3.5 w-3.5 text-[#155EEF]" />
+                  <CalendarClock className="h-3.5 w-3.5 text-accent" />
                   {data.payoutWindow.active
                     ? `Payout window open now (${data.payoutWindow.currentIstTime} IST)`
                     : `Next window: ${data.payoutWindow.windowLabel}`}
                 </span>
               )}
             </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-slate-700">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-ink">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#155EEF] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                 <span>Minimum withdrawal: <strong>${minW.toFixed(2)} USD</strong></span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#06B6D4] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                 <span>Daily payout window: <strong>12 PM–2 PM IST</strong></span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#155EEF] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                 <span>Today&apos;s traffic settles next day IST</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#06B6D4] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
                 <span>Unlimited named links &amp; geo analytics</span>
               </li>
             </ul>
           </div>
 
           {/* $15 Threshold Progress */}
-          <div className="w-full lg:w-72 shrink-0 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+          <div className="w-full lg:w-72 shrink-0 rounded-btn border border-rule bg-paper-2 p-4 space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#101828]">Withdrawal Threshold (${minW.toFixed(2)})</span>
-              <span className="font-mono font-bold text-[#155EEF]">{progressPct}%</span>
+              <span className="font-semibold text-ink">Withdrawal Threshold (${minW.toFixed(2)})</span>
+              <span className="font-display font-semibold num text-accent">{progressPct}%</span>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
+            <div className="h-2.5 w-full rounded-full bg-paper-3 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
+                className={`h-full rounded-full transition duration-500 ${
                   data?.canWithdraw
-                    ? 'bg-emerald-500'
-                    : 'bg-gradient-to-r from-[#155EEF] to-[#06B6D4]'
+                    ? 'bg-success'
+                    : 'bg-accent'
                 }`}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-2">
               {loading ? (
                 'Checking settled balance...'
               ) : data?.canWithdraw ? (
-                <span className="text-emerald-700 font-medium">
+                <span className="text-success font-medium">
                   Eligible now! ${avail.toFixed(2)} ready to withdraw.
                 </span>
               ) : (
@@ -264,7 +264,7 @@ export default function PublisherDashboard() {
           value={`$${avail.toFixed(2)}`}
           icon={Wallet}
           description="Settled balance ready to withdraw"
-          accent="border-blue-200"
+          accent="border-accent-soft"
           loading={loading}
         />
         <StatCard
@@ -272,7 +272,7 @@ export default function PublisherDashboard() {
           value={`$${(data?.pendingPayment ?? 0).toFixed(2)}`}
           icon={Clock}
           description="Reserved in active requests"
-          accent="border-amber-200"
+          accent="border-warning/30"
           loading={loading}
         />
         <StatCard
@@ -280,7 +280,7 @@ export default function PublisherDashboard() {
           value={`$${(data?.totalEarnings ?? 0).toFixed(2)}`}
           icon={ShieldCheck}
           description={`Total Paid: $${(data?.totalPaid ?? 0).toFixed(2)}`}
-          accent="border-emerald-200"
+          accent="border-success/30"
           loading={loading}
         />
         <StatCard
@@ -288,7 +288,7 @@ export default function PublisherDashboard() {
           value={`$${(data?.todayEarnings ?? 0).toFixed(4)}`}
           icon={TrendingUp}
           description={`${data?.todayDate ?? 'Today'} IST · settles tomorrow`}
-          accent="border-cyan-200"
+          accent="border-accent-soft"
           loading={loading}
         />
         <StatCard
@@ -296,7 +296,7 @@ export default function PublisherDashboard() {
           value={(data?.totalImpressions ?? 0).toLocaleString()}
           icon={MousePointerClick}
           description="All-time clicks across links"
-          accent="border-slate-200"
+          accent="border-rule"
           loading={loading}
         />
         <StatCard
@@ -304,7 +304,7 @@ export default function PublisherDashboard() {
           value={(data?.todayClicks ?? 0).toLocaleString()}
           icon={CheckCircle2}
           description={`Valid today: ${(data?.todayValidClicks ?? 0).toLocaleString()}`}
-          accent="border-slate-200"
+          accent="border-rule"
           loading={loading}
         />
         <StatCard
@@ -312,7 +312,7 @@ export default function PublisherDashboard() {
           value={(data?.totalActiveLinks ?? 0).toLocaleString()}
           icon={Link2}
           description={`eCPM today: $${(data?.currentCpm ?? 0.5).toFixed(2)}`}
-          accent="border-slate-200"
+          accent="border-rule"
           loading={loading}
         />
         <StatCard
@@ -321,33 +321,33 @@ export default function PublisherDashboard() {
           icon={BarChart2}
           description={`${data?.yesterdayDate ?? 'Yesterday'} IST`}
           badge={data ? { text: yBadge.text, cls: yBadge.cls } : undefined}
-          accent="border-slate-200"
+          accent="border-rule"
           loading={loading}
         />
       </div>
 
       {/* 7-Day Performance Chart */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-paper border border-rule rounded-card p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#101828] flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-[#155EEF]" />
+            <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-accent" />
               7-Day Traffic &amp; Earnings Analytics (IST)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">Daily valid clicks and accrued earnings</p>
+            <p className="text-xs text-ink-2 mt-0.5">Daily valid clicks and accrued earnings</p>
           </div>
           <Link
             href="/publisher/earnings"
-            className="text-xs font-semibold text-[#155EEF] hover:underline self-start sm:self-auto"
+            className="text-xs font-semibold text-accent hover:underline self-start sm:self-auto"
           >
             Full Earnings Report →
           </Link>
         </div>
 
         {loading ? (
-          <div className="h-40 bg-slate-100 rounded-xl animate-pulse" />
+          <div className="h-40 bg-paper-3 rounded-btn animate-pulse" />
         ) : series.length === 0 ? (
-          <div className="h-32 flex items-center justify-center text-sm text-slate-400">
+          <div className="h-32 flex items-center justify-center text-sm text-muted">
             No traffic activity in the last 7 days yet.
           </div>
         ) : (
@@ -360,14 +360,14 @@ export default function PublisherDashboard() {
                   className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full group"
                   title={`${pt.date}: ${pt.clicks} clicks · $${pt.earnings.toFixed(4)}`}
                 >
-                  <span className="text-[11px] font-mono text-[#101828] font-semibold">
+                  <span className="text-[11px] font-mono text-ink font-semibold">
                     {pt.clicks}
                   </span>
                   <div
-                    className="w-full max-w-[40px] rounded-t-xl bg-gradient-to-t from-[#155EEF] to-[#06B6D4] transition-all duration-300"
+                    className="w-full max-w-[40px] rounded-t-[4px] bg-accent transition duration-300"
                     style={{ height: `${pt.clicks === 0 ? 5 : pct}%` }}
                   />
-                  <span className="text-[11px] font-mono text-slate-500">{pt.date.slice(5)}</span>
+                  <span className="text-[11px] font-mono text-ink-2">{pt.date.slice(5)}</span>
                 </div>
               )
             })}
@@ -378,47 +378,47 @@ export default function PublisherDashboard() {
       {/* Bottom Panels: Top Link + Recent Payment History */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Performing Link */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="bg-paper border border-rule rounded-card p-6 shadow-xs space-y-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-[#101828] flex items-center gap-2">
-              <Award className="h-5 w-5 text-amber-500" />
+            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+              <Award className="h-5 w-5 text-warning" />
               Top Performing Link
             </h3>
-            <Link href="/publisher/links" className="text-xs font-semibold text-[#155EEF] hover:underline">
+            <Link href="/publisher/links" className="text-xs font-semibold text-accent hover:underline">
               Manage Links
             </Link>
           </div>
 
           {loading ? (
             <div className="space-y-4 animate-pulse">
-              <div className="h-4 bg-slate-200 rounded w-2/3" />
-              <div className="h-16 bg-slate-200 rounded-xl" />
+              <div className="h-4 bg-paper-3 rounded w-2/3" />
+              <div className="h-16 bg-paper-3 rounded-btn" />
             </div>
           ) : !data || !data.topLink ? (
-            <div className="text-slate-400 text-center py-8">
-              <Link2 className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+            <div className="text-muted text-center py-8">
+              <Link2 className="h-8 w-8 text-muted mx-auto mb-2" />
               <p className="text-sm">No links created yet.</p>
             </div>
           ) : (
-            <div className="space-y-4 bg-[#F8FAFC] border border-slate-200 rounded-2xl p-5">
+            <div className="space-y-4 bg-paper-2 border border-rule rounded-card p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#155EEF] uppercase tracking-wider bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">
+                <span className="text-xs font-semibold text-accent bg-accent-subtle border border-accent-soft px-2.5 py-0.5 rounded-md">
                   Most Traffic
                 </span>
-                <span className="text-xs font-mono text-slate-500">{data.topLink.uniqueCode}</span>
+                <span className="text-xs font-mono text-ink-2">{data.topLink.uniqueCode}</span>
               </div>
               <div>
                 <Link
                   href={`/publisher/links/${data.topLink.id}`}
-                  className="text-[#101828] hover:text-[#155EEF] font-bold text-base transition"
+                  className="text-ink hover:text-accent font-bold text-base transition"
                 >
                   {data.topLink.name || data.topLink.uniqueCode}
                 </Link>
-                <p className="text-slate-500 text-xs truncate mt-1">{data.topLink.targetUrl}</p>
+                <p className="text-ink-2 text-xs truncate mt-1">{data.topLink.targetUrl}</p>
               </div>
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                <span className="text-slate-500 text-xs uppercase tracking-wider">Total Clicks</span>
-                <span className="text-[#101828] font-bold text-lg font-mono">
+              <div className="pt-3 border-t border-rule flex items-center justify-between">
+                <span className="text-ink-2 text-xs">Total Clicks</span>
+                <span className="text-ink font-bold text-lg font-mono">
                   {data.topLink.clicks.toLocaleString()}
                 </span>
               </div>
@@ -427,24 +427,24 @@ export default function PublisherDashboard() {
         </div>
 
         {/* Recent Payment History */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="bg-paper border border-rule rounded-card p-6 shadow-xs space-y-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-[#101828] flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-[#155EEF]" />
+            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+              <Wallet className="h-5 w-5 text-accent" />
               Payment History
             </h3>
-            <Link href="/publisher/withdraw" className="text-xs font-semibold text-[#155EEF] hover:underline">
+            <Link href="/publisher/withdraw" className="text-xs font-semibold text-accent hover:underline">
               View All
             </Link>
           </div>
 
           {loading ? (
             <div className="space-y-3 animate-pulse">
-              <div className="h-14 bg-slate-200 rounded-xl" />
-              <div className="h-14 bg-slate-200 rounded-xl" />
+              <div className="h-14 bg-paper-3 rounded-btn" />
+              <div className="h-14 bg-paper-3 rounded-btn" />
             </div>
           ) : !data || data.recentPayouts.length === 0 ? (
-            <div className="text-slate-400 text-center py-8 text-sm">
+            <div className="text-muted text-center py-8 text-sm">
               No withdrawal requests yet. Minimum withdrawal is ${minW.toFixed(2)}.
             </div>
           ) : (
@@ -452,18 +452,18 @@ export default function PublisherDashboard() {
               {data.recentPayouts.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3"
+                  className="flex items-center justify-between gap-3 rounded-card border border-rule bg-paper-2 px-4 py-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-[#101828] text-sm">
+                      <span className="font-display font-semibold num text-ink text-sm">
                         ${Number(p.amount).toFixed(2)}
                       </span>
-                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-paper border border-rule text-ink-2">
                         {p.network}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5 truncate">
+                    <p className="text-xs text-muted mt-0.5 truncate">
                       {new Date(p.requestedAt).toLocaleDateString('en-IN', {
                         timeZone: 'Asia/Kolkata',
                         day: 'numeric',
@@ -486,15 +486,15 @@ export default function PublisherDashboard() {
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
-    APPROVED: 'bg-blue-50 text-blue-700 border-blue-200',
-    PROCESSING: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    PAID: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    REJECTED: 'bg-red-50 text-red-700 border-red-200',
-    UNCERTAIN: 'bg-orange-50 text-orange-700 border-orange-200',
+    PENDING: 'bg-warning-subtle text-warning border-warning/30',
+    APPROVED: 'bg-accent-subtle text-accent border-accent-soft',
+    PROCESSING: 'bg-accent-subtle text-accent border-accent-soft',
+    PAID: 'bg-success-subtle text-success border-success/30',
+    REJECTED: 'bg-error-subtle text-error border-error/30',
+    UNCERTAIN: 'bg-warning-subtle text-warning border-warning/30',
   }
   return (
-    <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${styles[status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+    <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${styles[status] ?? 'bg-paper-3 text-ink-2 border-rule'}`}>
       {status}
     </span>
   )
@@ -512,22 +512,22 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon: Icon, description, accent, loading, badge }: StatCardProps) {
   return (
-    <div className={`bg-white border rounded-2xl p-5 shadow-xs transition-all duration-200 hover:shadow-sm ${accent}`}>
+    <div className={`bg-paper border rounded-card p-5 shadow-xs transition duration-200 hover:shadow-sm ${accent}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">{title}</p>
+          <p className="text-ink-2 text-xs font-semibold">{title}</p>
           {loading ? (
-            <div className="h-8 w-24 bg-slate-200 rounded-lg animate-pulse mt-2" />
+            <div className="h-8 w-24 bg-paper-3 rounded-lg animate-pulse mt-2" />
           ) : (
-            <h4 className="text-2xl font-bold text-[#101828] tracking-tight mt-1 font-mono tabular-nums truncate">{value}</h4>
+            <h4 className="text-2xl font-bold text-ink tracking-tight mt-1 font-mono tabular-nums truncate">{value}</h4>
           )}
         </div>
-        <div className="p-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl shrink-0">
-          <Icon className="h-4 w-4 text-[#155EEF]" />
+        <div className="p-2.5 bg-paper-2 border border-rule rounded-btn shrink-0">
+          <Icon className="h-4 w-4 text-accent" />
         </div>
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <p className="text-slate-400 text-xs truncate">{description}</p>
+        <p className="text-muted text-xs truncate">{description}</p>
         {badge && (
           <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${badge.cls}`}>
             {badge.text}

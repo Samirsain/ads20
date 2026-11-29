@@ -1,20 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Locked type system (design-upgread.md §7): Manrope for headings, Inter for everything else.
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
+  weight: ["600", "700"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#006B4F",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -40,10 +44,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: "/brand/ads2pub-favicon.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -55,13 +60,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full`}
+      className={`${manrope.variable} ${inter.variable} h-full`}
       suppressHydrationWarning
     >
-      <body
-        className="min-h-full bg-zinc-50 text-zinc-900 antialiased font-sans"
-        suppressHydrationWarning
-      >
+      <body className="min-h-full bg-paper text-ink antialiased font-sans" suppressHydrationWarning>
+        {/* Marks the page as scripted before first paint: reveal motion only hides content when JS can show it again. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         {children}
         <PwaManager />
       </body>

@@ -1,0 +1,44 @@
+/* Base rules the Hallmark floor decides, adapted for an app that also hosts dashboards:
+   no global heading sizes or measures here (pages set those), only faces, wrapping and browser surfaces. */
+html, body { overflow-x: clip; }
+html {
+  scrollbar-color: var(--color-rule) var(--color-paper);
+  scroll-padding-top: calc(var(--nav-height) + 16px);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--color-accent);
+}
+::selection { background: var(--color-accent-soft); color: var(--color-charcoal); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-synthesis: none;
+  letter-spacing: var(--tracking-display);
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+p { text-wrap: pretty; }
+img, video { max-width: 100%; height: auto; }
+input[type="number"], .num, td.num, [data-num] { font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-paper-2); }
+::-webkit-scrollbar-thumb { background: var(--color-rule); border-radius: 6px; border: 2px solid var(--color-paper-2); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

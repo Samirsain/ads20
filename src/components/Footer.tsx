@@ -1,79 +1,83 @@
 "use client";
 
 import React from "react";
-import { Layers } from "lucide-react";
+import Link from "next/link";
+import Logo from "@/components/Logo";
+
+const COLUMNS = [
+  {
+    title: "Platform",
+    links: [
+      { href: "#how-it-works", label: "Onboarding process" },
+      { href: "#features", label: "Platform features" },
+      { href: "#calculator", label: "Earning calculator" },
+      { href: "#payments", label: "Daily payouts" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "#leadership", label: "Leadership team" },
+      { href: "#advertise", label: "Advertise with us" },
+      { href: "mailto:support@ads2pub.com", label: "support@ads2pub.com" },
+    ],
+  },
+  {
+    title: "Compliance",
+    links: [
+      { href: "#", label: "Terms of Service" },
+      { href: "#", label: "Anti-Fraud Guidelines" },
+    ],
+  },
+];
 
 export default function Footer() {
   return (
-    <footer className="border-t border-zinc-200 bg-zinc-50/50 py-12 relative z-10">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          
-          {/* Brand Col */}
-          <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 shadow-sm">
-                <Layers className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-lg font-normal text-zinc-900">Ads2Pub</span>
-            </div>
-            <p className="text-xs text-zinc-500 leading-normal max-w-sm font-normal">
+    <footer className="bg-charcoal text-on-dark">
+      <div className="container-x pb-10 pt-16">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-4">
+            <Logo variant="reverse" height={32} />
+            <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-on-dark-2">
               Ads2Pub is a high-performance smart traffic monetization system connecting social media networks to optimized campaigns. Next-day settlement with daily payouts ($15 minimum).
             </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/publisher/register" className="btn btn-inverse btn-sm">
+                Sign up free
+              </Link>
+              <Link href="/publisher/login" className="btn btn-sm border-rule-dark text-on-dark hover:bg-charcoal-2">
+                Login
+              </Link>
+            </div>
           </div>
 
-          {/* Quick Links */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-normal uppercase tracking-wider text-zinc-400">Resources</h4>
-            <ul className="space-y-2 text-xs font-normal">
-              <li>
-                <a href="#features" className="text-zinc-500 hover:text-zinc-800 transition-colors">Platform Features</a>
-              </li>
-              <li>
-                <a href="#calculator" className="text-zinc-500 hover:text-zinc-800 transition-colors">Earning Calculator</a>
-              </li>
-              <li>
-                <a href="#how-it-works" className="text-zinc-500 hover:text-zinc-800 transition-colors">Onboarding Process</a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Compliance */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-normal uppercase tracking-wider text-zinc-400">Compliance & Support</h4>
-            <ul className="space-y-2 text-xs text-zinc-500 font-normal">
-              <li>
-                <a href="#" className="hover:text-zinc-800 transition-colors">Terms of Service</a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-zinc-800 transition-colors">Anti-Fraud Guidelines</a>
-              </li>
-              <li>
-                <a href="mailto:support@ads2pub.com" className="hover:text-zinc-800 transition-colors">support@ads2pub.com</a>
-              </li>
-            </ul>
-          </div>
-
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:col-start-6">
+            {COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h2 className="font-body text-sm font-semibold tracking-normal text-on-dark">{col.title}</h2>
+                <ul className="mt-4 space-y-3 text-sm">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <a href={l.href} className="inline-block py-1 text-on-dark-2 underline-offset-4 transition-colors duration-[var(--dur-hover)] hover:text-on-dark hover:underline">
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        {/* Bottom copyright row */}
-        <div className="pt-8 border-t border-zinc-200/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <span className="text-[11px] text-zinc-500 font-normal">
-            &copy; {new Date().getFullYear()} Ads2Pub. All rights reserved. &middot; Built by{" "}
-            <a
-              href="https://zenviqdigital.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-zinc-600 hover:text-zinc-900 transition-colors"
-            >
+        <div className="mt-14 flex flex-col gap-3 border-t border-rule-dark pt-6 text-xs text-on-dark-2 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            &copy; {new Date().getFullYear()} Ads2Pub. All rights reserved. Built by{" "}
+            <a href="https://zenviqdigital.in" target="_blank" rel="noopener noreferrer" className="font-medium text-on-dark hover:underline">
               Zenviq
             </a>
-          </span>
-          <span className="text-[10px] text-zinc-400 font-normal">
-            Strict Anti-Fraud systems active. Instant bans for click bots or traffic automation.
-          </span>
+          </p>
+          <p>Strict anti-fraud systems active. Instant bans for click bots or traffic automation.</p>
         </div>
-
       </div>
     </footer>
   );

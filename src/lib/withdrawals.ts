@@ -50,7 +50,7 @@ export async function createWithdrawalRequest(input: {
   accountId: string
   amount: number
   walletAddress: string
-  network: 'TRC20' | 'ERC20' | 'BEP20'
+  network: 'TRC20' | 'ERC20' | 'BEP20' | 'BANK_INR'
   idempotencyKey?: string
 }) {
   const minWithdrawal = await getConfiguredMinWithdrawal()

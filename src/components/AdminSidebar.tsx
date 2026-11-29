@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { InstallAppButton } from '@/components/PwaManager'
+import Logo from '@/components/Logo'
 import {
   LayoutDashboard,
   Users,
@@ -15,10 +16,10 @@ import {
   LogOut,
   Menu,
   X,
-  Shield,
   Activity,
   CalendarRange,
   CalendarClock,
+  UsersRound,
 } from 'lucide-react'
 
 const navItems = [
@@ -31,6 +32,7 @@ const navItems = [
   { href: '/admin/conversions', label: 'Conversions', icon: Activity },
   { href: '/admin/publisher-earnings', label: 'Pub Earnings', icon: BarChart2 },
   { href: '/admin/earnings', label: 'Traffic Earnings', icon: BarChart3 },
+  { href: '/admin/team', label: 'Leadership Team', icon: UsersRound },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -65,40 +67,36 @@ export default function AdminSidebar() {
 
   return (
     <>
+      {/* Reserves the fixed sidebar width in the layout row; absent on public pages so they centre */}
+      <div aria-hidden className="hidden w-64 shrink-0 lg:block" />
       {/* Unified Mobile Top Bar */}
-      <header className="fixed top-0 left-0 right-0 z-30 flex h-14 items-center justify-between bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 lg:hidden">
+      <header className="fixed top-0 left-0 right-0 z-30 flex h-14 items-center justify-between bg-paper/95 border-b border-rule px-4 lg:hidden">
         <button
           aria-label={open ? 'Close admin menu' : 'Open admin menu'}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-700 border border-slate-200"
+          className="flex h-10 w-10 items-center justify-center rounded-btn bg-paper-2 text-ink border border-rule"
           onClick={() => setOpen(!open)}
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900">
-            <Shield className="h-3.5 w-3.5 text-white" />
-          </div>
-          <span className="font-bold text-slate-900 text-sm">Ads2Pub</span>
-          <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">Admin</span>
+          <Logo height={27} />
+          <span className="badge">Admin</span>
         </div>
         <InstallAppButton compact />
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-30 bg-slate-900/30 lg:hidden" onClick={() => setOpen(false)} />
+        <div className="fixed inset-0 z-30 bg-charcoal/30 lg:hidden" onClick={() => setOpen(false)} />
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-white border-r border-slate-200 shadow-sm transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-paper border-r border-rule shadow-sm transition-transform duration-300 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center gap-2 px-6 py-5 border-b border-slate-200">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-[#155EEF] to-[#06B6D4]">
-            <Shield className="h-4 w-4 text-white" />
-          </div>
-          <span className="text-lg font-bold text-[#101828]">Ads2Pub</span>
-          <span className="ml-auto text-xs font-medium text-[#155EEF] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">Admin</span>
+        <div className="flex items-center gap-2 px-5 py-5 border-b border-rule">
+          <Logo height={28} />
+          <span className="ml-auto badge badge-brand">Admin</span>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-1">
@@ -109,10 +107,10 @@ export default function AdminSidebar() {
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+                className={`flex items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium transition ${
                   active
-                    ? 'bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#101828]'
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -122,11 +120,11 @@ export default function AdminSidebar() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 space-y-2">
+        <div className="p-4 border-t border-rule space-y-2">
           <InstallAppButton />
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-500 hover:bg-red-50 hover:text-red-600 transition-all"
+            className="flex w-full items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium text-ink-2 hover:bg-error-subtle hover:text-error transition"
           >
             <LogOut className="h-4 w-4" />
             Sign Out

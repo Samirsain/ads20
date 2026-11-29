@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-labelledby="title desc"><title id="title">Ads2Pub app icon</title><desc id="desc">Ads2Pub traffic convergence identity. Three incoming digital traffic streams converge toward an advertising placement.</desc><rect width="64" height="64" rx="12" fill="#F6F7F4"/><g transform="translate(11.2 11.2) scale(0.6500000)" fill="none" stroke="#006B4F" stroke-width="8" stroke-linecap="butt" stroke-linejoin="round">
+<path d="M 4,12 H 13 C 23,12 27,17 33,24 C 37,29 40,32 45,32"/>
+<path d="M 4,32 H 45"/>
+<path d="M 4,52 H 13 C 23,52 27,47 33,40 C 37,35 40,32 45,32"/>
+<rect x="50" y="24" width="14" height="16" rx="2" fill="#006B4F" stroke="none"/>
+</g></svg>

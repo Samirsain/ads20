@@ -12,8 +12,8 @@ import {
   LogOut,
   Menu,
   X,
-  Zap,
 } from 'lucide-react'
+import Logo from '@/components/Logo'
 
 const navItems = [
   { href: '/publisher/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
@@ -50,46 +50,38 @@ export default function PublisherSidebar() {
 
   return (
     <>
+      {/* Reserves the fixed sidebar width in the layout row; absent on public pages so they centre */}
+      <div aria-hidden className="hidden w-64 shrink-0 lg:block" />
       {/* Mobile Top Bar */}
-      <header className="fixed top-0 left-0 right-0 z-30 flex h-14 items-center justify-between bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 lg:hidden">
+      <header className="fixed top-0 left-0 right-0 z-30 flex h-14 items-center justify-between bg-paper/95 border-b border-rule px-4 lg:hidden">
         <button
           aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-700 border border-slate-200"
+          className="flex h-10 w-10 items-center justify-center rounded-btn bg-paper-2 text-ink border border-rule"
           onClick={() => setOpen(!open)}
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-[#155EEF] to-[#06B6D4]">
-            <Zap className="h-3.5 w-3.5 text-white" />
-          </div>
-          <span className="font-bold text-[#101828] text-sm">Ads2Pub</span>
-        </div>
+        <Logo height={27} />
         <InstallAppButton compact />
       </header>
 
       {/* Backdrop */}
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-charcoal/40 lg:hidden"
           onClick={() => setOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-white border-r border-slate-200 shadow-sm transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-paper border-r border-rule shadow-sm transition-transform duration-300 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center gap-2 px-6 py-5 border-b border-slate-200">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-[#155EEF] to-[#06B6D4]">
-            <Zap className="h-4 w-4 text-white" />
-          </div>
-          <span className="text-lg font-bold text-[#101828]">Ads2Pub</span>
-          <span className="ml-auto text-xs font-medium text-[#155EEF] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
-            Publisher
-          </span>
+        <div className="flex items-center gap-2 px-5 py-5 border-b border-rule">
+          <Logo height={28} />
+          <span className="ml-auto badge badge-brand">Publisher</span>
         </div>
 
         <nav aria-label="Publisher Navigation" className="flex-1 overflow-y-auto p-4 space-y-1">
@@ -100,10 +92,10 @@ export default function PublisherSidebar() {
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+                className={`flex items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium transition ${
                   active
-                    ? 'bg-gradient-to-r from-[#155EEF] to-[#06B6D4] text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#101828]'
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -113,11 +105,11 @@ export default function PublisherSidebar() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 space-y-2">
+        <div className="p-4 border-t border-rule space-y-2">
           <InstallAppButton />
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-500 hover:bg-red-50 hover:text-red-600 transition-all"
+            className="flex w-full items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium text-ink-2 hover:bg-error-subtle hover:text-error transition"
           >
             <LogOut className="h-4 w-4" />
             Sign Out
@@ -128,7 +120,7 @@ export default function PublisherSidebar() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile Quick Navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around bg-paper/95 border-t border-rule px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         {navItems.map(({ href, shortLabel, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
@@ -136,8 +128,8 @@ export default function PublisherSidebar() {
             <Link
               key={href}
               href={href}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1.5 min-w-[64px] text-[11px] font-semibold transition ${
-                active ? 'text-blue-600 bg-blue-50' : 'text-slate-500'
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-btn px-3 py-1.5 min-w-[64px] text-[11px] font-semibold transition ${
+                active ? 'text-accent bg-accent-subtle' : 'text-ink-2'
               }`}
             >
               <Icon className="h-4 w-4" />

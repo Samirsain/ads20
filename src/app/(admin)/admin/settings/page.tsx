@@ -21,6 +21,7 @@ export default function AdminSettingsPage() {
     pub_earn_amount: '0.05',
     traffic_earn_amount: '3.00',
     min_withdrawal: '15.00',
+    usd_inr_rate: '',
   })
   const [loading, setLoading] = useState(true)
   const [savingKey, setSavingKey] = useState<string | null>(null)
@@ -113,11 +114,11 @@ export default function AdminSettingsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#101828] tracking-tight flex items-center gap-2">
-            <Settings className="h-8 w-8 text-[#155EEF]" />
+          <h1 className="text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <Settings className="h-8 w-8 text-accent" />
             Global Settings
           </h1>
-          <p className="text-slate-500 mt-1">Configure conversion values, routing URLs, and payout rules</p>
+          <p className="text-ink-2 mt-1">Configure conversion values, routing URLs, and payout rules</p>
         </div>
         <button
           onClick={() => {
@@ -125,7 +126,7 @@ export default function AdminSettingsPage() {
             fetchPostbackLog()
           }}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-btn bg-paper border border-rule text-ink hover:text-ink hover:bg-paper-3 active:translate-y-px transition disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           Refresh
@@ -133,14 +134,14 @@ export default function AdminSettingsPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm flex items-center gap-2">
           <AlertCircle className="h-5 w-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">
+        <div className="p-4 rounded-btn bg-success-subtle border border-success/30 text-success text-sm">
           {success}
         </div>
       )}
@@ -209,6 +210,17 @@ export default function AdminSettingsPage() {
           }}
         />
 
+        <SettingInputCard
+          title="USD to INR rate (bank payouts)"
+          description="INR paid per 1 USD on bank (INR) withdrawals. Each request stores the rate it used. While this is empty, INR withdrawals stay switched off."
+          value={settings.usd_inr_rate}
+          onChange={(val) => setSettings((s) => ({ ...s, usd_inr_rate: val }))}
+          onSave={() => saveSetting('usd_inr_rate', settings.usd_inr_rate)}
+          saving={savingKey === 'usd_inr_rate'}
+          loading={loading}
+          placeholder="84.50"
+        />
+
         <PostbackLogCard
           entries={postbackLog}
           loading={logLoading}
@@ -229,14 +241,14 @@ function PostbackLogCard({
   onRefresh: () => void
 }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-6 space-y-4">
+    <div className="bg-paper border border-rule rounded-card p-6 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-[#101828] flex items-center gap-2">
-            <Radio className="h-4 w-4 text-[#155EEF]" />
+          <h3 className="text-base font-bold text-ink flex items-center gap-2">
+            <Radio className="h-4 w-4 text-accent" />
             Recent Postback Activity
           </h3>
-          <p className="text-slate-500 text-xs mt-1">
+          <p className="text-ink-2 text-xs mt-1">
             The last 25 postbacks received from external platforms. An empty list means nothing is
             calling <span className="font-mono">/api/postback</span> at all.
           </p>
@@ -245,7 +257,7 @@ function PostbackLogCard({
           <button
             onClick={onRefresh}
             disabled={loading}
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition active:scale-90 disabled:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-paper-2 border border-rule text-ink-2 hover:text-ink hover:bg-paper-3 transition active:translate-y-px disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -253,9 +265,9 @@ function PostbackLogCard({
       </div>
 
       {loading ? (
-        <p className="text-slate-400 text-sm">Loading...</p>
+        <p className="text-muted text-sm">Loading...</p>
       ) : entries.length === 0 ? (
-        <p className="text-slate-400 text-sm">
+        <p className="text-muted text-sm">
           No postback has reached the server yet. Verify that the external platform sends the
           conversion callback with the tracking code it received in the <span className="font-mono">ref</span> parameter.
         </p>
@@ -263,7 +275,7 @@ function PostbackLogCard({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="text-slate-500 uppercase tracking-wider border-b border-slate-200">
+              <tr className="text-ink-2 border-b border-rule">
                 <th className="py-2 pr-3">Time</th>
                 <th className="py-2 pr-3">Code</th>
                 <th className="py-2 pr-3">UID</th>
@@ -272,21 +284,21 @@ function PostbackLogCard({
                 <th className="py-2">Result</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody className="divide-y divide-rule text-ink">
               {entries.map((entry, i) => (
                 <tr key={`${entry.at}-${i}`}>
-                  <td className="py-2 pr-3 whitespace-nowrap text-slate-500">
+                  <td className="py-2 pr-3 whitespace-nowrap text-ink-2">
                     {new Date(entry.at).toLocaleString()}
                   </td>
                   <td className="py-2 pr-3 font-mono">{entry.code ?? '—'}</td>
                   <td className="py-2 pr-3 font-mono">{entry.uid ?? '—'}</td>
                   <td className="py-2 pr-3">{entry.type ?? '—'}</td>
-                  <td className={`py-2 pr-3 font-mono ${entry.secretMatched ? 'text-slate-500' : 'text-red-600'}`}>
+                  <td className={`py-2 pr-3 font-mono ${entry.secretMatched ? 'text-ink-2' : 'text-error'}`}>
                     {entry.secretHint ?? '—'}
                   </td>
                   <td
                     className={`py-2 font-semibold ${
-                      entry.result.startsWith('credited') ? 'text-emerald-600' : 'text-red-600'
+                      entry.result.startsWith('credited') ? 'text-success' : 'text-error'
                     }`}
                   >
                     {entry.result}
@@ -325,18 +337,18 @@ function SettingInputCard({
   quickAction,
 }: SettingCardProps) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+    <div className="bg-paper border border-rule rounded-card p-6 shadow-xs space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-[#101828]">{title}</h3>
-          <p className="text-slate-500 text-xs mt-1">{description}</p>
+          <h3 className="text-base font-bold text-ink">{title}</h3>
+          <p className="text-ink-2 text-xs mt-1">{description}</p>
         </div>
         {quickAction && (
           <button
             type="button"
             disabled={loading || saving}
             onClick={quickAction.onClick}
-            className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[#155EEF] text-xs font-semibold hover:bg-blue-100 transition disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg bg-accent-subtle border border-accent-soft text-accent text-xs font-semibold hover:bg-accent-subtle transition disabled:opacity-50"
           >
             {quickAction.label}
           </button>
@@ -350,12 +362,12 @@ function SettingInputCard({
           disabled={loading || saving}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="flex-1 bg-white border border-slate-300 focus:border-[#155EEF] rounded-xl px-4 py-3 text-[#101828] placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#155EEF] transition disabled:opacity-50 text-sm font-mono"
+          className="flex-1 bg-paper border border-rule-strong focus:border-accent rounded-btn px-4 py-3 text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-accent transition disabled:opacity-50 text-sm font-mono"
         />
         <button
           onClick={onSave}
           disabled={loading || saving}
-          className="flex items-center gap-2 bg-gradient-to-r from-[#155EEF] to-[#06B6D4] hover:opacity-95 text-white font-semibold rounded-xl px-5 py-3 shadow-xs active:scale-95 transition disabled:opacity-50 select-none text-sm shrink-0"
+          className="flex items-center gap-2 bg-accent hover:opacity-95 text-white font-semibold rounded-btn px-5 py-3 shadow-xs active:translate-y-px transition disabled:opacity-50 select-none text-sm shrink-0"
         >
           {saving ? (
             <>

@@ -1,115 +1,141 @@
+/* Hallmark · shape: custom (brand-pinned) · genre: modern-minimal · theme: brand · redesign: full
+ * paper: #FFFFFF · accent: #006B4F · display: Manrope 700 · body: Inter · hero: convergence strip, three source lanes merge into the tracking link and run on through four payout checkpoints · nav: edge-aligned kit lockup, five anchors, login and sign up · footer: charcoal mast, reverse lockup over link columns · signature: the logo's lanes drawn as the real click-to-payout flow
+ * idea: "every click is a lane that converges into a payout" · vibe: "premium enterprise adtech, restrained, exact"
+ * axes: light/geometric-sans/chromatic-green · posture: light · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a restrained emerald page can read as any fintech; the lanes carry Ads2Pub's own mechanics (IST settlement, 12 to 2 PM payout) so the argument is payday, not palette */
+/* Hallmark · dropped onClick={() => setPlatform(key)} · the calculator now calls selectPlatform(key), which sets the traffic source and its payout in one render: same behaviour */
+/* Hallmark · dismissed kept #calculator, #features, #how-it-works, #leadership, #payments · still linked, from the NAV and COLUMNS arrays in Navbar.tsx and Footer.tsx (href={item.href}), which the source scan cannot read */
+/* Hallmark · dismissed 28a · the leadership photos sit in the ninth section, far below the fold; the hero has no image, so lazy loading is right */
+/* Hallmark · dismissed F4 · btn-danger lives only in admin destructive actions and btn-inverse only on the charcoal payout band, never beside btn-primary */
+/* Hallmark · dismissed 49 · .btn sets white-space: nowrap and buttons go full width under 640px, so "Calculate potential earnings" never wraps or overflows at 320px */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-:root {
-  --background: #ffffff;
-  --foreground: #09090b;
-  --primary: #2563eb;
-  --secondary: #059669;
-}
+/* ---------- Components (design-upgread.md §19) ---------- */
+@layer components {
+  .container-x { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+  .section { padding-block: var(--section-gap); }
 
-body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: var(--font-sans);
-  overflow-x: hidden;
-  accent-color: #2563eb;
-}
-
-::selection {
-  background-color: rgba(37, 99, 235, 0.16);
-  color: #0f172a;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Custom Scrollbar for Light Mode */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Subtle Clean Surface Background */
-.grid-pattern {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-/* Smooth custom glow animation */
-@keyframes pulse-glow {
-  0%, 100% {
-    opacity: 0.1;
-    transform: scale(1);
+  /* Button: 44 to 48px, 6px radius, eight states */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+    min-height: 44px; padding: 0 20px;
+    border: 1px solid transparent; border-radius: var(--radius-btn);
+    font: 600 0.9375rem/1 var(--font-body); white-space: nowrap; text-decoration: none; cursor: pointer;
+    transition: background-color var(--dur-hover) var(--ease-standard), border-color var(--dur-hover) var(--ease-standard),
+      color var(--dur-hover) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
   }
-  50% {
-    opacity: 0.2;
-    transform: scale(1.1);
+  .btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+  .btn-lg { min-height: 48px; padding: 0 var(--space-3); font-size: 1rem; }
+  .btn-sm { min-height: 36px; padding: 0 var(--space-1-5); font-size: 0.8125rem; }
+  .btn-primary { background: var(--color-accent); color: var(--color-accent-ink); }
+  .btn-primary:hover { background: var(--color-accent-hover); }
+  .btn-primary:active { background: var(--color-accent-pressed); }
+  .btn-secondary { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-rule); }
+  .btn-secondary:hover { background: var(--color-paper-2); border-color: var(--color-rule-strong); }
+  .btn-secondary:active { background: var(--color-paper-3); }
+  .btn-danger { background: var(--color-error); color: var(--color-on-dark); }
+  .btn-danger:hover { background: var(--color-error-hover); }
+  .btn-inverse { background: var(--color-accent-soft); color: var(--color-charcoal); }
+  .btn-inverse:hover { background: var(--color-accent-soft-hover); }
+  .btn-inverse:focus-visible { outline-color: var(--color-accent-soft); }
+
+  /* Text link with an arrow that moves on hover */
+  .link-arrow {
+    display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-accent); font-weight: 600;
+    text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--color-accent) 30%, transparent);
+    transition: color var(--dur-hover) var(--ease-standard), text-decoration-color var(--dur-hover) var(--ease-standard);
   }
+  .link-arrow:hover { color: var(--color-accent-hover); text-decoration-color: currentColor; }
+  .link-arrow svg { transition: transform var(--dur-hover) var(--ease-standard); }
+  .link-arrow:hover svg { transform: translateX(3px); }
+
+  /* Form field: 44px, 6px radius */
+  .field {
+    width: 100%; min-height: 44px; padding: var(--space-1-5) var(--space-2);
+    border: 1px solid var(--color-rule); border-radius: var(--radius-field);
+    background: var(--color-paper); color: var(--color-ink); font: 400 0.9375rem/1.4 var(--font-body);
+    transition: border-color var(--dur-hover) var(--ease-standard), box-shadow var(--dur-hover) var(--ease-standard);
+  }
+  .field:hover:not(:disabled) { border-color: var(--color-rule-strong); }
+  .field:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-subtle); }
+  .field[aria-invalid="true"] { border-color: var(--color-error); }
+  .field[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--color-error-subtle); }
+  .field:disabled { background: var(--color-paper-2); color: var(--color-muted); cursor: not-allowed; }
+  .label { display: block; margin-bottom: var(--space-1); font: 500 0.8125rem/1.3 var(--font-body); color: var(--color-ink); }
+  .hint { font-size: 0.8125rem; line-height: 1.45; color: var(--color-ink-2); }
+
+  .card { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-card); }
+
+  /* Status badge: semantic colour, text always present (never a bare dot) */
+  .badge {
+    display: inline-flex; align-items: center; gap: var(--space-half); height: 24px; padding: 0 var(--space-1);
+    border-radius: var(--radius-chip); font: 500 0.75rem/1 var(--font-body); white-space: nowrap;
+    background: var(--color-paper-2); color: var(--color-ink-2);
+  }
+  .badge-brand { background: var(--color-accent-subtle); color: var(--color-accent); }
+  .badge-success { background: var(--color-success-subtle); color: var(--color-success); }
+  .badge-warning { background: var(--color-warning-subtle); color: var(--color-warning); }
+  .badge-error { background: var(--color-error-subtle); color: var(--color-error); }
+  .badge-info { background: var(--color-info-subtle); color: var(--color-info); }
+
+  /* Data table */
+  .table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .table th {
+    padding: var(--space-1-5) var(--space-2); text-align: left; font: 500 0.75rem/1.3 var(--font-body); color: var(--color-ink-2);
+    background: var(--color-paper-2); border-bottom: 1px solid var(--color-rule); white-space: nowrap;
+  }
+  .table td { padding: var(--space-1-5) var(--space-2); border-bottom: 1px solid var(--color-rule); color: var(--color-ink); vertical-align: middle; }
+  .table tbody tr { transition: background-color var(--dur-hover) var(--ease-standard); }
+  .table tbody tr:hover { background: var(--color-paper-2); }
+  .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .skeleton { background: var(--color-paper-3); border-radius: var(--radius-chip); animation: skeleton-pulse 1.4s ease-in-out infinite; }
 }
 
-.animate-glow {
-  animation: pulse-glow 8s infinite ease-in-out;
+/* ---------- Motion system (design-upgread.md §14) ---------- */
+@keyframes skeleton-pulse { 50% { opacity: 0.55; } }
+
+/* Section reveal: plays once (RevealObserver sets data-shown). Hidden only when JS runs and motion is allowed. */
+.reveal {
+  transition: opacity var(--dur-enter) var(--ease-standard), transform var(--dur-enter) var(--ease-standard);
+  transition-delay: calc(var(--i, 0) * var(--stagger));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .reveal:not([data-shown]) { opacity: 0; transform: translateY(16px); }
 }
 
-/* Premium Shadcn UI styled Panel */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
-}
+/* Hero: the convergence lanes draw in once, then one click travels the channel to payout */
+@keyframes lane-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes checkpoint-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes channel-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes channel-fill-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes node-on { from { background-color: var(--color-paper); border-color: var(--color-rule); } to { background-color: var(--color-accent); border-color: var(--color-accent); } }
+.hero-rise { animation: hero-rise var(--dur-hero) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.lane { stroke-dasharray: 1; stroke-dashoffset: 0; animation: lane-draw 900ms var(--ease-out) both; animation-delay: calc(250ms + var(--i, 0) * 110ms); }
+.checkpoint { animation: checkpoint-in var(--dur-enter) var(--ease-standard) both; animation-delay: calc(1000ms + var(--i, 0) * 420ms); }
+/* one click travels the channel: the fill sweeps while each checkpoint node lights as it is reached */
+.channel-fill { transform-origin: left center; animation: channel-fill 1700ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
+.channel-fill-y { transform-origin: center top; animation: channel-fill-y 1700ms cubic-bezier(0.45, 0, 0.55, 1) 1000ms both; }
+.node { animation: node-on var(--dur-standard) var(--ease-standard) both; animation-delay: calc(1100ms + var(--i, 0) * 420ms); }
 
-.glass-panel-hover:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(203, 213, 225, 1);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+/* Leadership profile modal (native <dialog>) */
+html:has(.team-dialog[open]) { overflow: clip; }
+.team-dialog {
+  opacity: 0; transform: translateY(16px) scale(0.98);
+  transition: opacity var(--dur-standard) var(--ease-standard), transform var(--dur-standard) var(--ease-standard),
+    overlay var(--dur-standard) allow-discrete, display var(--dur-standard) allow-discrete;
 }
-
-/* Shadcn-like focus styles */
-.shadcn-input {
-  width: 100%;
-  border-radius: 0.5rem;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
-  color: #0f172a;
-  transition: all 0.2s;
+.team-dialog[open] { opacity: 1; transform: none; }
+.team-dialog::backdrop {
+  background-color: rgb(16 28 25 / 0);
+  transition: background-color var(--dur-standard) var(--ease-standard), overlay var(--dur-standard) allow-discrete, display var(--dur-standard) allow-discrete;
 }
-
-.shadcn-input:focus {
-  outline: none;
-  border-color: #94a3b8;
-  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.15);
-}
-
-.shadcn-select {
-  width: 100%;
-  border-radius: 0.5rem;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
-  color: #0f172a;
-  outline: none;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.shadcn-select:focus {
-  border-color: #94a3b8;
+.team-dialog[open]::backdrop { background-color: var(--color-scrim); }
+@starting-style {
+  .team-dialog[open] { opacity: 0; transform: translateY(16px) scale(0.98); }
+  .team-dialog[open]::backdrop { background-color: rgb(16 28 25 / 0); }
 }
