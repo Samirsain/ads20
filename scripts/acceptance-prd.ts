@@ -405,6 +405,15 @@ async function main() {
   assert.equal(editRes.status, 200)
   assert.equal((editRes.json!.data as { name: string }).name, 'Bharat Edited')
 
+  // Self-redirect guard rejects Ads2Pub domain URLs
+  assert.equal(
+    (await api('/api/publisher/links', {
+      token: pubAToken,
+      body: { name: 'SelfLoop', targetUrl: 'https://www.ads2pub.com/t/abc', linkType: 'direct' },
+    })).status,
+    400
+  )
+
   // Cross-user isolation: Publisher B cannot access/edit/delete Publisher A's link
   assert.equal((await api(`/api/publisher/links/${namedLink.id}`, { token: pubB.token })).status, 404)
   assert.equal(

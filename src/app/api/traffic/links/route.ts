@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getTrafficUserFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { createTrafficLinkSchema } from '@/lib/validators'
-import { getAppUrl } from '@/lib/appUrl'
+import { getAppUrl, isSelfAppUrl } from '@/lib/appUrl'
 import { getTrafficLinkList } from '@/lib/linkAnalytics'
 import { nanoid } from 'nanoid'
 import { NextResponse } from 'next/server'
@@ -41,6 +41,12 @@ export async function POST(request: NextRequest) {
     }
 
     const { targetUrl, name: rawName } = result.data
+    if (isSelfAppUrl(targetUrl, request)) {
+      return NextResponse.json(
+        { success: false, error: 'Destination URL cannot point to Ads2Pub itself.' },
+        { status: 400 }
+      )
+    }
     const uniqueCode = nanoid(8)
     const name = rawName?.trim() || `Traffic ${uniqueCode}`
     const appUrl = getAppUrl(request)

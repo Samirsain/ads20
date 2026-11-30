@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getPublisherFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { createLinkSchema } from '@/lib/validators'
-import { getAppUrl } from '@/lib/appUrl'
+import { getAppUrl, isSelfAppUrl } from '@/lib/appUrl'
 import { getPublisherLinkList } from '@/lib/linkAnalytics'
 import { nanoid } from 'nanoid'
 import { NextResponse } from 'next/server'
@@ -48,6 +48,16 @@ export async function POST(request: NextRequest) {
     const { linkType, name: rawName, targetUrl: customTargetUrl } = result.data
 
     let targetUrl = customTargetUrl?.trim()
+    if (targetUrl && isSelfAppUrl(targetUrl, request)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Destination URL cannot point to Ads2Pub itself. Enter your external offer/campaign URL (e.g. https://paisawin.online/register).',
+        },
+        { status: 400 }
+      )
+    }
     if (!targetUrl) {
       const config = await prisma.globalConfig.findUnique({
         where: { key: 'landing_page_url' },

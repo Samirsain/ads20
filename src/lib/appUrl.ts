@@ -35,3 +35,30 @@ export function getAppUrl(request?: NextRequest): string {
 function stripTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '')
 }
+
+const KNOWN_SELF_HOSTS = new Set(['ads2pub.com', 'www.ads2pub.com', 'ads20.vercel.app'])
+
+/**
+ * Returns true if targetUrl points back to this Ads2Pub host/domain (or known production host),
+ * preventing accidental infinite/internal redirect loops when creating/editing links.
+ */
+export function isSelfAppUrl(targetUrl: string, request?: NextRequest): boolean {
+  try {
+    const targetHost = new URL(targetUrl).hostname.toLowerCase()
+    if (KNOWN_SELF_HOSTS.has(targetHost)) return true
+
+    const appHost = new URL(getAppUrl(request)).hostname.toLowerCase()
+    if (targetHost === appHost) return true
+
+    const reqHost = (
+      request?.headers.get('x-forwarded-host') ?? request?.headers.get('host') ?? ''
+    )
+      .split(':')[0]
+      .toLowerCase()
+    if (reqHost && targetHost === reqHost) return true
+
+    return false
+  } catch {
+    return false
+  }
+}

@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getTrafficUserFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { updateTrafficLinkSchema } from '@/lib/validators'
-import { getAppUrl } from '@/lib/appUrl'
+import { getAppUrl, isSelfAppUrl } from '@/lib/appUrl'
 import { getLinkAnalytics } from '@/lib/linkAnalytics'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -64,6 +64,13 @@ export async function PATCH(
     }
     if (existing.userId !== user.userId) {
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    }
+
+    if (parsed.data.targetUrl && isSelfAppUrl(parsed.data.targetUrl, request)) {
+      return NextResponse.json(
+        { success: false, error: 'Destination URL cannot point to Ads2Pub itself.' },
+        { status: 400 }
+      )
     }
 
     const updated = await prisma.trafficLink.update({

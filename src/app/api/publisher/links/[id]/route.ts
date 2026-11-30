@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getPublisherFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { updatePublisherLinkSchema } from '@/lib/validators'
-import { getAppUrl } from '@/lib/appUrl'
+import { getAppUrl, isSelfAppUrl } from '@/lib/appUrl'
 import { getLinkAnalytics } from '@/lib/linkAnalytics'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -67,6 +67,17 @@ export async function PATCH(
     }
     if (existing.publisherId !== publisher.publisherId) {
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    }
+
+    if (parsed.data.targetUrl && isSelfAppUrl(parsed.data.targetUrl, request)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Destination URL cannot point to Ads2Pub itself. Enter your external offer/campaign URL.',
+        },
+        { status: 400 }
+      )
     }
 
     const updated = await prisma.trackingLink.update({
