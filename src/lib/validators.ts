@@ -87,7 +87,8 @@ export const withdrawalSchema = z.object({
 // ─── Postback ─────────────────────────────────────────────────────────────────
 
 export const postbackBodySchema = z.object({
-  code: z.string().trim().min(1, 'code is required').max(64, 'code too long'),
+  // Optional only when click_id is sent: the click pins the exact link.
+  code: z.string().trim().min(1, 'code is required').max(64, 'code too long').optional(),
   // PaisaWin registration reference — the deduplication key.
   uid: z.string().trim().min(1, 'uid is required').max(191, 'uid too long'),
   // Optional: when the sender omits it we resolve the type from the code itself,
@@ -99,7 +100,7 @@ export const postbackBodySchema = z.object({
   click_id: z.string().trim().min(1).max(64).optional(),
   // Absent = success. Anything not in the success list is logged, not counted.
   status: z.string().trim().max(32, 'status too long').optional(),
-})
+}).refine((p) => p.code || p.click_id, { message: 'code is required', path: ['code'] })
 
 export type PostbackBody = z.infer<typeof postbackBodySchema>
 

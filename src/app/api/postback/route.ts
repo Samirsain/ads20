@@ -52,28 +52,44 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 }
 
+type ResolvedPostback = PostbackBody & { code: string }
+
 async function processPostback(p: PostbackBody, meta: Meta): Promise<Outcome> {
-  const base = { code: p.code, externalUserId: p.uid, clickId: p.click_id ?? null, linkType: p.type ?? null }
+  const base = { code: p.code ?? null, externalUserId: p.uid, clickId: p.click_id ?? null, linkType: p.type ?? null }
 
   if (!(await secretIsValid(p.secret.trim()))) {
     return { ...base, outcome: 'REJECTED', reason: 'Invalid secret', secretMatched: false }
   }
-  const ok = { ...base, secretMatched: true }
 
   if (p.status && !SUCCESS_STATUSES.has(p.status.toLowerCase())) {
-    return { ...ok, outcome: 'REJECTED', reason: `registration not successful (status=${p.status})` }
+    return { ...base, secretMatched: true, outcome: 'REJECTED', reason: `registration not successful (status=${p.status})` }
   }
 
-  const type = p.type ?? (await resolveLinkType(p.code))
+  // No code: the click_id alone pins the exact link the visitor arrived through
+  // (the schema guarantees one of the two is present).
+  const code =
+    p.code ??
+    (
+      await prisma.click.findUnique({
+        where: { id: p.click_id! },
+        select: { trackingLink: { select: { uniqueCode: true } } },
+      })
+    )?.trackingLink.uniqueCode
+  const ok = { ...base, code: code ?? null, secretMatched: true }
+  if (!code) return { ...ok, outcome: 'REJECTED', reason: 'click_id not found' }
+
+  // Clicks only exist for publisher links.
+  const type = p.code ? (p.type ?? (await resolveLinkType(code))) : 'publisher'
   if (!type) return { ...ok, outcome: 'REJECTED', reason: 'link not found' }
 
+  const resolved = { ...p, code }
   return type === 'publisher'
-    ? creditPublisher(p, { ...ok, linkType: type }, meta)
-    : creditTraffic(p, { ...ok, linkType: type }, meta)
+    ? creditPublisher(resolved, { ...ok, linkType: type }, meta)
+    : creditTraffic(resolved, { ...ok, linkType: type }, meta)
 }
 
 async function creditPublisher(
-  p: PostbackBody,
+  p: ResolvedPostback,
   ok: Omit<Outcome, 'outcome' | 'reason'>,
   meta: Meta
 ): Promise<Outcome> {
@@ -164,7 +180,7 @@ async function creditPublisher(
 }
 
 async function creditTraffic(
-  p: PostbackBody,
+  p: ResolvedPostback,
   ok: Omit<Outcome, 'outcome' | 'reason'>,
   meta: Meta
 ): Promise<Outcome> {

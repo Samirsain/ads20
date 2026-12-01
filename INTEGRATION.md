@@ -1,8 +1,9 @@
 # PaisaWin Integration Guide
 
 How PaisaWin (or any partner site) reports successful registrations to Ads2Pub.
-Conversions are visible **only in the Admin Panel** (Admin → Conversions); publishers
-never see conversion counts or details.
+Each registration is counted once, as a lead on the exact link the visitor came
+through. Admin → Conversions shows full details; publishers see lead counts per link
+on their dashboard and links pages, never the registration IDs behind them.
 
 ## 1. Tracking flow
 
@@ -29,7 +30,7 @@ Content-Type: application/json
 
 | Field      | Required | Description |
 |------------|----------|-------------|
-| `code`     | yes      | The `ref` value received on the landing URL. |
+| `code`     | yes*     | The `ref` value received on the landing URL. *May be omitted when `click_id` is sent: the click identifies the link. |
 | `uid`      | yes      | PaisaWin's unique registration reference (user ID). **One `uid` is counted once, ever** — retries are safe. Max 191 chars. |
 | `secret`   | yes      | Shared postback secret (Admin → Settings → Postback API Secret Token). Server-to-server only — never expose it in browser code. |
 | `click_id` | recommended | The `click_id` received on the landing URL. Stored on the conversion for attribution. If sent, it must belong to the same link or the event is rejected. |

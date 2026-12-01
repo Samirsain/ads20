@@ -211,7 +211,7 @@ export default function LinkAnalyticsView({
           value={`$${Number(data?.metrics.totalEarnings ?? 0).toFixed(4)}`}
           subtext={
             data?.metrics.totalConversions !== undefined
-              ? `${data.metrics.totalConversions.toLocaleString()} conversions`
+              ? `${data.metrics.totalConversions.toLocaleString()} leads`
               : data?.metrics.cpmRate !== undefined
               ? `eCPM $${data.metrics.cpmRate.toFixed(2)}`
               : undefined
@@ -324,7 +324,7 @@ export default function LinkAnalyticsView({
                 <th className="px-6 py-3.5">IST Date</th>
                 <th className="px-6 py-3.5 text-right">Clicks</th>
                 {data?.dailySeries.some((d) => d.conversions !== undefined) && (
-                  <th className="px-6 py-3.5 text-right">Conversions</th>
+                  <th className="px-6 py-3.5 text-right">Leads</th>
                 )}
                 <th className="px-6 py-3.5 text-right">Daily Earnings</th>
               </tr>

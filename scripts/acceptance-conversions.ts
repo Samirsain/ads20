@@ -1,5 +1,6 @@
 /**
- * End-to-end acceptance check for admin-only conversion tracking (PRD §7).
+ * End-to-end acceptance check for PaisaWin lead tracking: per-link attribution,
+ * no double counting, lead counts on admin and publisher dashboards.
  *
  * Talks to a running server over HTTP only. It registers publishers, creates
  * links, sets the postback secret and fires postbacks — so the server must be
@@ -75,11 +76,12 @@ function walk(value: unknown, path = '$', out: { path: string; value: unknown }[
   return out
 }
 
-function assertNoConversionData(json: unknown, uids: string[], label: string) {
+// Publishers see lead counts, never the registration refs behind them.
+function assertNoRegistrationRefs(json: unknown, uids: string[], label: string) {
   for (const { path, value } of walk(json)) {
     const key = path.split('.').pop() ?? ''
     assert.ok(
-      !/conver|lead|externalUserId|registration|clickId/i.test(key),
+      !/externalUserId|registration|clickId/i.test(key),
       `${label}: publisher response exposes "${path}"`
     )
     if (typeof value === 'string') {
@@ -232,7 +234,7 @@ async function main() {
   const dash = await api('/api/publisher/dashboard', { token: A.token })
   const earnings = await api('/api/publisher/earnings', { token: A.token })
   const links = await api('/api/publisher/links', { token: A.token })
-  assert.equal(Number(dash.json.data.walletBalance), +(2 * earn).toFixed(2))
+  assert.equal(Number(dash.json.data.walletBalance), 0) // next-day IST settlement: not withdrawable today
   assert.equal(dash.json.data.totalImpressions, 2)
   assert.equal(dash.json.data.currentCpm, 20) // clamp(2 conv / 2 imp × 100) = 20
   assert.equal(dash.json.data.todayEarnings, +(2 * earn).toFixed(2))
@@ -241,25 +243,34 @@ async function main() {
   for (const l of links.json.data) {
     assert.equal(l.clicks, 1)
     assert.equal(l.cpmRate, 20)
-    assert.equal(l.earnings, 0.02) // (1 / 1000) × 20
+    assert.equal(l.earnings, earn) // actual credited amount for its one lead
   }
-  pass('6. publisher CPM, impressions, clicks, earnings, wallet — same values as the original formulas')
+  pass('6. publisher CPM, impressions, clicks, earnings, wallet — consistent with credited leads')
 
-  // ── 7. Publisher surfaces expose no conversion data ──────────────────────
+  // ── 7. Publisher sees correct lead counts, but no registration refs ─────
+  assert.equal(dash.json.data.totalLeads, 2)
+  assert.equal(dash.json.data.todayLeads, 2)
+  for (const l of links.json.data) assert.equal(l.leads, 1, `leads on ${l.uniqueCode}`)
+  const detail1 = await api(`/api/publisher/links/${link1.id}`, { token: A.token })
+  assert.equal(detail1.json.data.metrics.totalConversions, 1)
+  assert.equal(detail1.json.data.link.owner, undefined)
+  const dashB = await api('/api/publisher/dashboard', { token: B.token })
+  assert.equal(dashB.json.data.totalLeads, 2)
+  assert.equal((await api(`/api/publisher/links/${link1.id}`, { token: B.token })).status, 404)
   const allUids = ['a1', 'a2', 'b1', 'b2'].map(uid)
-  for (const [label, r] of [['dashboard', dash], ['earnings', earnings], ['links', links]] as const) {
-    assertNoConversionData(r.json, allUids, label)
+  for (const [label, r] of [['dashboard', dash], ['earnings', earnings], ['links', links], ['link detail', detail1]] as const) {
+    assertNoRegistrationRefs(r.json, allUids, label)
   }
   for (const pub of [A, B]) {
     const w = await api('/api/publisher/withdraw', { token: pub.token })
-    assertNoConversionData(w.json, allUids, 'withdraw')
+    assertNoRegistrationRefs(w.json, allUids, 'withdraw')
   }
   assert.equal((await api('/api/publisher/conversions', { token: A.token })).status, 404)
   assert.equal((await api('/publisher/conversions', { cookie: `pub_token=${A.token}` })).status, 404)
   assert.equal((await api('/api/admin/conversions', { token: A.token })).status, 401)
   assert.equal((await api('/api/admin/postback-log', { token: A.token })).status, 401)
   assert.equal((await api('/api/admin/conversions')).status, 401)
-  pass('7. publisher APIs/pages expose no conversion data; admin APIs reject publisher tokens')
+  pass('7. publisher dashboard/links show per-link lead counts, no registration refs; admin APIs reject publisher tokens')
 
   // ── 8. Admin filters: publisher, link, date, search ──────────────────────
   const today = (await conversionsFor('')).today as string
@@ -279,6 +290,17 @@ async function main() {
   const another = await createLink(B)
   await click(another)
   pass('9. link creation and redirect keep working')
+
+  // ── 10. click_id alone attributes to the exact link it came from ────────
+  const click2b = await click(link2)
+  await waitFor(async () => (await postback({ uid: uid('c1'), click_id: click2b })).json?.success === true, 'click-only credit')
+  const onLink2 = await conversionsFor(`linkId=${link2.id}`)
+  assert.equal(onLink2.summary.matching, 2)
+  assert.ok(onLink2.conversions.every((c: any) => c.publisher.id === A.id))
+  assert.equal((await postback({ uid: uid('c1'), click_id: click2b })).json.reason, 'duplicate')
+  assert.equal((await postback({ uid: uid('c2'), click_id: 'no-such-click' })).json.reason, 'click_id not found')
+  assert.equal((await postback({ uid: uid('c3') })).json.reason, 'code is required')
+  pass('10. postback with only click_id → counted once on that link; unknown click rejected')
 
   console.log(`\n${results.length} checks passed.`)
 }

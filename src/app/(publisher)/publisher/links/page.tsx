@@ -18,6 +18,7 @@ import {
   Trash2,
   Clock,
   Search,
+  UserPlus,
 } from 'lucide-react'
 
 interface TrackingLink {
@@ -28,6 +29,7 @@ interface TrackingLink {
   linkType: string
   clicks: number
   todayClicks: number
+  leads: number
   cpmRate: number
   earnings: number
   isActive: boolean
@@ -255,6 +257,7 @@ export default function PublisherLinksPage() {
                 <th className="px-5 py-3.5">Destination URL</th>
                 <th className="px-5 py-3.5 text-center">Total Clicks</th>
                 <th className="px-5 py-3.5 text-center">Today</th>
+                <th className="px-5 py-3.5 text-center">Leads</th>
                 <th className="px-5 py-3.5 text-right">Earnings</th>
                 <th className="px-5 py-3.5">Created</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
@@ -264,12 +267,12 @@ export default function PublisherLinksPage() {
               {loading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-5" colSpan={7}><div className="h-5 bg-paper-3 rounded w-full" /></td>
+                    <td className="px-5 py-5" colSpan={8}><div className="h-5 bg-paper-3 rounded w-full" /></td>
                   </tr>
                 ))
               ) : filteredLinks.length === 0 ? (
                 <tr>
-                  <td className="px-5 py-12 text-center text-muted" colSpan={7}>
+                  <td className="px-5 py-12 text-center text-muted" colSpan={8}>
                     <Link2 className="h-8 w-8 text-muted mx-auto mb-2" />
                     No links found. Click &apos;Create New Link&apos; to get started.
                   </td>
@@ -308,6 +311,9 @@ export default function PublisherLinksPage() {
                     </td>
                     <td className="px-5 py-4 text-center font-semibold font-mono text-accent">
                       {link.todayClicks.toLocaleString()}
+                    </td>
+                    <td className="px-5 py-4 text-center font-semibold font-mono text-success">
+                      {link.leads.toLocaleString()}
                     </td>
                     <td className="px-5 py-4 text-right font-display font-semibold num text-accent">
                       ${link.earnings.toFixed(4)}
@@ -405,7 +411,7 @@ export default function PublisherLinksPage() {
                 {link.targetUrl}
               </p>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div className="bg-paper-2 rounded-btn p-2.5 text-center border border-rule">
                   <div className="flex items-center justify-center gap-1 mb-0.5">
                     <MousePointerClick className="h-3 w-3 text-accent" />
@@ -419,6 +425,13 @@ export default function PublisherLinksPage() {
                     <span className="text-ink-2 text-[11px]">Today</span>
                   </div>
                   <p className="font-display font-semibold num text-accent text-sm">{link.todayClicks.toLocaleString()}</p>
+                </div>
+                <div className="bg-paper-2 rounded-btn p-2.5 text-center border border-rule">
+                  <div className="flex items-center justify-center gap-1 mb-0.5">
+                    <UserPlus className="h-3 w-3 text-success" />
+                    <span className="text-ink-2 text-[11px]">Leads</span>
+                  </div>
+                  <p className="font-display font-semibold num text-success text-sm">{link.leads.toLocaleString()}</p>
                 </div>
                 <div className="bg-paper-2 rounded-btn p-2.5 text-center border border-rule">
                   <div className="flex items-center justify-center gap-1 mb-0.5">
