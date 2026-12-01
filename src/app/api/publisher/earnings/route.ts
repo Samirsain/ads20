@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     const [clickAgg, convAgg, settlements, summary] = await Promise.all([
       prisma.$queryRaw<ClickDayAgg[]>`
         SELECT
-          to_char("timestamp" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+          to_char(("timestamp" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS total,
           COUNT(*) FILTER (WHERE "isValid" = true)::bigint AS valid
         FROM "Click"
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       `,
       prisma.$queryRaw<ConvDayAgg[]>`
         SELECT
-          to_char("createdAt" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+          to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS actions,
           COALESCE(SUM("amount"), 0)::text AS earnings
         FROM "Conversion"

@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       prisma.$queryRaw<ClickGroupRow[]>`
         SELECT
           "publisherId",
-          to_char("timestamp" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+          to_char(("timestamp" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS total,
           COUNT(*) FILTER (WHERE "isValid" = true)::bigint AS valid
         FROM "Click"
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
       prisma.$queryRaw<ConvGroupRow[]>`
         SELECT
           "publisherId",
-          to_char("createdAt" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+          to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS count,
           COALESCE(SUM("amount"), 0)::text AS earnings
         FROM "Conversion"

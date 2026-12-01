@@ -201,7 +201,7 @@ export async function getLinkAnalytics(opts: {
       }),
       prisma.$queryRaw<DailyAggRow[]>`
         SELECT
-          to_char("timestamp" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+          to_char(("timestamp" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS clicks,
           COUNT(*) FILTER (WHERE "isValid" = true)::bigint AS valid_clicks
         FROM "Click"
@@ -212,7 +212,7 @@ export async function getLinkAnalytics(opts: {
       `,
       prisma.$queryRaw<DailyEarnAggRow[]>`
         SELECT
-          to_char("createdAt" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+          to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS conversions,
           COALESCE(SUM("amount"), 0)::text AS earnings
         FROM "Conversion"
@@ -331,7 +331,7 @@ export async function getLinkAnalytics(opts: {
     }),
     prisma.$queryRaw<DailyAggRow[]>`
       SELECT
-        to_char("timestamp" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+        to_char(("timestamp" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
         COUNT(*)::bigint AS clicks,
         COUNT(*) FILTER (WHERE "isUnique" = true)::bigint AS valid_clicks
       FROM "TrafficClick"
@@ -342,7 +342,7 @@ export async function getLinkAnalytics(opts: {
     `,
     prisma.$queryRaw<DailyEarnAggRow[]>`
       SELECT
-        to_char("createdAt" AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
+        to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
         COUNT(*)::bigint AS conversions,
         COALESCE(SUM("amount"), 0)::text AS earnings
       FROM "TrafficEarning"
