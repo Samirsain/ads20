@@ -10,7 +10,7 @@ const TRAFFIC_SOURCES = [
   { name: "Telegram", iconPath: "/telegram-logo.png", desc: "Channels feeds, Groups pins, and custom bot broadcasts", status: "Approved" },
   { name: "WhatsApp", iconPath: "/whatsapp-logo.png", desc: "Status views, broadcast lists, and community chats", status: "Approved" },
   { name: "YouTube", iconPath: "/youtube-logo.png", desc: "Shorts descriptions, pinned comments, and community tab", status: "Approved" },
-  { name: "X (Twitter)", iconPath: "/twitter-logo.png", desc: "Profile link, tweet replies, and Direct Messages", status: "Approved" },
+  { name: "X (Twitter)", iconPath: "/x-logo.svg", desc: "Profile link, tweet replies, and Direct Messages", status: "Approved" },
 ];
 
 export default function SupportedSources() {

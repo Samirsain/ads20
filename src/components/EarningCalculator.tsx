@@ -10,7 +10,7 @@ const PLATFORM_DEFAULTS: Record<string, { name: string; label: string; payout: n
   facebook: { name: "Facebook Pages / Groups", label: "Facebook", payout: 250, iconPath: "/facebook-logo.png" },
   instagram: { name: "Instagram Bio / Stories", label: "Instagram", payout: 400, iconPath: "/instagram-logo.png" },
   youtube: { name: "YouTube Description / Community", label: "YouTube", payout: 500, iconPath: "/youtube-logo.png" },
-  twitter: { name: "X (Twitter) Feed", label: "X (Twitter)", payout: 300, iconPath: "/twitter-logo.png" },
+  twitter: { name: "X (Twitter) Feed", label: "X (Twitter)", payout: 300, iconPath: "/x-logo.svg" },
 };
 
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
