@@ -17,7 +17,6 @@ import {
   CalendarClock,
   Sparkles,
   BarChart3,
-  UserPlus,
 } from 'lucide-react'
 
 interface TrackingLink {
@@ -68,8 +67,6 @@ interface DashboardData {
   yesterdayEarnings: number
   yesterdaySettlementStatus: string
   totalEarnings: number
-  totalLeads: number
-  todayLeads: number
   totalActiveLinks: number
   minWithdrawal: number
   canWithdraw: boolean
@@ -261,7 +258,7 @@ export default function PublisherDashboard() {
       </div>
 
       {/* Core PRD 7+ KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <StatCard
           title="Available Balance"
           value={`$${avail.toFixed(2)}`}
@@ -308,14 +305,6 @@ export default function PublisherDashboard() {
           icon={CheckCircle2}
           description={`Valid today: ${(data?.todayValidClicks ?? 0).toLocaleString()}`}
           accent="border-rule"
-          loading={loading}
-        />
-        <StatCard
-          title="Total Leads"
-          value={(data?.totalLeads ?? 0).toLocaleString()}
-          icon={UserPlus}
-          description={`Today: ${(data?.todayLeads ?? 0).toLocaleString()} · PaisaWin registrations`}
-          accent="border-success/30"
           loading={loading}
         />
         <StatCard

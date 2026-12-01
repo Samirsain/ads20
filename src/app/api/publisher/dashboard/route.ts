@@ -56,8 +56,8 @@ export async function GET(request: NextRequest) {
       prisma.conversion.aggregate({
         where: { publisherId, isValid: true },
         _sum: { amount: true },
-        _count: { _all: true },
       }),
+      // Count feeds CPM formula only — never returned to publisher.
       prisma.conversion.count({
         where: { publisherId, isValid: true, createdAt: todayBounds },
       }),
@@ -141,8 +141,6 @@ export async function GET(request: NextRequest) {
         yesterdayEarnings: summary.yesterdayEarnings,
         yesterdaySettlementStatus: summary.yesterdaySettlementStatus,
         totalEarnings,
-        totalLeads: totalEarningsAgg._count._all,
-        todayLeads: todayValidatedCount,
         totalActiveLinks,
         minWithdrawal: summary.minWithdrawal,
         canWithdraw: summary.canWithdraw,

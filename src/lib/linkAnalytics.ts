@@ -15,8 +15,6 @@ export interface PublisherLinkRow {
   linkType: string
   clicks: number
   todayClicks: number
-  // PaisaWin registrations credited to this link
-  leads: number
   cpmRate: number
   earnings: number
   isActive: boolean
@@ -87,7 +85,6 @@ export async function getPublisherLinkList(publisherId: string, appUrl: string):
       linkType: link.linkType,
       clicks: impressions,
       todayClicks,
-      leads: conv.count,
       cpmRate,
       earnings,
       isActive: link.isActive,
@@ -273,7 +270,7 @@ export async function getLinkAnalytics(opts: {
           clicks: c?.validClicks ?? 0,
           rawClicks: c?.clicks ?? 0,
           earnings: parseFloat((e?.earnings ?? 0).toFixed(4)),
-          conversions: e?.conversions ?? 0,
+          ...(opts.includeAdminConversionCounts ? { conversions: e?.conversions ?? 0 } : {}),
         }
       })
 
@@ -310,7 +307,7 @@ export async function getLinkAnalytics(opts: {
         yesterdayClicks,
         totalEarnings: parseFloat(totalEarn.toFixed(4)),
         cpmRate: computeCpmRate(link.clicks, totalConv),
-        totalConversions: totalConv,
+        ...(opts.includeAdminConversionCounts ? { totalConversions: totalConv } : {}),
       },
       countryStats,
       dailySeries,

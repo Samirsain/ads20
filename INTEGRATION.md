@@ -2,8 +2,8 @@
 
 How PaisaWin (or any partner site) reports successful registrations to Ads2Pub.
 Each registration is counted once, as a lead on the exact link the visitor came
-through. Admin → Conversions shows full details; publishers see lead counts per link
-on their dashboard and links pages, never the registration IDs behind them.
+through. Lead counts and details are visible **only in the Admin Panel**
+(Admin → Conversions, Admin → Links); publishers never see lead counts or details.
 
 ## 1. Tracking flow
 
