@@ -82,18 +82,26 @@ export default function AdminPublisherEarningsPage() {
   const totalConversions = filtered.reduce((s, r) => s + r.conversions, 0)
   const totalEarnings = filtered.reduce((s, r) => s + r.earnings, 0)
 
-  const formatDate = (dateStr: string) =>
-    new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-    })
+  // One compact table grouped by day, so each day's totals read at a glance.
+  const days = useMemo(() => {
+    const byDay = new Map<string, EarningRow[]>()
+    for (const r of filtered) byDay.set(r.date, [...(byDay.get(r.date) ?? []), r])
+    return Array.from(byDay, ([date, list]) => ({
+      date,
+      list,
+      impressions: list.reduce((s, r) => s + r.impressions, 0),
+      leads: list.reduce((s, r) => s + r.conversions, 0),
+      earnings: list.reduce((s, r) => s + r.earnings, 0),
+    }))
+  }, [filtered])
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-ink tracking-tight flex items-center gap-2">
-            <BarChart2 className="h-8 w-8 text-accent" />
+          <h1 className="text-2xl font-bold text-ink tracking-tight flex items-center gap-2">
+            <BarChart2 className="h-6 w-6 text-accent" />
             Publisher Earnings
           </h1>
           <p className="text-ink-2 mt-1">Daily CPM-based earnings breakdown for all publishers</p>
@@ -113,7 +121,7 @@ export default function AdminPublisherEarningsPage() {
       )}
 
       {/* Filters Row */}
-      <div className="flex flex-wrap items-center gap-3 bg-paper border border-rule rounded-card p-4">
+      <div className="flex flex-wrap items-center gap-3 bg-paper border border-rule rounded-card px-4 py-3">
         <Calendar className="h-4 w-4 text-muted shrink-0" />
         {[
           { label: 'All Time', value: '' },
@@ -153,131 +161,141 @@ export default function AdminPublisherEarningsPage() {
 
       {/* Summary Totals */}
       {!loading && filtered.length > 0 && (
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-paper border border-rule rounded-card p-4 text-center">
-            <p className="text-xs font-semibold text-muted">Total Impressions</p>
-            <p className="text-2xl font-bold text-ink mt-1">{totalImpressions.toLocaleString()}</p>
-          </div>
-          <div className="bg-paper border border-rule rounded-card p-4 text-center">
-            <p className="text-xs font-semibold text-muted">Total Leads</p>
-            <p className="text-2xl font-bold text-accent mt-1">{totalConversions.toLocaleString()}</p>
-          </div>
-          <div className="bg-paper border border-rule rounded-card p-4 text-center">
-            <p className="text-xs font-semibold text-muted">Total CPM Earnings</p>
-            <p className="text-2xl font-bold text-success mt-1">${totalEarnings.toFixed(2)}</p>
-          </div>
+        <div className="grid grid-cols-3 divide-x divide-rule bg-paper border border-rule rounded-card">
+          {[
+            { label: 'Impressions', value: totalImpressions.toLocaleString(), tone: 'text-ink' },
+            { label: 'Leads', value: totalConversions.toLocaleString(), tone: 'text-accent' },
+            { label: 'CPM earnings', value: money(totalEarnings), tone: 'text-success' },
+          ].map(({ label, value, tone }) => (
+            <div key={label} className="px-4 py-3">
+              <p className="text-xs text-muted">{label}</p>
+              <p className={`mt-0.5 text-xl font-semibold num ${tone}`}>{value}</p>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Desktop Table */}
-      <div className="hidden xl:block bg-paper border border-rule rounded-card overflow-hidden shadow-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-rule text-ink-2 text-xs font-semibold bg-paper-2">
-                <th className="px-6 py-4">Date</th>
-                <th className="px-6 py-4">Publisher</th>
-                <th className="px-6 py-4 text-right">Impressions</th>
-                <th className="px-6 py-4 text-right">Leads</th>
-                <th className="px-6 py-4 text-right">CPM Rate</th>
-                <th className="px-6 py-4 text-center">Settlement</th>
-                <th className="px-6 py-4 text-right">Earnings</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-rule text-ink text-sm">
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="animate-pulse">
-                    <td className="px-6 py-5" colSpan={7}><div className="h-4 bg-paper-3 rounded w-full" /></td>
-                  </tr>
-                ))
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td className="px-6 py-12 text-center text-muted" colSpan={7}>
-                    <div className="flex flex-col items-center gap-2">
-                      <AlertCircle className="h-8 w-8 text-muted" />
-                      <span>No earnings data found for the selected filters</span>
-                    </div>
-                  </td>
+      {/* Desktop and tablet: one table, a header row per day */}
+      <div className="hidden md:block bg-paper border border-rule rounded-card overflow-hidden">
+        <table className="w-full text-sm text-ink">
+          <thead className="bg-paper-2 text-xs text-ink-2">
+            <tr className="border-b border-rule">
+              <th className="px-4 py-2.5 text-left font-semibold">Publisher</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Impressions</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Leads</th>
+              <th className="px-4 py-2.5 text-right font-semibold">CPM rate</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Earnings</th>
+              <th className="px-4 py-2.5 text-center font-semibold">Settlement</th>
+            </tr>
+          </thead>
+          {loading ? (
+            <tbody>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i} className="animate-pulse border-t border-rule">
+                  <td className="px-4 py-3" colSpan={6}><div className="h-4 bg-paper-3 rounded w-full" /></td>
                 </tr>
-              ) : (
-                filtered.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-paper-2 transition-colors">
-                    <td className="px-6 py-4 text-ink-2 text-xs">{formatDate(row.date)}</td>
-                    <td className="px-6 py-4">
-                      <div className="font-semibold text-ink">{row.publisherName}</div>
-                      <div className="text-muted text-xs mt-0.5">{row.publisherEmail}</div>
-                    </td>
-                    <td className="px-6 py-4 text-right num text-ink">{row.impressions.toLocaleString()}</td>
-                    <td className="px-6 py-4 text-right num text-accent">{row.conversions.toLocaleString()}</td>
-                    <td className="px-6 py-4 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-success-subtle border border-success/30 text-success">
-                        ${row.cpmRate.toFixed(2)} CPM
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-paper-3 border border-rule text-ink">
-                        {row.settlementStatus ?? '—'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right font-display font-semibold num text-ink">${row.earnings.toFixed(4)}</td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
-          </table>
-        </div>
+          ) : days.length === 0 ? (
+            <tbody>
+              <tr>
+                <td className="px-4 py-10 text-center text-muted" colSpan={6}>
+                  <div className="flex flex-col items-center gap-2">
+                    <AlertCircle className="h-6 w-6 text-muted" />
+                    <span>No earnings data found for the selected filters</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          ) : (
+            days.map((day) => (
+              <tbody key={day.date} className="border-t border-rule first-of-type:border-t-0">
+                <tr className="bg-paper-2/60">
+                  <th scope="rowgroup" colSpan={6} className="px-4 py-2 text-left text-xs font-semibold text-ink">
+                    {formatDate(day.date)}
+                    <span className="ml-2 font-normal text-muted num">
+                      {day.list.length} {day.list.length === 1 ? 'publisher' : 'publishers'} · {day.impressions.toLocaleString()} impressions · {day.leads.toLocaleString()} leads · {money(day.earnings)}
+                    </span>
+                  </th>
+                </tr>
+                {day.list.map((row) => (
+                  <tr key={row.publisherId} className="border-t border-rule hover:bg-paper-2 transition-colors">
+                    <td className="px-4 py-2">
+                      <div className="font-medium leading-tight">{row.publisherName}</div>
+                      <div className="text-xs text-muted leading-tight">{row.publisherEmail}</div>
+                    </td>
+                    <td className="px-4 py-2 text-right num">{row.impressions.toLocaleString()}</td>
+                    <td className="px-4 py-2 text-right num font-semibold text-accent">{row.conversions.toLocaleString()}</td>
+                    <td className="px-4 py-2 text-right num text-ink-2">{money(row.cpmRate)}</td>
+                    <td className="px-4 py-2 text-right num font-semibold">{money(row.earnings)}</td>
+                    <td className="px-4 py-2 text-center"><Settlement value={row.settlementStatus} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            ))
+          )}
+        </table>
       </div>
 
-      {/* Tablet & Mobile Cards */}
-      <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {/* Mobile: the same days, one compact line per publisher */}
+      <div className="md:hidden space-y-3">
         {loading ? (
-          Array.from({ length: 4 }).map((_, i) => (
+          Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="bg-paper border border-rule rounded-card p-4 animate-pulse space-y-2">
               <div className="h-4 bg-paper-3 rounded w-1/2" />
-              <div className="h-3 bg-paper-3 rounded w-1/3" />
+              <div className="h-3 bg-paper-3 rounded w-2/3" />
             </div>
           ))
-        ) : filtered.length === 0 ? (
-          <div className="col-span-full bg-paper border border-rule rounded-card p-8 text-center text-muted text-sm">
+        ) : days.length === 0 ? (
+          <div className="bg-paper border border-rule rounded-card p-8 text-center text-muted text-sm">
             No earnings data found for the selected filters
           </div>
         ) : (
-          filtered.map((row, idx) => (
-            <div key={idx} className="bg-paper border border-rule rounded-card p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink text-sm truncate">{row.publisherName}</p>
-                  <p className="text-xs text-muted truncate">{row.publisherEmail}</p>
-                </div>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-paper-3 border border-rule text-ink shrink-0">
-                  {row.settlementStatus ?? '—'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs text-ink-2">
-                <span>{formatDate(row.date)}</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full font-semibold bg-success-subtle border border-success/30 text-success">
-                  ${row.cpmRate.toFixed(2)} CPM
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="bg-paper-2 border border-rule rounded-btn p-2">
-                  <span className="text-ink-2 block">Impr.</span>
-                  <span className="font-display font-semibold num text-ink">{row.impressions.toLocaleString()}</span>
-                </div>
-                <div className="bg-paper-2 border border-rule rounded-btn p-2">
-                  <span className="text-ink-2 block">Leads</span>
-                  <span className="font-display font-semibold num text-accent">{row.conversions.toLocaleString()}</span>
-                </div>
-                <div className="bg-paper-2 border border-rule rounded-btn p-2">
-                  <span className="text-ink-2 block">Earnings</span>
-                  <span className="font-display font-semibold num text-success">${row.earnings.toFixed(4)}</span>
-                </div>
-              </div>
-            </div>
+          days.map((day) => (
+            <section key={day.date} className="bg-paper border border-rule rounded-card overflow-hidden">
+              <header className="bg-paper-2 px-4 py-2 text-xs font-semibold text-ink">
+                {formatDate(day.date)}
+                <span className="ml-1 font-normal text-muted num">· {day.leads.toLocaleString()} leads · {money(day.earnings)}</span>
+              </header>
+              <ul className="divide-y divide-rule">
+                {day.list.map((row) => (
+                  <li key={row.publisherId} className="px-4 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-medium text-ink">{row.publisherName}</p>
+                      <Settlement value={row.settlementStatus} />
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-2 num">
+                      {row.impressions.toLocaleString()} impr · <span className="font-semibold text-accent">{row.conversions.toLocaleString()} leads</span> · {money(row.cpmRate)} CPM · <span className="font-semibold text-ink">{money(row.earnings)}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))
         )}
       </div>
     </div>
   )
+}
+
+const money = (n: number) => '$' + n.toFixed(2)
+
+const formatDate = (dateStr: string) =>
+  new Date(dateStr + 'T12:00:00').toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  })
+
+// Plain words for the settlement state; the raw codes read like errors.
+const SETTLEMENT: Record<string, { label: string; tone: string }> = {
+  SETTLED: { label: 'Settled', tone: 'bg-success-subtle text-success' },
+  LEGACY_SETTLED: { label: 'Settled', tone: 'bg-success-subtle text-success' },
+  PENDING_SETTLEMENT: { label: 'Pending', tone: 'bg-paper-3 text-ink-2' },
+  PENDING_VALIDATION: { label: 'Validating', tone: 'bg-paper-3 text-ink-2' },
+  EXCEPTION: { label: 'Exception', tone: 'bg-error-subtle text-error' },
+}
+
+function Settlement({ value }: { value?: string }) {
+  const s = value ? SETTLEMENT[value] : undefined
+  if (!s) return <span className="text-muted">—</span>
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.tone}`}>{s.label}</span>
 }
