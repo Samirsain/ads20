@@ -7,8 +7,10 @@ import { InstallAppButton } from '@/components/PwaManager'
 import {
   LayoutDashboard,
   Link2,
+  Trophy,
   TrendingUp,
   Wallet,
+  MessageSquare,
   LogOut,
   Menu,
   X,
@@ -19,8 +21,10 @@ import BalanceBadge from '@/components/BalanceBadge'
 const navItems = [
   { href: '/publisher/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
   { href: '/publisher/links', label: 'My Links', shortLabel: 'Links', icon: Link2 },
-  { href: '/publisher/earnings', label: 'Earnings', shortLabel: 'Earnings', icon: TrendingUp },
-  { href: '/publisher/withdraw', label: 'Withdraw', shortLabel: 'Withdraw', icon: Wallet },
+  { href: '/publisher/leaderboard', label: 'Leaderboard', shortLabel: 'Ranks', icon: Trophy },
+  { href: '/publisher/support', label: 'Support Chat', shortLabel: 'Chat', icon: MessageSquare },
+  { href: '/publisher/earnings', label: 'Earnings', shortLabel: 'Earn', icon: TrendingUp },
+  { href: '/publisher/withdraw', label: 'Withdraw', shortLabel: 'Pay', icon: Wallet },
 ]
 
 // Public pages that share this layout but must not show the authenticated nav.
@@ -132,7 +136,7 @@ export default function PublisherSidebar() {
             <Link
               key={href}
               href={href}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-btn px-3 py-1.5 min-w-[64px] text-[11px] font-semibold transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-btn px-1.5 py-1.5 min-w-0 flex-1 text-[11px] font-semibold transition ${
                 active ? 'text-accent bg-accent-subtle' : 'text-ink-2'
               }`}
             >

@@ -26,9 +26,10 @@ model Publisher {
   isActive        Boolean         @default(true)
   trackingLinks   TrackingLink[]
   conversions     Conversion[]
-  withdrawals     PubWithdrawal[]
-  clickEvents     Click[]
-  createdAt       DateTime        @default(now())
+  withdrawals          PubWithdrawal[]
+  clickEvents          Click[]
+  supportConversations SupportConversation[]
+  createdAt            DateTime              @default(now())
 }
 
 model TrackingLink {
@@ -395,4 +396,36 @@ model AdminAuditLog {
 
   @@index([action, createdAt])
   @@index([createdAt])
+}
+
+// Publisher <-> Admin support chat threads
+model SupportConversation {
+  id                 String           @id @default(cuid())
+  publisherId        String
+  publisher          Publisher        @relation(fields: [publisherId], references: [id])
+  subject            String           @default("General Support")
+  status             String           @default("OPEN") // OPEN | RESOLVED
+  lastMessageAt      DateTime         @default(now())
+  lastMessagePreview String           @default("")
+  unreadByAdmin      Int              @default(0)
+  unreadByPublisher  Int              @default(0)
+  messages           SupportMessage[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([publisherId, lastMessageAt])
+  @@index([status, lastMessageAt])
+}
+
+model SupportMessage {
+  id             String              @id @default(cuid())
+  conversationId String
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderType     String // PUBLISHER | ADMIN
+  senderId       String
+  senderName     String
+  body           String
+  createdAt      DateTime            @default(now())
+
+  @@index([conversationId, createdAt])
 }

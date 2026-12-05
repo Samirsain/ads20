@@ -136,6 +136,21 @@ export const reportRestoreSchema = z.object({
   reason: z.string().trim().min(3, 'Please provide a restore reason').max(500),
 })
 
+// ─── Support Chat ─────────────────────────────────────────────────────────────
+
+export const createSupportConversationSchema = z.object({
+  subject: z.string().trim().min(2, 'Subject must be at least 2 characters').max(120, 'Subject too long').optional(),
+  message: z.string().trim().min(1, 'Message cannot be empty').max(2000, 'Message must be 2000 characters or fewer'),
+})
+
+export const supportMessageSchema = z.object({
+  message: z.string().trim().min(1, 'Message cannot be empty').max(2000, 'Message must be 2000 characters or fewer'),
+})
+
+export const adminUpdateSupportSchema = z.object({
+  status: z.enum(['OPEN', 'RESOLVED']),
+})
+
 // ─── Pagination ───────────────────────────────────────────────────────────────
 
 export const paginationSchema = z.object({

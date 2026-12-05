@@ -20,10 +20,12 @@ import {
   CalendarRange,
   CalendarClock,
   UsersRound,
+  MessageSquare,
 } from 'lucide-react'
 
 const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/support', label: 'Support Chat', icon: MessageSquare },
   { href: '/admin/links', label: 'All Links', icon: Link2 },
   { href: '/admin/reports', label: 'Traffic Reports', icon: CalendarRange },
   { href: '/admin/settlement', label: 'Payout Batch', icon: CalendarClock },

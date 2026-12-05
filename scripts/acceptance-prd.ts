@@ -472,6 +472,115 @@ async function main() {
   assert.equal((await api(`/t/${namedLink.uniqueCode}`)).status, 404)
   pass('10. Named links CRUD, analytics, country breakdown, duplicate click protection & admin controls verified')
 
+  // ── 12. Live Publisher Leaderboard & Overtake Ranking ─────────────────────
+  assert.equal((await api('/api/publisher/leaderboard')).status, 401)
+  const linkBRes = await api('/api/publisher/links', {
+    token: pubB.token,
+    body: { name: `LeaderRace_${run}`, linkType: 'direct' },
+  })
+  assert.equal(linkBRes.status, 201)
+  const linkB = linkBRes.json!.data as { id: string; uniqueCode: string }
+
+  const beforeBoardRes = await api('/api/publisher/leaderboard?period=today&limit=50', { token: pubB.token })
+  assert.equal(beforeBoardRes.status, 200)
+  assertNoConversionData(beforeBoardRes.json, [todayUid], 'publisher/leaderboard')
+  const boardBefore = beforeBoardRes.json!.data as {
+    entries: Array<{ key: string; rank: number; displayName: string; clicks: number; isMe: boolean }>
+    mySummary: { rank: number; clicks: number } | null
+  }
+  for (const row of boardBefore.entries) {
+    assert.equal('email' in row, false, 'Leaderboard must not expose email')
+    assert.equal('walletBalance' in row, false, 'Leaderboard must not expose walletBalance')
+  }
+  const pubBEntryBefore = boardBefore.entries.find((e) => e.isMe)!
+  const pubAEntryBefore = boardBefore.entries.find((e) => e.displayName.includes(run) && !e.isMe)!
+  assert.ok(pubAEntryBefore.rank < pubBEntryBefore.rank, 'Pub A must initially outrank Pub B')
+
+  // Drive clicks for Pub B so it overtakes Pub A cleanly
+  const needed = Math.max(2, pubAEntryBefore.clicks - pubBEntryBefore.clicks + 2)
+  for (let i = 0; i < needed; i++) {
+    const r = await api(`/t/${linkB.uniqueCode}`)
+    assert.equal(r.status, 302)
+  }
+  await new Promise((r) => setTimeout(r, 250))
+
+  const afterBoardRes = await api('/api/publisher/leaderboard?period=today&limit=50', { token: pubB.token })
+  assert.equal(afterBoardRes.status, 200)
+  const boardAfter = afterBoardRes.json!.data as {
+    entries: Array<{ key: string; rank: number; displayName: string; clicks: number; isMe: boolean }>
+    mySummary: { rank: number; clicks: number } | null
+  }
+  const pubBEntryAfter = boardAfter.entries.find((e) => e.isMe)!
+  const pubAEntryAfter = boardAfter.entries.find((e) => e.displayName.includes(run) && !e.isMe)!
+  assert.ok(
+    pubBEntryAfter.rank < pubAEntryAfter.rank,
+    `Pub B (${pubBEntryAfter.clicks} clicks, rank ${pubBEntryAfter.rank}) must overtake Pub A (${pubAEntryAfter.clicks} clicks, rank ${pubAEntryAfter.rank})`
+  )
+  pass('11. Live publisher leaderboard privacy, ranking & overtake transition verified')
+
+  // ── 13. Publisher <-> Admin Support Chat System ───────────────────────────
+  assert.equal((await api('/api/publisher/support')).status, 401)
+  assert.equal((await api('/api/admin/support', { token: pubAToken })).status, 401)
+
+  const createChatRes = await api('/api/publisher/support', {
+    token: pubAToken,
+    body: { subject: 'Payout Query', message: `Need help with payout ${run}` },
+  })
+  assert.equal(createChatRes.status, 201)
+  assertNoConversionData(createChatRes.json, [todayUid], 'publisher/support POST')
+  const convId = (createChatRes.json!.data as { id: string }).id
+
+  // Cross-publisher isolation
+  assert.equal((await api(`/api/publisher/support/${convId}`, { token: pubB.token })).status, 404)
+  assert.equal(
+    (await api(`/api/publisher/support/${convId}`, { token: pubB.token, body: { message: 'Hijack' } })).status,
+    403
+  )
+
+  // Admin inbox & read/reply flow
+  const adminInboxRes = await api('/api/admin/support?status=OPEN', { token: adminToken })
+  assert.equal(adminInboxRes.status, 200)
+  const adminConvs = (adminInboxRes.json!.data as { conversations: Array<{ id: string; unreadByAdmin: number }> }).conversations
+  const adminFound = adminConvs.find((c) => c.id === convId)
+  assert.ok(adminFound && adminFound.unreadByAdmin === 1)
+
+  const adminThreadRes = await api(`/api/admin/support/${convId}`, { token: adminToken })
+  assert.equal(adminThreadRes.status, 200)
+  assert.equal((adminThreadRes.json!.data as { unreadByAdmin: number }).unreadByAdmin, 0)
+
+  const adminReplyRes = await api(`/api/admin/support/${convId}`, {
+    token: adminToken,
+    body: { message: `Hello publisher, your batch is ready (${run})` },
+  })
+  assert.equal(adminReplyRes.status, 201)
+  assert.equal(
+    (adminReplyRes.json!.data as { conversation: { unreadByPublisher: number } }).conversation.unreadByPublisher,
+    1
+  )
+
+  // Publisher reads reply & checks unread reset
+  const pubThreadRes = await api(`/api/publisher/support/${convId}`, { token: pubAToken })
+  assert.equal(pubThreadRes.status, 200)
+  assertNoConversionData(pubThreadRes.json, [todayUid], 'publisher/support/[id] GET')
+  const pubMsgs = (pubThreadRes.json!.data as { messages: Array<{ senderType: string; body: string }> }).messages
+  assert.equal(pubMsgs.length, 2)
+  assert.equal(pubMsgs[1].senderType, 'ADMIN')
+
+  // Admin marks resolved; publisher follow-up reopens automatically
+  const resolveRes = await api(`/api/admin/support/${convId}`, {
+    method: 'PATCH',
+    token: adminToken,
+    body: { status: 'RESOLVED' },
+  })
+  assert.equal(resolveRes.status, 200)
+  const reopenRes = await api(`/api/publisher/support/${convId}`, {
+    token: pubAToken,
+    body: { message: 'One more quick check please' },
+  })
+  assert.equal(reopenRes.status, 201)
+  assert.equal((reopenRes.json!.data as { conversation: { status: string } }).conversation.status, 'OPEN')
+  pass('12. Publisher <-> Admin support chat, isolation, read tracking & auto-reopen verified')
+
   // Restore default trial reward rate
   await api('/api/admin/config', { token: adminToken, body: { key: 'pub_earn_amount', value: '0.50' } })
   console.log(`\nALL ${passed.length} PRD ACCEPTANCE CHECKS PASSED.`)
