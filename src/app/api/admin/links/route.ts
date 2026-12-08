@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       portal === 'traffic'
         ? Promise.resolve([])
         : prisma.conversion.groupBy({
-            by: ['trackingLinkId'],
+            by: ['trackingLinkId', 'campaignId'],
             where: { isValid: true },
             _count: { _all: true },
             _sum: { amount: true },
@@ -72,12 +72,14 @@ export async function GET(request: NextRequest) {
 
     const pubTodayMap = new Map(pubTodayClicks.map((r) => [r.trackingLinkId, r._count._all]))
     const trafficTodayMap = new Map(trafficTodayClicks.map((r) => [r.trafficLinkId, r._count._all]))
-    const pubConvMap = new Map(
-      pubConvStats.map((r) => [
-        r.trackingLinkId,
-        { count: r._count._all, earnings: Number(r._sum.amount ?? 0) },
-      ])
-    )
+    // Leads count partner registrations only; earnings include campaign revenue share.
+    const pubConvMap = new Map<string, { count: number; earnings: number }>()
+    for (const r of pubConvStats) {
+      const cur = pubConvMap.get(r.trackingLinkId) ?? { count: 0, earnings: 0 }
+      if (r.campaignId === null) cur.count += r._count._all
+      cur.earnings += Number(r._sum.amount ?? 0)
+      pubConvMap.set(r.trackingLinkId, cur)
+    }
     const trafficEarnMap = new Map(
       trafficEarnStats.map((r) => [
         r.trafficLinkId,

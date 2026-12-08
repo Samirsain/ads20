@@ -28,7 +28,9 @@ export async function GET(request: NextRequest) {
     const q = params.get('q')?.trim().slice(0, 100) || undefined
     const createdAt = dayRange(params.get('from'), params.get('to'))
 
+    // Leads only: campaign revenue-share rows (campaignId set) are not registrations.
     const where: Prisma.ConversionWhereInput = {
+      campaignId: null,
       ...(publisherId && { publisherId }),
       ...(linkId && { trackingLinkId: linkId }),
       ...(createdAt && { createdAt }),
@@ -66,8 +68,8 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.conversion.count({ where }),
-      prisma.conversion.count(),
-      prisma.conversion.count({ where: { createdAt: { gte: startOfDay(today) } } }),
+      prisma.conversion.count({ where: { campaignId: null } }),
+      prisma.conversion.count({ where: { campaignId: null, createdAt: { gte: startOfDay(today) } } }),
       prisma.conversion.groupBy({
         by: ['publisherId'],
         where,

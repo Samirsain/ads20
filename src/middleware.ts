@@ -12,6 +12,12 @@ function secretOrDevDefault(value: string | undefined, devDefault: string): stri
 const ADMIN_SECRET = secretOrDevDefault(process.env.JWT_SECRET_ADMIN, 'default_admin_secret_key_32_chars_min')
 const PUBLISHER_SECRET = secretOrDevDefault(process.env.JWT_SECRET_PUBLISHER, 'default_publisher_secret_key_32_chars_min')
 const TRAFFIC_SECRET = secretOrDevDefault(process.env.JWT_SECRET_TRAFFIC, 'default_traffic_secret_key_32_chars_min')
+const ADVERTISER_BASE = process.env.JWT_SECRET_PUBLISHER || process.env.JWT_SECRET_ADMIN
+const ADVERTISER_SECRET =
+  process.env.JWT_SECRET_ADVERTISER ||
+  (ADVERTISER_BASE
+    ? `${ADVERTISER_BASE}:advertiser`
+    : secretOrDevDefault(undefined, 'default_advertiser_secret_key_32_chars_min'))
 
 function toKey(secret: string) {
   return new TextEncoder().encode(secret)
@@ -68,6 +74,20 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // 4. Advertiser Portal Protection
+  if (
+    pathname.startsWith('/advertiser') &&
+    pathname !== '/advertiser/login' &&
+    pathname !== '/advertiser/register'
+  ) {
+    const token = request.cookies.get('adv_token')?.value
+    if (!token || !(await verifyEdgeToken(token, ADVERTISER_SECRET))) {
+      const response = NextResponse.redirect(new URL('/advertiser/login', request.url))
+      response.cookies.delete('adv_token')
+      return response
+    }
+  }
+
   return NextResponse.next()
 }
 
@@ -76,5 +96,6 @@ export const config = {
     '/admin/:path*',
     '/publisher/:path*',
     '/traffic/:path*',
+    '/advertiser/:path*',
   ],
 }

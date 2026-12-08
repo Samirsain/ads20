@@ -31,6 +31,88 @@ export const trafficUserLoginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 })
 
+export const advertiserRegisterSchema = z.object({
+  email: z.string().trim().email('Invalid email address').max(160),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(200),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  companyName: z.string().trim().max(120).optional(),
+  phone: z.string().trim().max(30).optional(),
+})
+
+export const advertiserLoginSchema = z.object({
+  email: z.string().trim().email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
+})
+
+// ─── Advertiser campaigns & wallet ────────────────────────────────────────────
+
+const hasDecimals = (v: number, dp: number) => Math.abs(v * 10 ** dp - Math.round(v * 10 ** dp)) < 1e-6
+const usd = (min: number, max: number, label: string) =>
+  z
+    .number({ message: `${label} must be a number` })
+    .finite()
+    .min(min, `${label} must be at least $${min.toFixed(2)}`)
+    .max(max, `${label} cannot exceed $${max.toLocaleString('en-US')}`)
+    .refine((v) => hasDecimals(v, 2), `${label} can have at most 2 decimals`)
+
+const destinationUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .url('Enter a valid destination URL')
+  .refine((u) => /^https?:\/\//i.test(u), 'Destination URL must start with http:// or https://')
+
+const campaignFields = {
+  name: z.string().trim().min(2, 'Campaign name must be at least 2 characters').max(120),
+  destinationUrl,
+  description: z.string().trim().max(1000),
+  campaignType: z.enum(['WEBSITE_TRAFFIC', 'APP_INSTALL', 'LEAD_GENERATION', 'BRAND_AWARENESS']),
+  trafficRequirements: z.string().trim().max(1000),
+  targetCountry: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((c) => c === 'ALL' || /^[A-Z]{2}$/.test(c), 'Target country must be ALL or a 2-letter country code (e.g. IN)'),
+  targetDevice: z.enum(['ALL', 'ANDROID', 'IOS', 'DESKTOP']),
+  cpmRate: z
+    .number({ message: 'CPM rate must be a number' })
+    .finite()
+    .min(0.5, 'Minimum CPM rate is $0.50')
+    .max(100, 'Maximum CPM rate is $100.00')
+    .refine((v) => hasDecimals(v, 1), 'CPM rate must be in steps of $0.10'),
+  dailyBudget: usd(1, 100000, 'Daily budget'),
+  totalBudget: usd(1, 1000000, 'Total budget'),
+}
+
+export const createCampaignSchema = z
+  .object({
+    ...campaignFields,
+    // Defaults only on create: inside .partial() they would overwrite fields an edit left out.
+    description: campaignFields.description.default(''),
+    trafficRequirements: campaignFields.trafficRequirements.default(''),
+  })
+  .refine((d) => d.totalBudget >= d.dailyBudget, {
+    message: 'Total budget cannot be less than the daily budget',
+    path: ['totalBudget'],
+  })
+
+export const updateCampaignSchema = z
+  .object(campaignFields)
+  .partial()
+  .refine((d) => Object.values(d).some((v) => v !== undefined), { message: 'Nothing to update' })
+
+export const depositRequestSchema = z.object({
+  amount: usd(10, 100000, 'Deposit amount'),
+  method: z.enum(['UPI', 'BANK_TRANSFER', 'USDT']),
+  reference: z
+    .string()
+    .trim()
+    .min(6, 'Enter the payment reference (UTR / transaction ID)')
+    .max(100)
+    .regex(/^[A-Za-z0-9_-]+$/, 'Reference can contain only letters, numbers, - and _'),
+  note: z.string().trim().max(300).optional(),
+})
+
 // ─── Links ────────────────────────────────────────────────────────────────────
 
 const httpUrlSchema = z
@@ -43,6 +125,8 @@ export const createLinkSchema = z.object({
   name: z.string().trim().min(1, 'Link name is required').max(80, 'Link name must be 80 characters or fewer').optional(),
   targetUrl: httpUrlSchema.optional(),
   linkType: z.enum(['direct', 'smart']).default('direct'),
+  // Promote an active advertiser campaign instead of the default offer.
+  campaignId: z.string().trim().min(1).max(64).optional(),
 })
 
 export const updatePublisherLinkSchema = z

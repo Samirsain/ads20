@@ -1,11 +1,12 @@
 import jwt from 'jsonwebtoken'
 
-export type Role = 'admin' | 'publisher' | 'traffic'
+export type Role = 'admin' | 'publisher' | 'traffic' | 'advertiser'
 
 const SECRET_ENV: Record<Role, string> = {
   admin: 'JWT_SECRET_ADMIN',
   publisher: 'JWT_SECRET_PUBLISHER',
   traffic: 'JWT_SECRET_TRAFFIC',
+  advertiser: 'JWT_SECRET_ADVERTISER',
 }
 
 // Development-only fallbacks. They are public in this repo, so anyone could
@@ -14,6 +15,7 @@ const DEV_SECRETS: Record<Role, string> = {
   admin: 'default_admin_secret_key_32_chars_min',
   publisher: 'default_publisher_secret_key_32_chars_min',
   traffic: 'default_traffic_secret_key_32_chars_min',
+  advertiser: 'default_advertiser_secret_key_32_chars_min',
 }
 
 export interface TokenPayload {
@@ -26,6 +28,10 @@ export interface TokenPayload {
 function getSecret(role: Role): string {
   const secret = process.env[SECRET_ENV[role]]
   if (secret) return secret
+  if (role === 'advertiser') {
+    const base = process.env.JWT_SECRET_PUBLISHER || process.env.JWT_SECRET_ADMIN
+    if (base) return `${base}:advertiser`
+  }
   if (process.env.NODE_ENV === 'production') {
     throw new Error(`${SECRET_ENV[role]} must be set in production`)
   }
@@ -42,7 +48,9 @@ export function signToken(payload: { id: string; email: string }, role: Role): s
 
 export function verifyToken(token: string, role: Role): TokenPayload | null {
   try {
-    return jwt.verify(token, getSecret(role)) as TokenPayload
+    const payload = jwt.verify(token, getSecret(role)) as TokenPayload
+    // Secrets differ per role already; the claim check is defence in depth.
+    return payload.role === role ? payload : null
   } catch {
     return null
   }

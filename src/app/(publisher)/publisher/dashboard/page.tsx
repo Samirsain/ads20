@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import PublisherLeaderboard from '@/components/PublisherLeaderboard'
+import LeaderboardSnapshot from '@/components/LeaderboardSnapshot'
 import {
   Wallet,
   MousePointerClick,
@@ -376,10 +376,8 @@ export default function PublisherDashboard() {
         )}
       </div>
 
-      {/* Live Traffic Leaderboard Preview */}
-      <div className="bg-paper border border-rule rounded-card p-5 sm:p-6 shadow-xs">
-        <PublisherLeaderboard compact />
-      </div>
+      {/* Leaderboard position, earnings, CPM and reward notification */}
+      <LeaderboardSnapshot />
 
       {/* Bottom Panels: Top Link + Recent Payment History */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -472,51 +472,40 @@ async function main() {
   assert.equal((await api(`/t/${namedLink.uniqueCode}`)).status, 404)
   pass('10. Named links CRUD, analytics, country breakdown, duplicate click protection & admin controls verified')
 
-  // ── 12. Live Publisher Leaderboard & Overtake Ranking ─────────────────────
-  assert.equal((await api('/api/publisher/leaderboard')).status, 401)
-  const linkBRes = await api('/api/publisher/links', {
+  // ── 12. Publisher Leaderboard: ranked by verified earnings, no private data ──
+  assert.equal((await api("/api/publisher/leaderboard")).status, 401)
+  const linkBRes = await api("/api/publisher/links", {
     token: pubB.token,
-    body: { name: `LeaderRace_${run}`, linkType: 'direct' },
+    body: { name: `LeaderRace_${run}`, linkType: "direct" },
   })
   assert.equal(linkBRes.status, 201)
   const linkB = linkBRes.json!.data as { id: string; uniqueCode: string }
-
-  const beforeBoardRes = await api('/api/publisher/leaderboard?period=today&limit=50', { token: pubB.token })
-  assert.equal(beforeBoardRes.status, 200)
-  assertNoConversionData(beforeBoardRes.json, [todayUid], 'publisher/leaderboard')
-  const boardBefore = beforeBoardRes.json!.data as {
-    entries: Array<{ key: string; rank: number; displayName: string; clicks: number; isMe: boolean }>
-    mySummary: { rank: number; clicks: number } | null
+  type BoardRow = { key: string; rank: number; displayName: string; clicks: number; impressions: number; cpm: number; earnings: number; isMe: boolean }
+  const readBoard = async () => {
+    const res = await api("/api/publisher/leaderboard?type=DAILY&limit=200", { token: pubB.token })
+    assert.equal(res.status, 200)
+    assertNoConversionData(res.json, [todayUid], "publisher/leaderboard")
+    return res.json!.data as { entries: BoardRow[]; me: BoardRow | null }
   }
-  for (const row of boardBefore.entries) {
-    assert.equal('email' in row, false, 'Leaderboard must not expose email')
-    assert.equal('walletBalance' in row, false, 'Leaderboard must not expose walletBalance')
+  const before = await readBoard()
+  const pubABefore = before.entries.find((e) => e.displayName.includes(run) && !e.isMe)!
+  assert.ok(pubABefore.earnings > 0, "Pub A has verified earnings today")
+  // Pub B out-clicks Pub A but earns nothing: earnings, not clicks, decide the rank.
+  for (let i = 0; i < pubABefore.clicks + 2; i++) assert.equal((await api(`/t/${linkB.uniqueCode}`)).status, 302)
+  await new Promise((r) => setTimeout(r, 25_000)) // board memo is 20s
+  const after = await readBoard()
+  for (const row of after.entries) {
+    for (const k of ["email", "walletBalance", "publisherId", "phone", "id"]) assert.equal(k in row, false, `Leaderboard must not expose ${k}`)
+    assert.equal(typeof row.earnings, "number")
+    assert.equal(typeof row.cpm, "number")
   }
-  const pubBEntryBefore = boardBefore.entries.find((e) => e.isMe)!
-  const pubAEntryBefore = boardBefore.entries.find((e) => e.displayName.includes(run) && !e.isMe)!
-  assert.ok(pubAEntryBefore.rank < pubBEntryBefore.rank, 'Pub A must initially outrank Pub B')
-
-  // Drive clicks for Pub B so it overtakes Pub A cleanly
-  const needed = Math.max(2, pubAEntryBefore.clicks - pubBEntryBefore.clicks + 2)
-  for (let i = 0; i < needed; i++) {
-    const r = await api(`/t/${linkB.uniqueCode}`)
-    assert.equal(r.status, 302)
-  }
-  await new Promise((r) => setTimeout(r, 250))
-
-  const afterBoardRes = await api('/api/publisher/leaderboard?period=today&limit=50', { token: pubB.token })
-  assert.equal(afterBoardRes.status, 200)
-  const boardAfter = afterBoardRes.json!.data as {
-    entries: Array<{ key: string; rank: number; displayName: string; clicks: number; isMe: boolean }>
-    mySummary: { rank: number; clicks: number } | null
-  }
-  const pubBEntryAfter = boardAfter.entries.find((e) => e.isMe)!
-  const pubAEntryAfter = boardAfter.entries.find((e) => e.displayName.includes(run) && !e.isMe)!
-  assert.ok(
-    pubBEntryAfter.rank < pubAEntryAfter.rank,
-    `Pub B (${pubBEntryAfter.clicks} clicks, rank ${pubBEntryAfter.rank}) must overtake Pub A (${pubAEntryAfter.clicks} clicks, rank ${pubAEntryAfter.rank})`
-  )
-  pass('11. Live publisher leaderboard privacy, ranking & overtake transition verified')
+  for (let i = 1; i < after.entries.length; i++) assert.ok(after.entries[i - 1].earnings >= after.entries[i].earnings, "sorted by earnings")
+  const meB = after.entries.find((e) => e.isMe)!
+  const pubAAfter = after.entries.find((e) => e.key === pubABefore.key)!
+  assert.ok(meB.clicks > pubAAfter.clicks, "Pub B has more valid clicks")
+  assert.ok(pubAAfter.rank < meB.rank, "Pub A with higher earnings still outranks Pub B")
+  assert.ok(meB.impressions >= meB.clicks, "impressions count every tracked visit")
+  pass("11. Publisher leaderboard ranks by verified earnings and exposes no private data")
 
   // ── 13. Publisher <-> Admin Support Chat System ───────────────────────────
   assert.equal((await api('/api/publisher/support')).status, 401)

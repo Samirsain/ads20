@@ -33,6 +33,29 @@ interface TrackingLink {
   isActive: boolean
   createdAt: string
   trackingUrl: string
+  campaign: { name: string; status: string } | null
+}
+
+interface CampaignOffer {
+  id: string
+  name: string
+  description: string
+  campaignType: string
+  trafficRequirements: string
+  targetCountry: string
+  targetDevice: string
+  destinationHost: string
+  payoutPer1000: number
+}
+
+const DEVICE_LABEL: Record<string, string> = { ALL: 'All devices', ANDROID: 'Android', IOS: 'iOS', DESKTOP: 'Desktop' }
+
+function CampaignTag({ c }: { c: { name: string; status: string } }) {
+  return (
+    <span className={`badge ${c.status === 'ACTIVE' ? 'badge-brand' : 'badge-warning'}`} title={c.name}>
+      {c.status === 'ACTIVE' ? 'Campaign' : 'Campaign paused, default offer'}: {c.name.slice(0, 24)}
+    </span>
+  )
 }
 
 export default function PublisherLinksPage() {
@@ -49,6 +72,17 @@ export default function PublisherLinksPage() {
   const [linkType, setLinkType] = useState<'direct' | 'smart'>('direct')
   const [creating, setCreating] = useState(false)
   const [createdLink, setCreatedLink] = useState<{ name: string; url: string } | null>(null)
+  const [offers, setOffers] = useState<CampaignOffer[]>([])
+  const [campaignId, setCampaignId] = useState('')
+  const offer = offers.find((o) => o.id === campaignId) ?? null
+
+  useEffect(() => {
+    if (!createOpen) return
+    fetch('/api/publisher/campaigns', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => j.success && setOffers(j.data.campaigns))
+      .catch(() => {})
+  }, [createOpen])
 
   // Edit Modal
   const [editing, setEditing] = useState<TrackingLink | null>(null)
@@ -101,11 +135,12 @@ export default function PublisherLinksPage() {
     setCreatedLink(null)
 
     try {
-      const payload: { name: string; linkType: 'direct' | 'smart'; targetUrl?: string } = {
+      const payload: { name: string; linkType: 'direct' | 'smart'; targetUrl?: string; campaignId?: string } = {
         name: newName.trim(),
         linkType,
       }
-      if (newTargetUrl.trim()) payload.targetUrl = newTargetUrl.trim()
+      if (campaignId) payload.campaignId = campaignId
+      else if (newTargetUrl.trim()) payload.targetUrl = newTargetUrl.trim()
 
       const res = await fetch('/api/publisher/links', {
         method: 'POST',
@@ -296,6 +331,7 @@ export default function PublisherLinksPage() {
                       </div>
                     </td>
                     <td className="px-5 py-4">
+                      {link.campaign && <CampaignTag c={link.campaign} />}
                       <div className="text-ink-2 text-xs truncate max-w-[230px]" title={link.targetUrl}>
                         {link.targetUrl}
                       </div>
@@ -401,6 +437,7 @@ export default function PublisherLinksPage() {
                 )}
               </div>
 
+              {link.campaign && <CampaignTag c={link.campaign} />}
               <p className="text-ink-2 text-xs truncate" title={link.targetUrl}>
                 {link.targetUrl}
               </p>
@@ -524,17 +561,45 @@ export default function PublisherLinksPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-ink mb-1.5">
-                    Destination URL <span className="text-xs font-normal text-muted">(optional, defaults to campaign URL)</span>
+                  <label htmlFor="offer" className="block text-sm font-semibold text-ink mb-1.5">
+                    What to promote
                   </label>
-                  <input
-                    type="url"
-                    value={newTargetUrl}
-                    onChange={(e) => setNewTargetUrl(e.target.value)}
-                    placeholder="https://paisawin.online/register"
-                    className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink font-mono focus:outline-none focus:ring-1 focus:ring-accent"
-                  />
+                  <select id="offer" value={campaignId} onChange={(e) => setCampaignId(e.target.value)} className="field text-sm">
+                    <option value="">Default offer (paid per registration)</option>
+                    {offers.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name} · ${o.payoutPer1000.toFixed(2)} per 1,000 valid clicks
+                      </option>
+                    ))}
+                  </select>
+                  {offer && (
+                    <div className="mt-2 space-y-1 rounded-btn border border-rule bg-paper-2 p-3 text-xs text-ink-2">
+                      <p>
+                        <span className="font-semibold text-ink">You earn ${offer.payoutPer1000.toFixed(2)}</span> per 1,000 valid,
+                        unique clicks from {offer.targetCountry === 'ALL' ? 'any country' : offer.targetCountry} on{' '}
+                        {DEVICE_LABEL[offer.targetDevice] ?? offer.targetDevice}. Other visitors go to the default offer.
+                      </p>
+                      <p>Destination: {offer.destinationHost}</p>
+                      {offer.description && <p>{offer.description}</p>}
+                      {offer.trafficRequirements && <p>Traffic requirements: {offer.trafficRequirements}</p>}
+                    </div>
+                  )}
                 </div>
+
+                {!campaignId && (
+                  <div>
+                    <label className="block text-sm font-semibold text-ink mb-1.5">
+                      Destination URL <span className="text-xs font-normal text-muted">(optional, defaults to campaign URL)</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={newTargetUrl}
+                      onChange={(e) => setNewTargetUrl(e.target.value)}
+                      placeholder="https://paisawin.online/register"
+                      className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink font-mono focus:outline-none focus:ring-1 focus:ring-accent"
+                    />
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   {(['direct', 'smart'] as const).map((t) => (
@@ -594,16 +659,22 @@ export default function PublisherLinksPage() {
                   className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-accent"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-semibold text-ink mb-1.5">Destination URL</label>
-                <input
-                  type="url"
-                  required
-                  value={editUrl}
-                  onChange={(e) => setEditUrl(e.target.value)}
-                  className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink font-mono focus:outline-none focus:ring-1 focus:ring-accent"
-                />
-              </div>
+              {editing.campaign ? (
+                <p className="text-xs text-ink-2">
+                  This link promotes the campaign &ldquo;{editing.campaign.name}&rdquo;, so its destination is set by the campaign.
+                </p>
+              ) : (
+                <div>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">Destination URL</label>
+                  <input
+                    type="url"
+                    required
+                    value={editUrl}
+                    onChange={(e) => setEditUrl(e.target.value)}
+                    className="w-full border border-rule-strong focus:border-accent rounded-btn px-4 py-2.5 text-sm text-ink font-mono focus:outline-none focus:ring-1 focus:ring-accent"
+                  />
+                </div>
+              )}
               <div className="flex items-center gap-3 pt-1">
                 <button
                   type="button"

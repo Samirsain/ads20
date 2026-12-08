@@ -45,9 +45,24 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { linkType, name: rawName, targetUrl: customTargetUrl } = result.data
+    const { linkType, name: rawName, targetUrl: customTargetUrl, campaignId } = result.data
 
-    let targetUrl = customTargetUrl?.trim()
+    // Promoting a campaign: the link always sends visitors to the campaign's own destination.
+    let campaign: { id: string; name: string; destinationUrl: string } | null = null
+    if (campaignId) {
+      campaign = await prisma.campaign.findFirst({
+        where: { id: campaignId, status: 'ACTIVE', advertiser: { isActive: true } },
+        select: { id: true, name: true, destinationUrl: true },
+      })
+      if (!campaign) {
+        return NextResponse.json(
+          { success: false, error: 'This campaign is not available for promotion right now.' },
+          { status: 400 }
+        )
+      }
+    }
+
+    let targetUrl = campaign?.destinationUrl ?? customTargetUrl?.trim()
     if (targetUrl && isSelfAppUrl(targetUrl, request)) {
       return NextResponse.json(
         {
@@ -66,7 +81,7 @@ export async function POST(request: NextRequest) {
     }
 
     const uniqueCode = nanoid(8)
-    const name = rawName?.trim() || `Link ${uniqueCode}`
+    const name = rawName?.trim() || (campaign ? campaign.name.slice(0, 80) : `Link ${uniqueCode}`)
     const appUrl = getAppUrl(request)
 
     const link = await prisma.trackingLink.create({
@@ -78,6 +93,7 @@ export async function POST(request: NextRequest) {
         linkType,
         isActive: true,
         isDeleted: false,
+        campaignId: campaign?.id ?? null,
       },
     })
 

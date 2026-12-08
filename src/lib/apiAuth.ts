@@ -1,4 +1,5 @@
 import { verifyToken, extractBearerToken } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import type { NextRequest } from 'next/server'
 
 export function getPublisherFromRequest(request: NextRequest) {
@@ -44,6 +45,29 @@ export function getTrafficUserFromRequest(request: NextRequest) {
   } catch {
     return null
   }
+}
+
+export function getAdvertiserFromRequest(request: NextRequest) {
+  const authHeader = request.headers.get('authorization')
+  const token =
+    extractBearerToken(authHeader) ?? request.cookies.get('adv_token')?.value ?? null
+
+  if (!token) return null
+  try {
+    const payload = verifyToken(token, 'advertiser')
+    if (!payload) return null
+    return { advertiserId: payload.id, email: payload.email }
+  } catch {
+    return null
+  }
+}
+
+/** Advertiser session plus a live account check, so a blocked advertiser is refused at once. */
+export async function getActiveAdvertiser(request: NextRequest) {
+  const auth = getAdvertiserFromRequest(request)
+  if (!auth) return null
+  const advertiser = await prisma.advertiser.findUnique({ where: { id: auth.advertiserId } })
+  return advertiser?.isActive ? advertiser : null
 }
 
 export function unauthorizedResponse() {

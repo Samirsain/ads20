@@ -12,7 +12,8 @@
     "db:seed:trial": "tsx ./prisma/seed-trial.ts",
     "test:conversions": "tsx ./scripts/acceptance-conversions.ts",
     "test:prd": "tsx ./scripts/acceptance-prd.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:advertiser": "tsx ./scripts/acceptance-advertiser.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

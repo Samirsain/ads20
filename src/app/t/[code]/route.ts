@@ -1,5 +1,13 @@
 import { prisma } from '@/lib/prisma'
 import { checkRateLimit } from '@/lib/rateLimit'
+import {
+  autoPause,
+  billCampaignVisit,
+  recordCampaignImpression,
+  routeCampaignVisit,
+  servableCampaignSelect,
+  visitorDevice,
+} from '@/lib/campaigns'
 import { after } from 'next/server'
 import { nanoid } from 'nanoid'
 import type { NextRequest } from 'next/server'
@@ -25,7 +33,14 @@ export async function GET(
 
     const link = await prisma.trackingLink.findUnique({
       where: { uniqueCode: code },
-      select: { id: true, publisherId: true, targetUrl: true, isActive: true, isDeleted: true },
+      select: {
+        id: true,
+        publisherId: true,
+        targetUrl: true,
+        isActive: true,
+        isDeleted: true,
+        campaign: { select: servableCampaignSelect },
+      },
     })
 
     if (!link || !link.isActive || link.isDeleted) {
@@ -60,6 +75,16 @@ export async function GET(
     // Generated up front so it can travel to PaisaWin and back on the postback.
     const clickId = nanoid(16)
 
+    // Campaign links: serve the advertiser only when the campaign can pay for this visitor;
+    // otherwise fall back to the default offer so the publisher's traffic still earns there.
+    const campaign = link.campaign
+    const route = campaign
+      ? routeCampaignVisit(campaign, { country, device: visitorDevice(userAgent) })
+      : null
+    const campaignCookie = campaign ? `v_cmp_${campaign.id}` : null
+    // Billed once per visitor per campaign per 24h (cookie) and per link per IP (isValid).
+    const billable = Boolean(route?.serve && isValid && request.cookies.get(campaignCookie!)?.value !== '1')
+
     // Runs after the redirect is sent — tracking never delays or blocks it
     after(() =>
       Promise.all([
@@ -83,14 +108,41 @@ export async function GET(
               }),
             ]
           : []),
-      ]).catch((err) => console.error('[tracking click error]', err))
+      ])
+        .then(async () => {
+          if (!campaign || !route) return
+          if (billable) {
+            await billCampaignVisit({
+              campaignId: campaign.id,
+              advertiserId: campaign.advertiserId,
+              cpmRate: campaign.cpmRate,
+              clickId,
+              publisherId: link.publisherId,
+              trackingLinkId: link.id,
+            })
+          } else if (route.serve) {
+            await recordCampaignImpression(campaign.id)
+          } else if (route.exhausted) {
+            await autoPause(route.exhausted, campaign.id, campaign.advertiserId)
+          }
+        })
+        .catch((err) => console.error('[tracking click error]', err))
     )
 
     // PaisaWin must store `ref` and `click_id` through registration and send
     // both back on the postback (an HttpOnly cookie here is not readable cross-domain)
-    const targetUrl = new URL(link.targetUrl)
-    targetUrl.searchParams.set('ref', code)
-    targetUrl.searchParams.set('click_id', clickId)
+    let targetUrl: URL
+    if (route?.serve) {
+      targetUrl = new URL(campaign!.destinationUrl)
+    } else {
+      const fallback = campaign
+        ? (await prisma.globalConfig.findUnique({ where: { key: 'landing_page_url' } }))?.value ??
+          'https://paisawin.online/register'
+        : link.targetUrl
+      targetUrl = new URL(fallback)
+      targetUrl.searchParams.set('ref', code)
+      targetUrl.searchParams.set('click_id', clickId)
+    }
 
     const headers = new Headers()
     headers.set('Location', targetUrl.toString())
@@ -102,6 +154,9 @@ export async function GET(
       'Set-Cookie',
       `v_clk_${code}=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24}`
     )
+    if (route?.serve) {
+      headers.append('Set-Cookie', `${campaignCookie}=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24}`)
+    }
 
     return new Response(null, {
       status: 302,

@@ -125,11 +125,19 @@ export default function PublisherLoginPage() {
           </button>
         </form>
 
-        <div className="mt-8 text-center text-sm text-ink-2">
-          Don&apos;t have an account?{' '}
-          <Link href="/publisher/register" className="text-accent hover:underline font-semibold">
-            Register Here
-          </Link>
+        <div className="mt-8 text-center text-sm text-ink-2 space-y-2">
+          <p>
+            Don&apos;t have an account?{' '}
+            <Link href="/publisher/register" className="text-accent hover:underline font-semibold">
+              Register Here
+            </Link>
+          </p>
+          <p className="text-xs text-muted">
+            Running ad campaigns?{' '}
+            <Link href="/advertiser/login" className="text-ink-2 hover:underline font-medium">
+              Advertiser Login
+            </Link>
+          </p>
         </div>
       </div>
     </div>

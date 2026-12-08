@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
           _count: {
             select: {
               trackingLinks: true,
-              conversions: true,
+              conversions: { where: { campaignId: null } },
             },
           },
         },

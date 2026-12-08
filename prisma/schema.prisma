@@ -14,21 +14,22 @@ model Admin {
 }
 
 model Publisher {
-  id              String          @id @default(cuid())
-  email           String          @unique
-  passwordHash    String
-  name            String
-  phone           String?
+  id                   String                @id @default(cuid())
+  email                String                @unique
+  passwordHash         String
+  name                 String
+  phone                String?
   // Available settled balance eligible to withdraw (excludes today's unsettled earnings and reserved funds).
-  walletBalance   Decimal         @default(0) @db.Decimal(12, 4)
+  walletBalance        Decimal               @default(0) @db.Decimal(12, 4)
   // Funds reserved in active withdrawal requests (PENDING / APPROVED / PROCESSING / UNCERTAIN).
-  reservedBalance Decimal         @default(0) @db.Decimal(12, 4)
-  isActive        Boolean         @default(true)
-  trackingLinks   TrackingLink[]
-  conversions     Conversion[]
+  reservedBalance      Decimal               @default(0) @db.Decimal(12, 4)
+  isActive             Boolean               @default(true)
+  trackingLinks        TrackingLink[]
+  conversions          Conversion[]
   withdrawals          PubWithdrawal[]
   clickEvents          Click[]
   supportConversations SupportConversation[]
+  leaderboardRewards   LeaderboardReward[]
   createdAt            DateTime              @default(now())
 }
 
@@ -45,10 +46,14 @@ model TrackingLink {
   isDeleted   Boolean      @default(false)
   conversions Conversion[]
   clickEvents Click[]
+  // Set when the publisher promotes an advertiser campaign; null = default partner offer.
+  campaignId  String?
+  campaign    Campaign?    @relation(fields: [campaignId], references: [id])
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @default(now()) @updatedAt
 
   @@index([publisherId, isDeleted, createdAt])
+  @@index([campaignId])
 }
 
 model Conversion {
@@ -66,9 +71,13 @@ model Conversion {
   isValid        Boolean      @default(true)
   settlementId   String?
   settledAt      DateTime?
+  // Set on publisher revenue-share rows from billed campaign visits (externalUserId = cmp_<clickId>).
+  // Null = a partner registration (lead). Lead counts filter on campaignId = null.
+  campaignId     String?
   createdAt      DateTime     @default(now())
 
   @@index([publisherId, createdAt])
+  @@index([campaignId])
   @@index([trackingLinkId, createdAt])
   @@index([createdAt])
   @@index([settlementId])
@@ -286,20 +295,20 @@ model SettlementBatchRun {
 
 // Durable append-only financial ledger. Never cleared by report archival.
 model LedgerTransaction {
-  id            String   @id @default(cuid())
-  accountType   String // PUBLISHER | TRAFFIC
-  accountId     String
-  entryType     String // EARNING_ACCRUED | SETTLEMENT_CREDIT | WITHDRAWAL_RESERVE | WITHDRAWAL_PAID | WITHDRAWAL_RELEASE | ADJUSTMENT
-  direction     String // MEMO | CREDIT | RESERVE | DEBIT | RELEASE
-  amount        Decimal  @db.Decimal(12, 4)
-  balanceAfter  Decimal  @db.Decimal(12, 4)
-  reservedAfter Decimal  @db.Decimal(12, 4)
-  referenceType String // CONVERSION | TRAFFIC_EARNING | DAILY_SETTLEMENT | PUB_WITHDRAWAL | TRAFFIC_WITHDRAWAL | BACKFILL
-  referenceId   String
-  idempotencyKey String  @unique
-  actorAdminId  String?
-  note          String?
-  createdAt     DateTime @default(now())
+  id             String   @id @default(cuid())
+  accountType    String // PUBLISHER | TRAFFIC
+  accountId      String
+  entryType      String // EARNING_ACCRUED | SETTLEMENT_CREDIT | WITHDRAWAL_RESERVE | WITHDRAWAL_PAID | WITHDRAWAL_RELEASE | ADJUSTMENT
+  direction      String // MEMO | CREDIT | RESERVE | DEBIT | RELEASE
+  amount         Decimal  @db.Decimal(12, 4)
+  balanceAfter   Decimal  @db.Decimal(12, 4)
+  reservedAfter  Decimal  @db.Decimal(12, 4)
+  referenceType  String // CONVERSION | TRAFFIC_EARNING | DAILY_SETTLEMENT | PUB_WITHDRAWAL | TRAFFIC_WITHDRAWAL | BACKFILL
+  referenceId    String
+  idempotencyKey String   @unique
+  actorAdminId   String?
+  note           String?
+  createdAt      DateTime @default(now())
 
   @@index([accountType, accountId, createdAt])
   @@index([referenceType, referenceId])
@@ -428,4 +437,130 @@ model SupportMessage {
   createdAt      DateTime            @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+// ─── Advertisers & campaigns ──────────────────────────────────────────────────
+
+model Advertiser {
+  id             String                  @id @default(cuid())
+  email          String                  @unique
+  passwordHash   String
+  name           String
+  companyName    String?
+  phone          String?
+  // USD wallet. Credited only by admin-verified deposits/adjustments, debited per billed visit.
+  walletBalance  Decimal                 @default(0) @db.Decimal(12, 4)
+  totalDeposited Decimal                 @default(0) @db.Decimal(12, 4)
+  totalSpent     Decimal                 @default(0) @db.Decimal(12, 4)
+  isActive       Boolean                 @default(true) // false = blocked by admin
+  campaigns      Campaign[]
+  transactions   AdvertiserTransaction[]
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @default(now()) @updatedAt
+}
+
+model Campaign {
+  id                  String              @id @default(cuid())
+  advertiserId        String
+  advertiser          Advertiser          @relation(fields: [advertiserId], references: [id])
+  name                String
+  destinationUrl      String
+  description         String              @default("")
+  campaignType        String // WEBSITE_TRAFFIC | APP_INSTALL | LEAD_GENERATION | BRAND_AWARENESS
+  trafficRequirements String              @default("")
+  targetCountry       String              @default("ALL") // ISO 3166-1 alpha-2 or ALL
+  targetDevice        String              @default("ALL") // ALL | ANDROID | IOS | DESKTOP
+  // USD per 1,000 valid (unique, targeted) visits. Multiple of $0.10 so one visit is exact at 4 dp.
+  cpmRate             Decimal             @db.Decimal(12, 4)
+  dailyBudget         Decimal             @db.Decimal(12, 4)
+  totalBudget         Decimal             @db.Decimal(12, 4)
+  spent               Decimal             @default(0) @db.Decimal(12, 4)
+  spentToday          Decimal             @default(0) @db.Decimal(12, 4)
+  spendDate           String? // IST date that spentToday belongs to
+  impressions         Int                 @default(0) // every visit delivered to the destination
+  clicks              Int                 @default(0) // valid visits billed at cpmRate / 1000
+  // PENDING -> APPROVED | ACTIVE | REJECTED; ACTIVE <-> PAUSED; COMPLETED is final (stopped by admin)
+  status              String              @default("PENDING")
+  statusReason        String?
+  pausedBy            String? // ADVERTISER | ADMIN | FUNDS | BUDGET
+  reviewedByAdminId   String?
+  reviewedAt          DateTime?
+  trackingLinks       TrackingLink[]
+  dailyStats          CampaignDailyStat[]
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @default(now()) @updatedAt
+
+  @@index([status, createdAt])
+  @@index([advertiserId, createdAt])
+}
+
+// One row per campaign per IST day: delivery and spend history.
+model CampaignDailyStat {
+  id              String   @id @default(cuid())
+  campaignId      String
+  campaign        Campaign @relation(fields: [campaignId], references: [id])
+  date            String // IST YYYY-MM-DD
+  impressions     Int      @default(0)
+  clicks          Int      @default(0)
+  spend           Decimal  @default(0) @db.Decimal(12, 4)
+  publisherPayout Decimal  @default(0) @db.Decimal(12, 4)
+
+  @@unique([campaignId, date])
+}
+
+// Advertiser wallet ledger: deposits (admin-verified) and admin adjustments.
+// Campaign spend is recorded per day in CampaignDailyStat.
+model AdvertiserTransaction {
+  id           String     @id @default(cuid())
+  advertiserId String
+  advertiser   Advertiser @relation(fields: [advertiserId], references: [id])
+  type         String // DEPOSIT | ADJUSTMENT
+  direction    String // CREDIT | DEBIT
+  amount       Decimal    @db.Decimal(12, 4)
+  status       String     @default("PENDING") // PENDING | COMPLETED | REJECTED
+  method       String? // UPI | BANK_TRANSFER | USDT | ADMIN
+  reference    String? // UTR / transaction hash; one payment can be claimed once
+  balanceAfter Decimal?   @db.Decimal(12, 4)
+  note         String?
+  reviewNote   String?
+  actorAdminId String?
+  reviewedAt   DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@unique([method, reference])
+  @@index([advertiserId, createdAt])
+  @@index([status, createdAt])
+}
+
+// ─── Leaderboard rewards ──────────────────────────────────────────────────────
+
+// One reward per leaderboard period. The unique key plus the ledger idempotency key
+// (leaderboard_reward:<type>:<periodStart>) make a double credit impossible.
+model LeaderboardReward {
+  id                  String     @id @default(cuid())
+  type                String // DAILY | WEEKLY | MONTHLY
+  periodStart         String // IST YYYY-MM-DD
+  periodEnd           String // IST YYYY-MM-DD, inclusive
+  rank                Int        @default(1)
+  publisherId         String?
+  publisher           Publisher? @relation(fields: [publisherId], references: [id])
+  winnerSelectedBy    String     @default("AUTO") // AUTO | ADMIN
+  eligibleEarnings    Decimal?   @db.Decimal(12, 4)
+  amount              Decimal    @db.Decimal(12, 4)
+  currency            String     @default("USD") // USD | INR
+  creditedUsd         Decimal?   @db.Decimal(12, 4)
+  // SCHEDULED (admin-set, period not finalized) | PENDING | CREDITED | FAILED | SKIPPED
+  status              String     @default("PENDING")
+  failureReason       String?
+  ledgerTransactionId String?    @unique
+  creditedAt          DateTime?
+  seenAt              DateTime? // publisher dismissed the reward notification
+  note                String?
+  createdByAdminId    String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @default(now()) @updatedAt
+
+  @@unique([type, periodStart])
+  @@index([publisherId, creditedAt])
+  @@index([status])
 }

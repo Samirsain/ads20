@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
         (SELECT COALESCE(SUM("clicks"), 0) FROM "TrackingLink")::bigint AS "pubClicks",
         (SELECT COALESCE(SUM("totalClicks"), 0) FROM "TrafficLink")::bigint AS "trafficClicks",
         (SELECT COALESCE(SUM("conversions"), 0) FROM "TrafficLink")::bigint AS "trafficConversions",
-        (SELECT COUNT(*) FROM "Conversion" WHERE "isValid" = true)::bigint AS "pubConversions",
+        (SELECT COUNT(*) FROM "Conversion" WHERE "isValid" = true AND "campaignId" IS NULL)::bigint AS "pubConversions",
         (SELECT COALESCE(SUM("amount"), 0) FROM "Conversion" WHERE "isValid" = true)::text AS "totalPubEarned",
         (SELECT COALESCE(SUM("amount"), 0) FROM "TrafficEarning" WHERE "isValid" = true)::text AS "totalTrafficEarned",
         (SELECT COUNT(*) FROM "PubWithdrawal" WHERE "status" = 'PENDING')::bigint AS "pendingPub",

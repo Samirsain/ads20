@@ -58,6 +58,21 @@ export async function POST(request: NextRequest) {
         )
       }
     }
+    if (key === 'campaign_publisher_share') {
+      const pct = Number(value)
+      if (!/^\d{1,3}$/.test(value) || pct < 0 || pct > 100) {
+        return NextResponse.json(
+          { success: false, error: 'Publisher revenue share must be a whole percent from 0 to 100.' },
+          { status: 400 }
+        )
+      }
+    }
+    if (key === 'advertiser_payment_instructions' && value.length > 2000) {
+      return NextResponse.json({ success: false, error: 'Payment instructions are limited to 2,000 characters.' }, { status: 400 })
+    }
+    if (key === 'leaderboard_rewards') {
+      return NextResponse.json({ success: false, error: 'Edit rewards at Admin > Leaderboard.' }, { status: 400 })
+    }
     if (key === 'leadership_team') {
       return NextResponse.json({ success: false, error: 'Edit leadership profiles at Admin > Leadership Team.' }, { status: 400 })
     }

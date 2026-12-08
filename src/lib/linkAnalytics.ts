@@ -20,6 +20,7 @@ export interface PublisherLinkRow {
   isActive: boolean
   createdAt: Date
   trackingUrl: string
+  campaign: { name: string; status: string } | null
 }
 
 export async function getPublisherLinkList(publisherId: string, appUrl: string): Promise<PublisherLinkRow[]> {
@@ -39,6 +40,7 @@ export async function getPublisherLinkList(publisherId: string, appUrl: string):
         clicks: true,
         isActive: true,
         createdAt: true,
+        campaign: { select: { name: true, status: true } },
       },
     }),
     prisma.click.groupBy({
@@ -90,6 +92,7 @@ export async function getPublisherLinkList(publisherId: string, appUrl: string):
       isActive: link.isActive,
       createdAt: link.createdAt,
       trackingUrl: `${appUrl}/t/${link.uniqueCode}`,
+      campaign: link.campaign,
     }
   })
 }
@@ -213,7 +216,7 @@ export async function getLinkAnalytics(opts: {
       prisma.$queryRaw<DailyEarnAggRow[]>`
         SELECT
           to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
-          COUNT(*)::bigint AS conversions,
+          COUNT(*) FILTER (WHERE "campaignId" IS NULL)::bigint AS conversions,
           COALESCE(SUM("amount"), 0)::text AS earnings
         FROM "Conversion"
         WHERE "trackingLinkId" = ${link.id}

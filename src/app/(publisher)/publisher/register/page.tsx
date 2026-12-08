@@ -129,11 +129,19 @@ export default function PublisherRegisterPage() {
           </button>
         </form>
 
-        <div className="mt-8 text-center text-sm text-ink-2">
-          Already have an account?{' '}
-          <Link href="/publisher/login" className="text-accent hover:underline font-semibold">
-            Login Here
-          </Link>
+        <div className="mt-8 text-center text-sm text-ink-2 space-y-2">
+          <p>
+            Already have an account?{' '}
+            <Link href="/publisher/login" className="text-accent hover:underline font-semibold">
+              Login Here
+            </Link>
+          </p>
+          <p className="text-xs text-muted">
+            Want to promote offers?{' '}
+            <Link href="/advertiser/register" className="text-ink-2 hover:underline font-medium">
+              Advertiser Signup
+            </Link>
+          </p>
         </div>
       </div>
     </div>
