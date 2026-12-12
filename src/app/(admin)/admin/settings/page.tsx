@@ -17,6 +17,8 @@ interface PostbackLogEntry {
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState({
     landing_page_url: 'https://paisawin.online/register',
+    landing_page_url_b: '',
+    landing_split_b_pct: '0',
     postback_secret: 'pw_secret_changeme',
     pub_earn_amount: '0.05',
     traffic_earn_amount: '3.00',
@@ -157,6 +159,28 @@ export default function AdminSettingsPage() {
           saving={savingKey === 'landing_page_url'}
           loading={loading}
           placeholder="https://paisawin.online/register"
+        />
+
+        <SettingInputCard
+          title="Second Landing Page URL (split)"
+          description="Optional. Default-landing traffic is split per visitor between the URL above and this one (e.g. PaisaX). Each visitor keeps the same site for 7 days. Links with a custom destination are never split. That site must send postbacks with the same secret."
+          value={settings.landing_page_url_b}
+          onChange={(val) => setSettings((s) => ({ ...s, landing_page_url_b: val }))}
+          onSave={() => saveSetting('landing_page_url_b', settings.landing_page_url_b)}
+          saving={savingKey === 'landing_page_url_b'}
+          loading={loading}
+          placeholder="https://www.paisax.in/register"
+        />
+
+        <SettingInputCard
+          title="Traffic Share to Second Landing (%)"
+          description="Whole percent of new visitors sent to the second landing page. 50 = half and half, 0 = split off."
+          value={settings.landing_split_b_pct}
+          onChange={(val) => setSettings((s) => ({ ...s, landing_split_b_pct: val }))}
+          onSave={() => saveSetting('landing_split_b_pct', settings.landing_split_b_pct)}
+          saving={savingKey === 'landing_split_b_pct'}
+          loading={loading}
+          placeholder="50"
         />
 
         <SettingInputCard

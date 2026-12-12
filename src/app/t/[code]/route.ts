@@ -8,6 +8,7 @@ import {
   servableCampaignSelect,
   visitorDevice,
 } from '@/lib/campaigns'
+import { DEFAULT_LANDING, LANDING_COOKIE, pickLanding } from '@/lib/landingSplit'
 import { after } from 'next/server'
 import { nanoid } from 'nanoid'
 import type { NextRequest } from 'next/server'
@@ -132,14 +133,30 @@ export async function GET(
     // PaisaWin must store `ref` and `click_id` through registration and send
     // both back on the postback (an HttpOnly cookie here is not readable cross-domain)
     let targetUrl: URL
+    let landingVariant: 'a' | 'b' | null = null
     if (route?.serve) {
       targetUrl = new URL(campaign!.destinationUrl)
     } else {
-      const fallback = campaign
-        ? (await prisma.globalConfig.findUnique({ where: { key: 'landing_page_url' } }))?.value ??
-          'https://paisawin.online/register'
-        : link.targetUrl
-      targetUrl = new URL(fallback)
+      const cfg: Record<string, string> = Object.fromEntries(
+        (
+          await prisma.globalConfig.findMany({
+            where: { key: { in: ['landing_page_url', 'landing_page_url_b', 'landing_split_b_pct'] } },
+            select: { key: true, value: true },
+          })
+        ).map((c) => [c.key, c.value])
+      )
+      const landingA = cfg.landing_page_url ?? DEFAULT_LANDING
+      // Default-landing traffic is split per visitor between PaisaWin (A) and the second landing (B)
+      const picked = pickLanding({
+        target: campaign ? landingA : link.targetUrl,
+        landingA,
+        landingB: cfg.landing_page_url_b,
+        pctB: Number(cfg.landing_split_b_pct ?? 50),
+        cookie: request.cookies.get(LANDING_COOKIE)?.value,
+        rand: Math.random(),
+      })
+      landingVariant = picked.variant
+      targetUrl = new URL(picked.url)
       targetUrl.searchParams.set('ref', code)
       targetUrl.searchParams.set('click_id', clickId)
     }
@@ -156,6 +173,9 @@ export async function GET(
     )
     if (route?.serve) {
       headers.append('Set-Cookie', `${campaignCookie}=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24}`)
+    }
+    if (landingVariant) {
+      headers.append('Set-Cookie', `${LANDING_COOKIE}=${landingVariant}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`)
     }
 
     return new Response(null, {

@@ -80,7 +80,7 @@ export default function PublisherSidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-paper border-r border-rule shadow-card transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col bg-paper border-r border-rule transition-transform duration-[var(--dur-standard)] ease-[var(--ease-out)] lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -92,21 +92,22 @@ export default function PublisherSidebar() {
           <BalanceBadge portal="publisher" />
         </div>
 
-        <nav aria-label="Publisher Navigation" className="flex-1 overflow-y-auto p-4 space-y-1">
+        <nav aria-label="Publisher Navigation" className="flex-1 overflow-y-auto p-4 space-y-0.5">
           {navItems.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(href + '/')
             return (
               <Link
                 key={href}
                 href={href}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium transition ${
+                className={`flex items-center gap-3 rounded-btn px-3 py-2.5 text-sm transition-colors duration-[var(--dur-hover)] ${
                   active
-                    ? 'bg-accent text-white shadow-card'
-                    : 'text-ink-2 hover:bg-paper-3 hover:text-ink'
+                    ? 'bg-accent-subtle font-semibold text-accent'
+                    : 'font-medium text-ink-2 hover:bg-paper-2 hover:text-ink'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-muted'}`} />
                 {label}
               </Link>
             )
@@ -117,7 +118,7 @@ export default function PublisherSidebar() {
           <InstallAppButton />
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-btn px-4 py-3 text-sm font-medium text-ink-2 hover:bg-error-subtle hover:text-error transition"
+            className="flex w-full items-center gap-3 rounded-btn px-3 py-2.5 text-sm font-medium text-ink-2 transition-colors duration-[var(--dur-hover)] hover:bg-error-subtle hover:text-error"
           >
             <LogOut className="h-4 w-4" />
             Sign Out
@@ -136,7 +137,8 @@ export default function PublisherSidebar() {
             <Link
               key={href}
               href={href}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-btn px-1.5 py-1.5 min-w-0 flex-1 text-[11px] font-semibold transition ${
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-btn px-1.5 py-1.5 min-w-0 flex-1 text-[11px] font-semibold transition-colors ${
                 active ? 'text-accent bg-accent-subtle' : 'text-ink-2'
               }`}
             >

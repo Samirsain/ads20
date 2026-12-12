@@ -82,26 +82,26 @@ export default function LeaderboardSnapshot() {
         </div>
       )}
 
-      <div className="card p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id="lb-snapshot" className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
-            <Trophy className="h-5 w-5 text-accent" aria-hidden /> Leaderboard
+      <div className="rounded-[20px] border border-rule bg-paper p-5 sm:p-6">
+        <div className="mb-5 flex items-baseline justify-between gap-3">
+          <h2 id="lb-snapshot" className="flex items-center gap-2 text-base font-semibold text-ink">
+            <Trophy className="h-4 w-4 text-accent" aria-hidden /> Leaderboard
           </h2>
-          <Link href="/publisher/leaderboard" className="btn btn-primary btn-sm">
-            View Leaderboard <ArrowRight className="h-4 w-4" aria-hidden />
+          <Link href="/publisher/leaderboard" className="link-arrow text-sm">
+            View leaderboard <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
         {data ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
             {stats.map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-ink-2">{label}</dt>
-                <dd className="num text-lg font-bold text-ink">{value}</dd>
+                <dd className="mt-0.5 font-display text-lg font-semibold text-ink num">{value}</dd>
               </div>
             ))}
           </dl>
         ) : (
-          <div className="h-24 animate-pulse rounded-btn bg-paper-3" />
+          <div className="h-24 animate-pulse rounded-card bg-paper-3" />
         )}
       </div>
     </section>

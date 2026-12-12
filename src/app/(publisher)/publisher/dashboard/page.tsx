@@ -3,22 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import LeaderboardSnapshot from '@/components/LeaderboardSnapshot'
-import {
-  Wallet,
-  MousePointerClick,
-  BarChart2,
-  TrendingUp,
-  RefreshCw,
-  Award,
-  Link2,
-  Clock,
-  CheckCircle2,
-  ShieldCheck,
-  ArrowRight,
-  CalendarClock,
-  Sparkles,
-  BarChart3,
-} from 'lucide-react'
+import { RefreshCw, Link2, ArrowRight, CalendarClock, ArrowUpRight } from 'lucide-react'
 
 interface TrackingLink {
   id: string
@@ -84,15 +69,18 @@ function settlementLabel(status: string) {
   switch (status) {
     case 'SETTLED':
     case 'LEGACY_SETTLED':
-      return { text: 'Settled', cls: 'bg-success-subtle text-success border-success/30' }
+      return { text: 'Settled', cls: 'badge-success' }
     case 'PENDING_SETTLEMENT':
-      return { text: 'Pending settlement', cls: 'bg-warning-subtle text-warning border-warning/30' }
+      return { text: 'Pending settlement', cls: 'badge-warning' }
     case 'EXCEPTION':
-      return { text: 'Under review', cls: 'bg-error-subtle text-error border-error/30' }
+      return { text: 'Under review', cls: 'badge-error' }
     default:
-      return { text: 'No activity', cls: 'bg-paper-3 text-ink-2 border-rule' }
+      return { text: 'No activity', cls: '' }
   }
 }
+
+const money = (n: number, digits = 2) => `$${n.toFixed(digits)}`
+const count = (n: number) => n.toLocaleString('en-US')
 
 export default function PublisherDashboard() {
   const [data, setData] = useState<DashboardData | null>(null)
@@ -135,409 +123,284 @@ export default function PublisherDashboard() {
   const maxChartClicks = Math.max(1, ...series.map((s) => s.clicks))
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            Publisher Dashboard
-          </h1>
-          <p className="text-ink-2 text-sm mt-1">
-            Real-time IST traffic analytics, link performance, and daily payouts
-          </p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">Dashboard</h1>
+          <p className="mt-1 text-sm text-ink-2">Traffic, earnings and payouts in IST. Today&apos;s traffic settles tomorrow.</p>
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
-          <button
-            onClick={fetchDashboard}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-rule text-ink hover:bg-paper-3 active:translate-y-px transition disabled:opacity-50 text-sm font-medium"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={fetchDashboard} disabled={loading} className="btn btn-secondary">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
             Refresh
           </button>
-          <Link
-            href="/publisher/links"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-paper border border-accent-soft text-accent hover:bg-accent-subtle text-sm font-semibold transition active:translate-y-px"
-          >
-            <Link2 className="h-4 w-4" />
-            My Links
-          </Link>
-          <Link
-            href="/publisher/withdraw"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-btn bg-accent hover:bg-accent-hover text-white text-sm font-semibold shadow-card transition active:translate-y-px"
-          >
-            Withdraw
-            <ArrowRight className="h-4 w-4" />
+          <Link href="/publisher/links" className="btn btn-secondary">
+            <Link2 className="h-4 w-4" aria-hidden />
+            My links
           </Link>
         </div>
-      </div>
+      </header>
 
       {error && (
-        <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm flex items-center justify-between gap-3">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-card border border-error/30 bg-error-subtle p-4 text-sm text-error">
           <span>{error}</span>
-          <button onClick={fetchDashboard} className="underline font-semibold shrink-0">
+          <button type="button" onClick={fetchDashboard} className="shrink-0 font-semibold underline">
             Retry
           </button>
         </div>
       )}
 
-      {/* Daily Payments Available Notice */}
-      <div className="rounded-card border border-accent-soft bg-paper p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">
-                <Sparkles className="h-3.5 w-3.5" />
-                Daily Payments Available
+      {/* Balance and earnings */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section aria-labelledby="balance-heading" className="flex flex-col rounded-[20px] bg-accent p-6 text-accent-ink sm:p-7 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="balance-heading" className="text-sm font-medium text-accent-soft">Available balance</h2>
+            {data?.payoutWindow && (
+              <span className="inline-flex items-center gap-1.5 rounded-chip bg-accent-hover px-2 py-1 text-xs font-medium">
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+                {data.payoutWindow.active
+                  ? `Payout window open · ${data.payoutWindow.currentIstTime} IST`
+                  : `Next payout: ${data.payoutWindow.windowLabel}`}
               </span>
-              {data?.payoutWindow && (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                    data.payoutWindow.active
-                      ? 'bg-success-subtle border-success/30 text-success'
-                      : 'bg-paper-2 border-rule text-ink-2'
-                  }`}
-                >
-                  <CalendarClock className="h-3.5 w-3.5 text-accent" />
-                  {data.payoutWindow.active
-                    ? `Payout window open now (${data.payoutWindow.currentIstTime} IST)`
-                    : `Next window: ${data.payoutWindow.windowLabel}`}
-                </span>
-              )}
-            </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-ink">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                <span>Minimum withdrawal: <strong>${minW.toFixed(2)} USD</strong></span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                <span>Daily payout window: <strong>12 PM–2 PM IST</strong></span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                <span>Today&apos;s traffic settles next day IST</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
-                <span>Unlimited named links &amp; geo analytics</span>
-              </li>
-            </ul>
+            )}
           </div>
-
-          {/* $15 Threshold Progress */}
-          <div className="w-full lg:w-72 shrink-0 rounded-btn border border-rule bg-paper-2 p-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-ink">Withdrawal Threshold (${minW.toFixed(2)})</span>
-              <span className="font-display font-semibold num text-accent">{progressPct}%</span>
-            </div>
-            <div className="h-2.5 w-full rounded-full bg-paper-3 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition duration-500 ${
-                  data?.canWithdraw
-                    ? 'bg-success'
-                    : 'bg-accent'
-                }`}
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <p className="text-xs text-ink-2">
-              {loading ? (
-                'Checking settled balance...'
-              ) : data?.canWithdraw ? (
-                <span className="text-success font-medium">
-                  Eligible now! ${avail.toFixed(2)} ready to withdraw.
-                </span>
-              ) : (
-                <span>
-                  <strong>${(data?.shortfallToMin ?? minW).toFixed(2)}</strong> more needed in settled balance.
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Core PRD 7+ KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        <StatCard
-          title="Available Balance"
-          value={`$${avail.toFixed(2)}`}
-          icon={Wallet}
-          description="Settled balance ready to withdraw"
-          accent="border-accent-soft"
-          loading={loading}
-        />
-        <StatCard
-          title="Pending Withdrawal"
-          value={`$${(data?.pendingPayment ?? 0).toFixed(2)}`}
-          icon={Clock}
-          description="Reserved in active requests"
-          accent="border-warning/30"
-          loading={loading}
-        />
-        <StatCard
-          title="Total Earnings"
-          value={`$${(data?.totalEarnings ?? 0).toFixed(2)}`}
-          icon={ShieldCheck}
-          description={`Total Paid: $${(data?.totalPaid ?? 0).toFixed(2)}`}
-          accent="border-success/30"
-          loading={loading}
-        />
-        <StatCard
-          title="Today's Earnings"
-          value={`$${(data?.todayEarnings ?? 0).toFixed(4)}`}
-          icon={TrendingUp}
-          description={`${data?.todayDate ?? 'Today'} IST · settles tomorrow`}
-          accent="border-accent-soft"
-          loading={loading}
-        />
-        <StatCard
-          title="Total Clicks"
-          value={(data?.totalImpressions ?? 0).toLocaleString()}
-          icon={MousePointerClick}
-          description="All-time clicks across links"
-          accent="border-rule"
-          loading={loading}
-        />
-        <StatCard
-          title="Today's Clicks"
-          value={(data?.todayClicks ?? 0).toLocaleString()}
-          icon={CheckCircle2}
-          description={`Valid today: ${(data?.todayValidClicks ?? 0).toLocaleString()}`}
-          accent="border-rule"
-          loading={loading}
-        />
-        <StatCard
-          title="Total Active Links"
-          value={(data?.totalActiveLinks ?? 0).toLocaleString()}
-          icon={Link2}
-          description={`eCPM today: $${(data?.currentCpm ?? 0.5).toFixed(2)}`}
-          accent="border-rule"
-          loading={loading}
-        />
-        <StatCard
-          title="Yesterday's Earnings"
-          value={`$${(data?.yesterdayEarnings ?? 0).toFixed(4)}`}
-          icon={BarChart2}
-          description={`${data?.yesterdayDate ?? 'Yesterday'} IST`}
-          badge={data ? { text: yBadge.text, cls: yBadge.cls } : undefined}
-          accent="border-rule"
-          loading={loading}
-        />
-      </div>
-
-      {/* 7-Day Performance Chart */}
-      <div className="bg-paper border border-rule rounded-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-accent" />
-              7-Day Traffic &amp; Earnings Analytics (IST)
-            </h2>
-            <p className="text-xs text-ink-2 mt-0.5">Daily valid clicks and accrued earnings</p>
-          </div>
-          <Link
-            href="/publisher/earnings"
-            className="text-xs font-semibold text-accent hover:underline self-start sm:self-auto"
+          {loading ? (
+            <span className="mt-3 block h-10 w-36 animate-pulse rounded-chip bg-accent-hover" />
+          ) : (
+            <p className="mt-2 font-display text-[2.5rem] font-semibold leading-none tracking-tight num">{money(avail)}</p>
+          )}
+          <p className="mt-3 text-sm text-accent-soft">
+            {loading
+              ? 'Checking settled balance…'
+              : data?.canWithdraw
+                ? 'Ready to withdraw.'
+                : `${money(data?.shortfallToMin ?? minW)} more settled balance to reach the ${money(minW)} minimum.`}
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Progress to minimum withdrawal"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPct}
+            className="mt-3 h-2 overflow-hidden rounded-full bg-accent-hover"
           >
-            Full Earnings Report →
+            <div className="h-full rounded-full bg-accent-soft transition-[width] duration-500" style={{ width: `${progressPct}%` }} />
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 lg:mt-auto lg:pt-6">
+            <Link href="/publisher/withdraw" className="btn bg-paper text-accent hover:bg-accent-subtle">
+              Withdraw
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <span className="text-xs text-accent-soft">Minimum {money(minW)} · paid 12–2 PM IST</span>
+          </div>
+        </section>
+
+        <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-[20px] border border-rule bg-rule min-[420px]:grid-cols-2 lg:col-span-7">
+          <Metric label="Today's earnings" value={money(data?.todayEarnings ?? 0, 4)} hint={`${data?.todayDate ?? 'Today'} IST · settles tomorrow`} loading={loading} />
+          <Metric
+            label="Yesterday's earnings"
+            value={money(data?.yesterdayEarnings ?? 0, 4)}
+            hint={`${data?.yesterdayDate ?? 'Yesterday'} IST`}
+            badge={data ? yBadge : undefined}
+            loading={loading}
+          />
+          <Metric label="Pending withdrawal" value={money(data?.pendingPayment ?? 0)} hint="Reserved in active requests" loading={loading} />
+          <Metric label="Total earnings" value={money(data?.totalEarnings ?? 0)} hint={`Paid out ${money(data?.totalPaid ?? 0)}`} loading={loading} />
+        </dl>
+      </div>
+
+      {/* Traffic */}
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-rule bg-rule md:grid-cols-4">
+        <Metric label="Today's clicks" value={count(data?.todayClicks ?? 0)} hint={`${count(data?.todayValidClicks ?? 0)} valid`} loading={loading} />
+        <Metric label="Total clicks" value={count(data?.totalImpressions ?? 0)} hint="All links, all time" loading={loading} />
+        <Metric label="Active links" value={count(data?.totalActiveLinks ?? 0)} hint="Links receiving traffic" loading={loading} />
+        <Metric label="eCPM today" value={money(data?.currentCpm ?? 0.5)} hint="Per 1,000 valid clicks" loading={loading} />
+      </dl>
+
+      {/* Last 7 days */}
+      <section aria-labelledby="chart-heading" className="rounded-[20px] border border-rule bg-paper p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 id="chart-heading" className="text-base font-semibold text-ink">Last 7 days</h2>
+            <p className="mt-0.5 text-sm text-ink-2">Valid clicks per day, IST</p>
+          </div>
+          <Link href="/publisher/earnings" className="link-arrow text-sm">
+            Earnings report
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
 
         {loading ? (
-          <div className="h-40 bg-paper-3 rounded-btn animate-pulse" />
+          <div className="mt-6 h-44 animate-pulse rounded-card bg-paper-3" />
         ) : series.length === 0 ? (
-          <div className="h-32 flex items-center justify-center text-sm text-muted">
-            No traffic activity in the last 7 days yet.
+          <div className="mt-6 flex h-44 flex-col items-center justify-center gap-3 rounded-card bg-paper-2 text-center">
+            <p className="text-sm text-ink-2">No clicks in the last 7 days. Share a link to start tracking.</p>
+            <Link href="/publisher/links" className="btn btn-primary btn-sm">Create a link</Link>
           </div>
         ) : (
-          <div className="h-44 flex items-end gap-2 sm:gap-4 pt-4">
-            {series.map((pt) => {
-              const pct = Math.max(5, Math.round((pt.clicks / maxChartClicks) * 100))
+          <ol className="mt-6 flex h-48 items-end gap-2 border-b border-rule sm:gap-4" aria-label="Valid clicks per day">
+            {series.map((pt, i) => {
+              const last = i === series.length - 1
+              const pct = pt.clicks === 0 ? 2 : Math.max(6, Math.round((pt.clicks / maxChartClicks) * 100))
               return (
-                <div
+                <li
                   key={pt.date}
-                  className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full group"
+                  className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
                   title={`${pt.date}: ${pt.clicks} clicks · $${pt.earnings.toFixed(4)}`}
                 >
-                  <span className="text-[11px] font-mono text-ink font-semibold">
-                    {pt.clicks}
-                  </span>
-                  <div
-                    className="w-full max-w-[40px] rounded-t-[4px] bg-accent transition duration-300"
-                    style={{ height: `${pt.clicks === 0 ? 5 : pct}%` }}
+                  <span className={`text-xs font-semibold num ${last ? 'text-accent' : 'text-ink-2'}`}>{count(pt.clicks)}</span>
+                  <span
+                    className={`block w-full max-w-[44px] rounded-t-[6px] transition-colors duration-[var(--dur-hover)] ${
+                      last ? 'bg-accent' : 'bg-accent-soft group-hover:bg-accent-soft-hover'
+                    }`}
+                    style={{ height: `${pct}%` }}
                   />
-                  <span className="text-[11px] font-mono text-ink-2">{pt.date.slice(5)}</span>
-                </div>
+                  <span className="sr-only">{`${pt.date}: ${pt.clicks} clicks, $${pt.earnings.toFixed(4)}`}</span>
+                </li>
               )
             })}
+          </ol>
+        )}
+        {!loading && series.length > 0 && (
+          <div className="mt-2 flex gap-2 sm:gap-4" aria-hidden>
+            {series.map((pt, i) => (
+              <span key={pt.date} className={`flex-1 text-center text-xs num ${i === series.length - 1 ? 'font-semibold text-ink' : 'text-muted'}`}>
+                {i === series.length - 1 ? 'Today' : pt.date.slice(5)}
+              </span>
+            ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Leaderboard position, earnings, CPM and reward notification */}
       <LeaderboardSnapshot />
 
-      {/* Bottom Panels: Top Link + Recent Payment History */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top Performing Link */}
-        <div className="bg-paper border border-rule rounded-card p-6 shadow-xs space-y-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-              <Award className="h-5 w-5 text-warning" />
-              Top Performing Link
-            </h3>
-            <Link href="/publisher/links" className="text-xs font-semibold text-accent hover:underline">
-              Manage Links
-            </Link>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section aria-labelledby="toplink-heading" className="rounded-[20px] border border-rule bg-paper p-5 sm:p-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="toplink-heading" className="text-base font-semibold text-ink">Top link</h2>
+            <Link href="/publisher/links" className="text-sm font-semibold text-accent hover:underline">Manage links</Link>
           </div>
 
           {loading ? (
-            <div className="space-y-4 animate-pulse">
-              <div className="h-4 bg-paper-3 rounded w-2/3" />
-              <div className="h-16 bg-paper-3 rounded-btn" />
+            <div className="mt-5 space-y-3">
+              <div className="skeleton h-5 w-2/3" />
+              <div className="skeleton h-4 w-full" />
+              <div className="skeleton h-8 w-24" />
             </div>
-          ) : !data || !data.topLink ? (
-            <div className="text-muted text-center py-8">
-              <Link2 className="h-8 w-8 text-muted mx-auto mb-2" />
-              <p className="text-sm">No links created yet.</p>
+          ) : !data?.topLink ? (
+            <div className="mt-5 flex flex-col items-start gap-3 rounded-card bg-paper-2 p-5">
+              <p className="text-sm text-ink-2">You have no links yet. Create one, share it on your channels and it shows up here.</p>
+              <Link href="/publisher/links" className="btn btn-primary btn-sm">Create your first link</Link>
             </div>
           ) : (
-            <div className="space-y-4 bg-paper-2 border border-rule rounded-card p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-accent bg-accent-subtle border border-accent-soft px-2.5 py-0.5 rounded-md">
-                  Most Traffic
-                </span>
-                <span className="text-xs font-mono text-ink-2">{data.topLink.uniqueCode}</span>
-              </div>
-              <div>
-                <Link
-                  href={`/publisher/links/${data.topLink.id}`}
-                  className="text-ink hover:text-accent font-bold text-base transition"
-                >
-                  {data.topLink.name || data.topLink.uniqueCode}
-                </Link>
-                <p className="text-ink-2 text-xs truncate mt-1">{data.topLink.targetUrl}</p>
-              </div>
-              <div className="pt-3 border-t border-rule flex items-center justify-between">
-                <span className="text-ink-2 text-xs">Total Clicks</span>
-                <span className="text-ink font-bold text-lg font-mono">
-                  {data.topLink.clicks.toLocaleString()}
-                </span>
-              </div>
+            <div className="mt-5">
+              <Link href={`/publisher/links/${data.topLink.id}`} className="group inline-flex items-center gap-1 text-lg font-semibold text-ink hover:text-accent">
+                {data.topLink.name || data.topLink.uniqueCode}
+                <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-accent" aria-hidden />
+              </Link>
+              <p className="mt-1 truncate text-sm text-ink-2">{data.topLink.targetUrl}</p>
+              <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-rule pt-4">
+                <div>
+                  <dt className="text-xs text-ink-2">Total clicks</dt>
+                  <dd className="mt-1 font-display text-2xl font-semibold text-ink num">{count(data.topLink.clicks)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-ink-2">Code</dt>
+                  <dd className="mt-2 font-mono text-sm text-ink">{data.topLink.uniqueCode}</dd>
+                </div>
+              </dl>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Recent Payment History */}
-        <div className="bg-paper border border-rule rounded-card p-6 shadow-xs space-y-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-accent" />
-              Payment History
-            </h3>
-            <Link href="/publisher/withdraw" className="text-xs font-semibold text-accent hover:underline">
-              View All
-            </Link>
+        <section aria-labelledby="payments-heading" className="rounded-[20px] border border-rule bg-paper p-5 sm:p-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="payments-heading" className="text-base font-semibold text-ink">Payment history</h2>
+            <Link href="/publisher/withdraw" className="text-sm font-semibold text-accent hover:underline">View all</Link>
           </div>
 
           {loading ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="h-14 bg-paper-3 rounded-btn" />
-              <div className="h-14 bg-paper-3 rounded-btn" />
+            <div className="mt-5 space-y-3">
+              <div className="skeleton h-12 w-full" />
+              <div className="skeleton h-12 w-full" />
             </div>
           ) : !data || data.recentPayouts.length === 0 ? (
-            <div className="text-muted text-center py-8 text-sm">
-              No withdrawal requests yet. Minimum withdrawal is ${minW.toFixed(2)}.
-            </div>
+            <p className="mt-5 rounded-card bg-paper-2 p-5 text-sm text-ink-2">
+              No withdrawals yet. Once your settled balance reaches {money(minW)} you can request one.
+            </p>
           ) : (
-            <div className="space-y-2.5">
+            <ul className="mt-3 divide-y divide-rule">
               {data.recentPayouts.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-card border border-rule bg-paper-2 px-4 py-3"
-                >
+                <li key={p.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-display font-semibold num text-ink text-sm">
-                        ${Number(p.amount).toFixed(2)}
-                      </span>
-                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-paper border border-rule text-ink-2">
-                        {p.network}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted mt-0.5 truncate">
+                    <p className="flex items-center gap-2">
+                      <span className="font-display text-base font-semibold text-ink num">{money(Number(p.amount))}</span>
+                      <span className="badge">{p.network}</span>
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-muted">
                       {new Date(p.requestedAt).toLocaleDateString('en-IN', {
                         timeZone: 'Asia/Kolkata',
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
                       })}
-                      {p.txReference ? ` · Ref: ${p.txReference}` : ''}
+                      {p.txReference ? (
+                        <>
+                          {' · Ref '}
+                          <span className="font-mono">{p.txReference}</span>
+                        </>
+                      ) : null}
                     </p>
                   </div>
                   <StatusBadge status={p.status} />
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
       </div>
     </div>
   )
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    PENDING: 'bg-warning-subtle text-warning border-warning/30',
-    APPROVED: 'bg-accent-subtle text-accent border-accent-soft',
-    PROCESSING: 'bg-accent-subtle text-accent border-accent-soft',
-    PAID: 'bg-success-subtle text-success border-success/30',
-    REJECTED: 'bg-error-subtle text-error border-error/30',
-    UNCERTAIN: 'bg-warning-subtle text-warning border-warning/30',
-  }
-  return (
-    <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${styles[status] ?? 'bg-paper-3 text-ink-2 border-rule'}`}>
-      {status}
-    </span>
-  )
+const STATUS: Record<string, { text: string; cls: string }> = {
+  PENDING: { text: 'Pending', cls: 'badge-warning' },
+  APPROVED: { text: 'Approved', cls: 'badge-brand' },
+  PROCESSING: { text: 'Processing', cls: 'badge-brand' },
+  PAID: { text: 'Paid', cls: 'badge-success' },
+  REJECTED: { text: 'Rejected', cls: 'badge-error' },
+  UNCERTAIN: { text: 'Under review', cls: 'badge-warning' },
 }
 
-interface StatCardProps {
-  title: string
-  value: string | number
-  icon: React.ComponentType<{ className?: string }>
-  description: string
-  accent: string
+function StatusBadge({ status }: { status: string }) {
+  const s = STATUS[status] ?? { text: status, cls: '' }
+  return <span className={`badge shrink-0 ${s.cls}`}>{s.text}</span>
+}
+
+function Metric({
+  label,
+  value,
+  hint,
+  loading,
+  badge,
+}: {
+  label: string
+  value: string
+  hint: string
   loading: boolean
   badge?: { text: string; cls: string }
-}
-
-function StatCard({ title, value, icon: Icon, description, accent, loading, badge }: StatCardProps) {
+}) {
   return (
-    <div className={`bg-paper border rounded-card p-5 shadow-xs transition duration-200 hover:shadow-card ${accent}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-ink-2 text-xs font-semibold">{title}</p>
-          {loading ? (
-            <div className="h-8 w-24 bg-paper-3 rounded-btn animate-pulse mt-2" />
-          ) : (
-            <h4 className="text-2xl font-bold text-ink tracking-tight mt-1 font-mono tabular-nums truncate">{value}</h4>
-          )}
-        </div>
-        <div className="p-2.5 bg-paper-2 border border-rule rounded-btn shrink-0">
-          <Icon className="h-4 w-4 text-accent" />
-        </div>
-      </div>
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <p className="text-muted text-xs truncate">{description}</p>
-        {badge && (
-          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${badge.cls}`}>
-            {badge.text}
-          </span>
-        )}
-      </div>
+    <div className="flex flex-col bg-paper p-5">
+      <dt className="text-xs font-medium text-ink-2">{label}</dt>
+      <dd className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-ink num">
+        {loading ? <span className="skeleton block h-7 w-24" /> : value}
+      </dd>
+      <dd className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span className="truncate">{hint}</span>
+        {badge && <span className={`badge ${badge.cls}`}>{badge.text}</span>}
+      </dd>
     </div>
   )
 }

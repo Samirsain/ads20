@@ -67,6 +67,28 @@ export async function POST(request: NextRequest) {
         )
       }
     }
+    // Second landing page for the visitor-wise split (see src/lib/landingSplit.ts)
+    if (key === 'landing_page_url_b') {
+      let ok = false
+      try {
+        ok = new URL(value).protocol === 'https:'
+      } catch {}
+      if (!ok) {
+        return NextResponse.json(
+          { success: false, error: 'Enter a full https:// URL, for example https://www.paisax.in/register.' },
+          { status: 400 }
+        )
+      }
+    }
+    if (key === 'landing_split_b_pct') {
+      const pct = Number(value)
+      if (!/^\d{1,3}$/.test(value) || pct > 100) {
+        return NextResponse.json(
+          { success: false, error: 'Traffic share must be a whole percent from 0 (off) to 100.' },
+          { status: 400 }
+        )
+      }
+    }
     if (key === 'advertiser_payment_instructions' && value.length > 2000) {
       return NextResponse.json({ success: false, error: 'Payment instructions are limited to 2,000 characters.' }, { status: 400 })
     }
