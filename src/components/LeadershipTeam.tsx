@@ -65,10 +65,6 @@ function FounderBadge() {
 // The whole card is clickable via the name button's ::after overlay: valid markup, one tab stop per card.
 const stretchedButton = "text-left focus:outline-none after:absolute after:inset-0 after:rounded-card after:content-['']";
 
-// Minimal profile: no card frame. The photo lifts on hover; the whole block is one focusable target.
-const personFocus =
-  "rounded-card has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-focus";
-
 function ViewProfileHint() {
   return (
     <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent">
@@ -82,7 +78,7 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Kept after close so the content stays visible during the exit animation.
   const [selected, setSelected] = useState<TeamMember | null>(null);
-  const [founder, ...coFounders] = members;
+  const [founder] = members;
   if (!founder) return null;
 
   const openProfile = (member: TeamMember) => {
@@ -101,52 +97,35 @@ export default function LeadershipTeam({ members }: { members: TeamMember[] }) {
           </p>
         </div>
 
-        {/* Minimal profiles (owner request): founder on top, the two co-founders side by side below, on every screen */}
-        <div className="mx-auto mt-10 max-w-3xl">
-          <article className={`reveal group relative mx-auto flex max-w-md flex-col items-center text-center ${personFocus}`}>
-            <Avatar
-              member={founder}
-              className="h-24 w-24 shrink-0 rounded-full text-3xl ring-4 ring-accent-subtle transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.04] sm:h-32 sm:w-32 sm:text-4xl"
-            />
-            <div className="mt-4">
-              <FounderBadge />
-            </div>
-            <h3 className="mt-2 text-subhead font-bold text-ink">
-              <button type="button" aria-haspopup="dialog" onClick={() => openProfile(founder)} className={stretchedButton}>
-                {founder.name}
-              </button>
-            </h3>
-            <p className="mt-0.5 font-medium text-accent">{founder.designation}</p>
-            <Facts member={founder} className="mt-2 justify-center" />
-            <div className="mt-3">
-              <ViewProfileHint />
-            </div>
-          </article>
-
-          <div className="mt-10 grid grid-cols-2 gap-x-4 border-t border-rule pt-10 sm:gap-x-10">
-            {coFounders.map((member, i) => (
-              <article
-                key={member.id}
-                className={`reveal group relative flex flex-col items-center text-center ${personFocus}`}
-                style={{ "--i": i + 1 } as React.CSSProperties}
-              >
-                <Avatar
-                  member={member}
-                  className="h-20 w-20 shrink-0 rounded-full text-2xl transition-transform duration-[var(--dur-standard)] group-hover:scale-[1.04] sm:h-24 sm:w-24"
-                />
-                <h3 className="mt-3 text-base font-bold text-ink sm:text-title">
-                  <button type="button" aria-haspopup="dialog" onClick={() => openProfile(member)} className={stretchedButton}>
-                    {member.name}
-                  </button>
-                </h3>
-                <p className="mt-0.5 text-sm font-medium text-accent">{member.designation}</p>
-                <Facts member={member} className="mt-2 justify-center" />
-                <div className="mt-2">
-                  <ViewProfileHint />
+        {/* Minimal hairline card grid, adapted from 21st.dev Team Member Cards (https://21st.dev/@olewandowski1/components/team-1) */}
+        <div className="reveal mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-px overflow-hidden rounded-[20px] border border-rule bg-rule sm:grid-cols-2 md:grid-cols-3">
+          {members.map((member) => (
+            <article
+              key={member.id}
+              className="group relative flex flex-col gap-5 bg-paper p-6 transition-colors duration-[var(--dur-hover)] hover:bg-paper-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-focus"
+            >
+              <div className="flex items-start gap-4">
+                <Avatar member={member} className="h-16 w-16 shrink-0 rounded-full border border-rule text-xl" />
+                <div className="flex min-w-0 flex-col items-start gap-1.5">
+                  <h3 className="text-base font-semibold leading-tight text-ink">
+                    <button type="button" aria-haspopup="dialog" onClick={() => openProfile(member)} className={stretchedButton}>
+                      {member.name}
+                    </button>
+                  </h3>
+                  <p className="text-sm font-medium text-accent">{member.designation}</p>
+                  {member.id === founder.id && <FounderBadge />}
                 </div>
-              </article>
-            ))}
-          </div>
+              </div>
+              {member.bio ? (
+                <p className="line-clamp-3 text-sm leading-relaxed text-ink-2">{member.bio}</p>
+              ) : (
+                <Facts member={member} />
+              )}
+              <div className="mt-auto">
+                <ViewProfileHint />
+              </div>
+            </article>
+          ))}
         </div>
       </div>
 

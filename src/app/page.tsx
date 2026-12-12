@@ -41,7 +41,7 @@ export default async function Home() {
         <section id="where" className="section bg-paper-2">
           <div className="container-x">
             <div className="mx-auto max-w-[60ch] text-center">
-              <p className="reveal eyebrow justify-center">Where?</p>
+              <p className="reveal eyebrow justify-center">Countries</p>
               <h2 className="reveal mt-3 text-section text-ink" style={{ "--i": 1 } as React.CSSProperties}>
                 Social traffic from the countries your campaigns target
               </h2>
