@@ -7,11 +7,12 @@ import Logo from "@/components/Logo";
 import { InstallAppButton } from "@/components/PwaManager";
 
 const NAV = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#leadership", label: "Our team" },
-  { href: "#features", label: "Features" },
-  { href: "#payments", label: "Daily payouts" },
   { href: "#advertise", label: "Advertisers" },
+  { href: "#publishers", label: "Publishers" },
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#calculator", label: "Earnings" },
+  { href: "#payments", label: "Daily payouts" },
+  { href: "#leadership", label: "Our team" },
 ];
 
 export default function Navbar() {
@@ -44,7 +45,7 @@ export default function Navbar() {
             Login
           </Link>
           <Link href="/publisher/register" className="btn btn-primary btn-sm">
-            Sign up free
+            Get started
           </Link>
           <button
             type="button"

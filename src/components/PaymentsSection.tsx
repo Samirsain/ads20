@@ -41,6 +41,7 @@ export default function PaymentsSection() {
     <section id="payments" className="section bg-charcoal text-on-dark">
       <div className="container-x">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+          <p className="reveal eyebrow eyebrow-dark mb-3 lg:col-span-12">Payouts</p>
           <h2 className="reveal text-section text-on-dark lg:col-span-6">Daily payouts at $15 minimum</h2>
           <p className="reveal text-lead text-on-dark-2 lg:col-span-6 lg:pt-2" style={{ "--i": 1 } as React.CSSProperties}>
             Ads2Pub calculates today&apos;s valid traffic in IST and settles eligible earnings the next day for daily payout processing between 12:00 PM and 2:00 PM IST.

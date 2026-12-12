@@ -18,6 +18,7 @@ export default function SupportedSources() {
     <section id="sources" className="section">
       <div className="container-x grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-4">
+          <p className="reveal eyebrow mb-3">Where?</p>
           <h2 className="reveal text-section text-ink">Where can you share links?</h2>
           <p className="reveal mt-5 text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             Social traffic ko monetization campaigns se connect karein. Hum standard and custom social channels support karte hain.

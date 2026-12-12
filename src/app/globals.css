@@ -94,6 +94,11 @@
   .table tbody tr:hover { background: var(--color-paper-2); }
   .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
+  /* Section eyebrow: a small star-marked label above an H2 */
+  .eyebrow { display: flex; align-items: center; gap: var(--space-1); font: 600 0.8125rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); }
+  .eyebrow::before { content: "\2726"; }
+  .eyebrow-dark { color: var(--color-accent-soft); }
+
   .skeleton { background: var(--color-paper-3); border-radius: var(--radius-chip); animation: skeleton-pulse 1.4s ease-in-out infinite; }
 }
 
@@ -141,3 +146,27 @@ html:has(.team-dialog[open]) { overflow: clip; }
   .team-dialog[open] { opacity: 0; transform: translateY(16px) scale(0.98); }
   .team-dialog[open]::backdrop { background-color: rgb(16 28 25 / 0); }
 }
+
+/* Source strip under the hero: the list is doubled, so -50% loops seamlessly */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { animation: marquee 32s linear infinite; }
+.marquee-track:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+
+/* Closing headline: the source name rotates through a chip; 6 words + the first repeated, so 100% equals 0% */
+.word-rotor {
+  display: inline-block; height: 1.2em; overflow: hidden; vertical-align: bottom;
+  padding-inline: 0.3em; border-radius: var(--radius-btn); background: var(--color-accent); color: var(--color-accent-ink);
+}
+.word-rotor-track { display: block; animation: word-rotor 12s var(--ease-standard) infinite; }
+.word-rotor-track > span { display: block; height: 1.2em; line-height: 1.2em; }
+@keyframes word-rotor {
+  0%, 13% { transform: translateY(0); }
+  16.67%, 29.67% { transform: translateY(-14.2857%); }
+  33.33%, 46.33% { transform: translateY(-28.5714%); }
+  50%, 63% { transform: translateY(-42.8571%); }
+  66.67%, 79.67% { transform: translateY(-57.1429%); }
+  83.33%, 96.33% { transform: translateY(-71.4286%); }
+  100% { transform: translateY(-85.7143%); }
+}
+@media (prefers-reduced-motion: reduce) { .word-rotor-track { animation: none; } }

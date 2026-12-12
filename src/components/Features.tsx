@@ -30,6 +30,7 @@ export default function Features() {
     <section id="features" className="section border-t border-rule">
       <div className="container-x grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
+          <p className="reveal eyebrow mb-3">Features</p>
           <h2 className="reveal text-section text-ink">Smarter monetization, faster payouts</h2>
           <p className="reveal mt-5 text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             Ads2Pub aapke traffic ko optimization technology se analyze karta hai aur campaigns se connect karta hai.

@@ -35,6 +35,7 @@ export default function EarningCalculator() {
     <section id="calculator" className="section border-t border-rule bg-paper-2">
       <div className="container-x">
         <div className="max-w-[60ch]">
+          <p className="reveal eyebrow mb-3">How much?</p>
           <h2 className="reveal text-section text-ink">Monetization calculator</h2>
           <p className="reveal mt-5 text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             Apne traffic source ke mutabik expected daily registrations aur per-conversion payout select karke earning estimate check karein.

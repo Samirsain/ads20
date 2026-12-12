@@ -23,6 +23,15 @@ const COLUMNS = [
     ],
   },
   {
+    title: "Get started",
+    links: [
+      { href: "/publisher/register", label: "Publisher sign up" },
+      { href: "/publisher/login", label: "Publisher login" },
+      { href: "/advertiser/register", label: "Advertiser sign up" },
+      { href: "/advertiser/login", label: "Advertiser login" },
+    ],
+  },
+  {
     title: "Compliance",
     links: [
       { href: "#", label: "Terms of Service" },
@@ -46,7 +55,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:col-start-6">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-7 lg:col-start-6">
             {COLUMNS.map((col) => (
               <div key={col.title}>
                 <h2 className="font-body text-sm font-semibold tracking-normal text-on-dark">{col.title}</h2>

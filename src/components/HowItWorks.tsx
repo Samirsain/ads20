@@ -45,6 +45,7 @@ export default function HowItWorks() {
     <section id="how-it-works" className="section">
       <div className="container-x grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
+          <p className="reveal eyebrow mb-3">How it works</p>
           <h2 className="reveal text-section text-ink">Kaise kaam karta hai? Simple 5-step process.</h2>
           <p className="reveal mt-5 max-w-[48ch] text-lead text-ink-2" style={{ "--i": 1 } as React.CSSProperties}>
             Apne network se passive income generate karna shuru karein. Hamara automated platform har ek step ko simplify karta hai.
