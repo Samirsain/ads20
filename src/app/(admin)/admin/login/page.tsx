@@ -1,14 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Eye, EyeOff, Loader2 } from 'lucide-react'
-import Link from 'next/link'
-import Logo from '@/components/Logo'
+import { Loader2 } from 'lucide-react'
+import { AuthShell, Field, PasswordField } from '@/components/ui/sign-in-page'
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -61,70 +59,35 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper-2 p-4">
-      <div className="w-full max-w-md bg-paper border border-rule rounded-card p-8 shadow-card">
-        <div className="flex flex-col items-center mb-8">
-          <Link href="/" aria-label="Ads2Pub home" className="mb-5 rounded-btn"><Logo height={32} priority /></Link>
-          <h1 className="text-2xl font-bold text-ink tracking-tight">Admin Portal</h1>
-          <p className="text-ink-2 text-sm mt-1">Sign in to manage the affiliate system</p>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-paper border border-rule-strong focus:border-charcoal rounded-btn px-4 py-3 text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-charcoal transition"
-              placeholder="admin@ads2pub.com"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">Password</label>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-paper border border-rule-strong focus:border-charcoal rounded-btn px-4 py-3 pr-11 text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-charcoal transition"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink transition"
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-charcoal hover:bg-charcoal-2 text-white font-medium rounded-btn py-3 shadow-card active:translate-y-px transition disabled:opacity-50 disabled:pointer-events-none mt-8"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Signing in...
-              </>
-            ) : (
-              'Sign In'
-            )}
-          </button>
-        </form>
-      </div>
-    </div>
+    <AuthShell
+      role="admin"
+      mode="login"
+      title="Admin portal"
+      subtitle="Sign in to manage the Ads2Pub network."
+      error={error}
+    >
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Field
+          label="Email address"
+          type="email"
+          required
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="admin@ads2pub.com"
+        />
+        <PasswordField
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Your password"
+        />
+        <button type="submit" disabled={loading} className="btn btn-lg w-full bg-charcoal text-on-dark hover:bg-charcoal-2">
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+    </AuthShell>
   )
 }

@@ -1,0 +1,50 @@
+[
+  {
+    "localPath": "public/images/auth/publisher-traffic-analytics-graph.webp",
+    "originalUrl": "https://cdn.stocksnap.io/img-thumbs/960w/89AZTB8E5H.jpg",
+    "landingPage": "https://stocksnap.io/photo/google-analytics-89AZTB8E5H",
+    "source": "StockSnap via Openverse",
+    "creator": "Negative Space",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution": "\"Google Analytics\" by Negative Space, CC0 1.0 (no credit required)",
+    "query": "laptop graph",
+    "section": "auth photo panel: publisher login/signup"
+  },
+  {
+    "localPath": "public/images/auth/advertiser-campaign-reports-laptop.webp",
+    "originalUrl": "https://cdn.stocksnap.io/img-thumbs/960w/PHE63L27S6.jpg",
+    "landingPage": "https://stocksnap.io/photo/business-working-PHE63L27S6",
+    "source": "StockSnap via Openverse",
+    "creator": "Marc Chouinard",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution": "\"Business Working\" by Marc Chouinard, CC0 1.0 (no credit required)",
+    "query": "laptop graph",
+    "section": "auth photo panel: advertiser login/signup"
+  },
+  {
+    "localPath": "public/images/auth/traffic-live-stats-dashboard.webp",
+    "originalUrl": "https://cdn.stocksnap.io/img-thumbs/960w/UA9F6JGXXM.jpg",
+    "landingPage": "https://stocksnap.io/photo/analytics-charts-UA9F6JGXXM",
+    "source": "StockSnap via Openverse",
+    "creator": "Negative Space",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution": "\"Analytics Charts\" by Negative Space, CC0 1.0 (no credit required)",
+    "query": "laptop graph",
+    "section": "auth photo panel: traffic login/signup"
+  },
+  {
+    "localPath": "public/images/auth/admin-network-reports-laptop.webp",
+    "originalUrl": "https://cdn.stocksnap.io/img-thumbs/960w/DUAHA1V312.jpg",
+    "landingPage": "https://stocksnap.io/photo/macbook-laptop-DUAHA1V312",
+    "source": "StockSnap via Openverse",
+    "creator": "Marc Chouinard",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution": "\"Macbook Laptop\" by Marc Chouinard, CC0 1.0 (no credit required)",
+    "query": "laptop graph",
+    "section": "auth photo panel: admin login"
+  }
+]
