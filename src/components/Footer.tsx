@@ -1,8 +1,15 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
+import { Landmark } from "lucide-react";
 import Logo from "@/components/Logo";
 import { InstallAppButton } from "@/components/PwaManager";
+
+// Only the methods the platform actually takes (advertiser deposits + publisher/traffic payouts):
+// UPI, INR bank transfer, USDT. See depositRequestSchema in src/lib/validators.ts and src/lib/payoutMethods.ts.
+const BADGE =
+  "flex h-[58px] items-center justify-center gap-2 rounded-[7px] border border-rule bg-paper px-2 sm:min-w-[88px] sm:px-3 transition duration-200 hover:border-rule-strong motion-safe:hover:-translate-y-0.5";
 
 const COLUMNS = [
   {
@@ -77,7 +84,24 @@ export default function Footer() {
           </nav>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 px-2 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-3 px-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-semibold text-ink">Payouts &amp; deposits via</p>
+          <ul aria-label="Payment methods" className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <li className={BADGE} title="UPI">
+              <Image src="/brand/payments/upi.svg" alt="UPI" width={64} height={23} className="h-auto w-16" />
+            </li>
+            <li className={`${BADGE} flex-col gap-1 sm:flex-row sm:gap-2`} title="Bank transfer (INR)">
+              <Landmark className="h-5 w-5 text-ink-2" aria-hidden />
+              <span className="text-[11px] font-semibold text-ink sm:text-xs">Bank transfer</span>
+            </li>
+            <li className={BADGE} title="USDT">
+              <Image src="/brand/payments/tether-usdt.svg" alt="" width={24} height={24} className="h-6 w-6" />
+              <span className="text-xs font-semibold text-ink">USDT</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-3 border-t border-rule px-2 pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             &copy; {new Date().getFullYear()} Ads2Pub. All rights reserved. Built by{" "}
             <a href="https://zenviqdigital.in" target="_blank" rel="noopener noreferrer" className="font-medium text-ink hover:underline">
