@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/banners.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
@@ -13,7 +14,9 @@
     "test:conversions": "tsx ./scripts/acceptance-conversions.ts",
     "test:prd": "tsx ./scripts/acceptance-prd.ts",
     "postinstall": "prisma generate",
-    "test:advertiser": "tsx ./scripts/acceptance-advertiser.ts"
+    "test:advertiser": "tsx ./scripts/acceptance-advertiser.ts",
+    "banners": "node scripts/banners.mjs",
+    "test:banners": "node scripts/banners.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

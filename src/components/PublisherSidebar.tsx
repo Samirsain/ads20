@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Wallet,
   MessageSquare,
+  Code2,
   LogOut,
   Menu,
   X,
@@ -21,6 +22,7 @@ import BalanceBadge from '@/components/BalanceBadge'
 const navItems = [
   { href: '/publisher/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
   { href: '/publisher/links', label: 'My Links', shortLabel: 'Links', icon: Link2 },
+  { href: '/publisher/website-ads', label: 'Website Ads', shortLabel: 'Ads', icon: Code2 },
   { href: '/publisher/leaderboard', label: 'Leaderboard', shortLabel: 'Ranks', icon: Trophy },
   { href: '/publisher/support', label: 'Support Chat', shortLabel: 'Chat', icon: MessageSquare },
   { href: '/publisher/earnings', label: 'Earnings', shortLabel: 'Earn', icon: TrendingUp },

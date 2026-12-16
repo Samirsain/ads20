@@ -23,6 +23,7 @@ async function main() {
   const clicks = await prisma.click.deleteMany()
   const conversions = await prisma.conversion.deleteMany()
   const pubWithdrawals = await prisma.pubWithdrawal.deleteMany()
+  await prisma.bannerDailyStat.deleteMany()
   const trackingLinks = await prisma.trackingLink.deleteMany()
   const publishers = await prisma.publisher.deleteMany()
 

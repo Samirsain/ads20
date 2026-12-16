@@ -34,23 +34,24 @@ model Publisher {
 }
 
 model TrackingLink {
-  id          String       @id @default(cuid())
-  publisherId String
-  publisher   Publisher    @relation(fields: [publisherId], references: [id])
-  name        String       @default("Untitled Link")
-  uniqueCode  String       @unique
-  targetUrl   String
-  linkType    String       @default("direct")
-  clicks      Int          @default(0)
-  isActive    Boolean      @default(true)
-  isDeleted   Boolean      @default(false)
-  conversions Conversion[]
-  clickEvents Click[]
+  id               String            @id @default(cuid())
+  publisherId      String
+  publisher        Publisher         @relation(fields: [publisherId], references: [id])
+  name             String            @default("Untitled Link")
+  uniqueCode       String            @unique
+  targetUrl        String
+  linkType         String            @default("direct")
+  clicks           Int               @default(0)
+  isActive         Boolean           @default(true)
+  isDeleted        Boolean           @default(false)
+  conversions      Conversion[]
+  clickEvents      Click[]
   // Set when the publisher promotes an advertiser campaign; null = default partner offer.
-  campaignId  String?
-  campaign    Campaign?    @relation(fields: [campaignId], references: [id])
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @default(now()) @updatedAt
+  campaignId       String?
+  campaign         Campaign?         @relation(fields: [campaignId], references: [id])
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @default(now()) @updatedAt
+  bannerDailyStats BannerDailyStat[]
 
   @@index([publisherId, isDeleted, createdAt])
   @@index([campaignId])
@@ -563,4 +564,19 @@ model LeaderboardReward {
   @@unique([type, periodStart])
   @@index([publisherId, creditedAt])
   @@index([status])
+}
+
+// Website banner views counted by a2p.js (banner at least 50% on screen for 1 second).
+// One row per link per IST day. Counts only: impressions never credit or charge anyone.
+model BannerDailyStat {
+  id             String       @id @default(cuid())
+  trackingLinkId String
+  trackingLink   TrackingLink @relation(fields: [trackingLinkId], references: [id])
+  publisherId    String
+  date           String // IST YYYY-MM-DD
+  impressions    Int          @default(0)
+  uniqueVisitors Int          @default(0) // first view per browser per link per IST day
+
+  @@unique([trackingLinkId, date])
+  @@index([publisherId, date])
 }
