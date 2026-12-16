@@ -1,5 +1,7 @@
 # Website Ads (a2p.js) guide
 
+Kisi agent ko banners lagane ka kaam dena hai? Zip ke saath `BANNER-AGENT-TASK.md` do aur bolo: "Read BANNER-AGENT-TASK.md in the ads20 repo and complete it with this zip".
+
 Publishers apni website ke `<head>` mein ek line lagate hain aur Ads2Pub ke banners unke visitors ko dikhte hain. Banner pe click publisher ke tracking link (`/t/<code>`) se jaata hai. Isliye clicks, conversions, settlement aur payout wahi purane system se chalte hain. Views (impressions) sirf gine jaate hain, unpe paisa nahi milta.
 
 ## Banners kaise add karein
