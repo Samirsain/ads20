@@ -1,18 +1,14 @@
 {
   "300x250": [
-    "/creatives/300x250/300x250-paisawin-v1.gif",
-    "/creatives/300x250/300x250-paisawin-v2.gif"
+    "/creatives/300x250/paisawin-300x250.png"
   ],
   "728x90": [
-    "/creatives/728x90/728x90-paisawin-v1.gif",
-    "/creatives/728x90/728x90-paisawin-v2.gif"
+    "/creatives/728x90/paisawin-728x90.png"
   ],
   "320x50": [
-    "/creatives/320x50/320x50-paisawin-v1.gif",
-    "/creatives/320x50/320x50-paisawin-v2.gif"
+    "/creatives/320x50/paisawin-320x50.png"
   ],
   "300x600": [
-    "/creatives/300x600/300x600-paisawin-v1.gif",
-    "/creatives/300x600/300x600-paisawin-v2.gif"
+    "/creatives/300x600/paisawin-300x600.png"
   ]
 }
