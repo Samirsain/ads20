@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { jwtVerify } from 'jose'
+import { ADMIN_SESSION_VERSION } from '@/lib/adminSession'
 
 // Dev fallbacks are public in this repo; in production a missing secret
 // rejects every token instead of accepting forgeable ones.
@@ -9,7 +10,9 @@ function secretOrDevDefault(value: string | undefined, devDefault: string): stri
   return process.env.NODE_ENV === 'production' ? null : devDefault
 }
 
-const ADMIN_SECRET = secretOrDevDefault(process.env.JWT_SECRET_ADMIN, 'default_admin_secret_key_32_chars_min')
+const ADMIN_SECRET = process.env.JWT_SECRET_ADMIN
+  ? `${process.env.JWT_SECRET_ADMIN}:${ADMIN_SESSION_VERSION}`
+  : secretOrDevDefault(undefined, 'default_admin_secret_key_32_chars_min')
 const PUBLISHER_SECRET = secretOrDevDefault(process.env.JWT_SECRET_PUBLISHER, 'default_publisher_secret_key_32_chars_min')
 const TRAFFIC_SECRET = secretOrDevDefault(process.env.JWT_SECRET_TRAFFIC, 'default_traffic_secret_key_32_chars_min')
 const ADVERTISER_BASE = process.env.JWT_SECRET_PUBLISHER || process.env.JWT_SECRET_ADMIN

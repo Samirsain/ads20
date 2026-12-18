@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken'
+import { ADMIN_SESSION_VERSION } from './adminSession'
 
 export type Role = 'admin' | 'publisher' | 'traffic' | 'advertiser'
 
@@ -27,7 +28,7 @@ export interface TokenPayload {
 // Read per call, not at import, so `next build` never needs the secrets.
 function getSecret(role: Role): string {
   const secret = process.env[SECRET_ENV[role]]
-  if (secret) return secret
+  if (secret) return role === 'admin' ? `${secret}:${ADMIN_SESSION_VERSION}` : secret
   if (role === 'advertiser') {
     const base = process.env.JWT_SECRET_PUBLISHER || process.env.JWT_SECRET_ADMIN
     if (base) return `${base}:advertiser`
