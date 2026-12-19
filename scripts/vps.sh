@@ -201,7 +201,8 @@ deploy() {
   as_app ln -s "$BASE/shared/ads2pub.env" "$rel/.env"
   (
     cd "$rel"
-    limited npm ci --no-audit --no-fund
+    # Not npm ci: the lock file is written on Windows and lacks some Linux-only optional packages.
+    limited npm install --no-audit --no-fund
     limited env NODE_OPTIONS=--max-old-space-size=2048 npm run build
     rm -rf .next/cache/webpack
   )
