@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { redis } from '@/lib/redis'
 import { parseUserAgent } from '@/lib/device'
+import { getAppUrl } from '@/lib/appUrl'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -21,7 +22,8 @@ export async function GET(
     })
 
     if (!trafficLink || !trafficLink.isActive || trafficLink.isDeleted) {
-      return NextResponse.redirect(new URL('/', request.url))
+      // Not request.url: behind a self-hosted proxy its origin is https://localhost:<port>
+      return NextResponse.redirect(new URL('/', getAppUrl(request)))
     }
 
     const country =
@@ -104,6 +106,6 @@ export async function GET(
     return response
   } catch (error) {
     console.error('[traffic redirect error]', error)
-    return NextResponse.redirect(new URL('/', request.url))
+    return NextResponse.redirect(new URL('/', getAppUrl(request)))
   }
 }
