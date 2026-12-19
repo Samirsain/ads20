@@ -175,6 +175,9 @@ $(sed 's/.*/    set_real_ip_from &;/' <<< "$cf")
     location / {
         proxy_pass http://ads2pub;
         proxy_http_version 1.1;
+        # Visitors often leave before the redirect arrives. Dropping the request then loses the click,
+        # because Next saves it only after the response ends.
+        proxy_ignore_client_abort on;
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-Host \$host;
         proxy_set_header X-Forwarded-Proto https;
