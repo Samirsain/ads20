@@ -27,8 +27,11 @@ export async function GET(
       request.headers.get('x-real-ip') ??
       '127.0.0.1'
 
-    const { allowed } = checkRateLimit(ip, 10, 60 * 60 * 1000)
-    if (!allowed) {
+    // Per link, because Indian mobile carriers put many visitors behind one IP (CGNAT); the wider
+    // cap stops one IP from cycling through links. Per link goes first so that hammering one
+    // link does not use up the shared cap for everyone else on that IP.
+    const hour = 60 * 60 * 1000
+    if (!checkRateLimit(`t:${ip}:${code}`, 10, hour).allowed || !checkRateLimit(`t:${ip}`, 100, hour).allowed) {
       return new Response('Too Many Requests', { status: 429 })
     }
 
