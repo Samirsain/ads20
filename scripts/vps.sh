@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Ads2Pub on a single Ubuntu 24.04 VPS: nginx -> next start (systemd) -> Supabase.
+# Ads2Pub on the shared Ubuntu 24.04 VPS "zenviq-bot": nginx -> next start (systemd) -> Supabase.
+# The server also runs PaisaX (pm2, port 3000, nginx site "paisax") and a Telegram bot, so this
+# only adds its own user, service, cron file and nginx site. It never touches system packages,
+# SSH, the firewall or the other sites.
 #
 #   bash vps.sh setup      once, as root. Needs these files in /root first:
 #                            ads2pub.env   production env (same keys as .env.example)
@@ -11,8 +14,8 @@
 #   ads2pub rollback       go back to the previous release
 #   ads2pub cron           run the leaderboard reward job now
 #
-# The domain must be proxied by Cloudflare: country targeting reads CF-IPCountry, and the firewall
-# only accepts web traffic from Cloudflare so visitors cannot forge that header or their IP.
+# The domain must be proxied by Cloudflare: country targeting reads CF-IPCountry, so nginx refuses
+# ads2pub.com requests that did not come through Cloudflare (they could forge that header).
 set -euo pipefail
 
 DOMAIN=ads2pub.com
@@ -20,12 +23,18 @@ REPO=https://github.com/Samirsain/ads20.git
 BRANCH=main
 BASE=/var/www/ads2pub
 APP_USER=ads2pub
-PORT=3000
+PORT=3001 # 3000 is PaisaX
+SITE=/etc/nginx/sites-available/ads2pub
 SELF=$(readlink -f "$0")
 
 say() { printf '\n== %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 as_app() { runuser -u "$APP_USER" -- env HOME="$BASE" "$@"; }
+# Builds run at low priority with a memory cap, so PaisaX and the bot keep running.
+limited() {
+  systemd-run --quiet --scope -p CPUWeight=20 -p MemoryHigh=1200M -p MemoryMax=1400M \
+    runuser -u "$APP_USER" -- env HOME="$BASE" "$@"
+}
 
 # 404 = app is up AND the database answered; a database failure gives 500.
 healthy() {
@@ -46,29 +55,12 @@ activate() { # $1 = release directory
 }
 
 setup() {
-  local f k cf range
+  local f k cf
+  for f in node npm git nginx openssl flock; do
+    command -v "$f" >/dev/null || die "$f is not installed"
+  done
   [ -s /root/ads2pub.env ] || [ -s "$BASE/shared/ads2pub.env" ] || die "/root/ads2pub.env is missing"
-
-  say "Packages"
-  export DEBIAN_FRONTEND=noninteractive
-  timedatectl set-timezone UTC # the cron time below is UTC
-  apt-get update -qq
-  apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold
-  apt-get install -y -qq curl ca-certificates git nginx ufw cron unattended-upgrades
-  if [[ "$(node -v 2>/dev/null || true)" != v24* ]]; then
-    curl -fsSL https://deb.nodesource.com/setup_24.x -o /root/nodesource.sh
-    bash /root/nodesource.sh
-    apt-get install -y -qq nodejs
-  fi
-
-  say "2 GB swap, so next build does not run out of memory"
-  if [[ "$(swapon --show)" != */swapfile* ]]; then
-    fallocate -l 2G /swapfile
-    chmod 600 /swapfile
-    mkswap /swapfile
-    swapon /swapfile
-    grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
-  fi
+  [ "$(date +%Z)" = UTC ] || die "the cron time below expects the server clock to be UTC"
 
   say "User, folders, secrets"
   id "$APP_USER" &>/dev/null || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin "$APP_USER"
@@ -104,6 +96,8 @@ Environment=NODE_ENV=production
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p $PORT
 Restart=always
 RestartSec=3
+# A leak here restarts Ads2Pub instead of starving PaisaX and the bot.
+MemoryMax=900M
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
@@ -111,42 +105,41 @@ ProtectSystem=full
 [Install]
 WantedBy=multi-user.target
 EOF
-  mkdir -p /etc/systemd/journald.conf.d
-  printf '[Journal]\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/ads2pub.conf
-  systemctl restart systemd-journald
   systemctl daemon-reload
   systemctl enable ads2pub
+  if [ "$SELF" != /usr/local/sbin/ads2pub ]; then install -m 755 "$SELF" /usr/local/sbin/ads2pub; fi
+
+  deploy
 
   say "Reward cron: 18:40 UTC = 00:10 IST, same as vercel.json"
-  if [ "$SELF" != /usr/local/sbin/ads2pub ]; then install -m 755 "$SELF" /usr/local/sbin/ads2pub; fi
   echo '40 18 * * * root /usr/local/sbin/ads2pub cron 2>&1 | logger -t ads2pub-cron' > /etc/cron.d/ads2pub
 
-  say "nginx"
+  say "nginx site"
   cf=$(curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6)
   cf=$(grep -E '^[0-9a-f.:]+/[0-9]+$' <<< "$cf")
   [ "$(wc -l <<< "$cf")" -ge 10 ] || die "could not read Cloudflare's IP list"
-  {
-    sed 's/.*/set_real_ip_from &;/' <<< "$cf"
-    echo 'real_ip_header CF-Connecting-IP;'
-  } > /etc/nginx/conf.d/cloudflare.conf
-  cat > /etc/nginx/sites-available/ads2pub <<EOF
+  cat > "$SITE" <<EOF
+# Written by scripts/vps.sh in the ads20 repo.
 # No query string in the log: postbacks can carry the secret in it.
-log_format noquery '\$remote_addr [\$time_iso8601] "\$request_method \$uri" \$status \$body_bytes_sent \$request_time';
+log_format ads2pub '\$remote_addr [\$time_iso8601] "\$request_method \$uri" \$status \$body_bytes_sent \$request_time';
+
+# 1 = the connection itself came from Cloudflare (or from this server, for testing)
+geo \$realip_remote_addr \$ads2pub_trusted {
+    default 0;
+    127.0.0.1 1;
+$(sed 's/.*/    & 1;/' <<< "$cf")
+}
 
 server {
-    listen 80 default_server;
-    listen [::]:80 default_server;
+    listen 80;
+    listen [::]:80;
+    server_name $DOMAIN www.$DOMAIN;
     access_log off;
     return 308 https://www.$DOMAIN\$request_uri;
 }
 server {
-    listen 443 ssl http2 default_server;
-    listen [::]:443 ssl http2 default_server;
-    ssl_reject_handshake on;
-}
-server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
+    listen 443 ssl;
+    listen [::]:443 ssl;
     server_name $DOMAIN;
     ssl_certificate $BASE/shared/origin.pem;
     ssl_certificate_key $BASE/shared/origin.key;
@@ -154,15 +147,18 @@ server {
     return 308 https://www.$DOMAIN\$request_uri;
 }
 server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
+    listen 443 ssl;
+    listen [::]:443 ssl;
     server_name www.$DOMAIN;
     ssl_certificate $BASE/shared/origin.pem;
     ssl_certificate_key $BASE/shared/origin.key;
-    access_log /var/log/nginx/access.log noquery;
+    access_log /var/log/nginx/ads2pub.log ads2pub;
     add_header Strict-Transport-Security "max-age=63072000" always;
     server_tokens off;
     client_max_body_size 2m;
+$(sed 's/.*/    set_real_ip_from &;/' <<< "$cf")
+    real_ip_header CF-Connecting-IP;
+    if (\$ads2pub_trusted = 0) { return 403; }
 
     location / {
         proxy_pass http://127.0.0.1:$PORT;
@@ -179,32 +175,13 @@ server {
     }
 }
 EOF
-  rm -f /etc/nginx/sites-enabled/default
-  ln -sfn /etc/nginx/sites-available/ads2pub /etc/nginx/sites-enabled/ads2pub
-  nginx -t
-  systemctl enable nginx
-  systemctl restart nginx
-
-  say "Firewall: SSH open, web only from Cloudflare"
-  ufw allow 22/tcp
-  while read -r range; do
-    ufw allow proto tcp from "$range" to any port 80,443
-  done <<< "$cf"
-  ufw --force enable
-
-  say "SSH"
-  if [ -s /root/.ssh/authorized_keys ]; then
-    # 00-: sshd keeps the first value it reads, so this must come before cloud-init's file
-    printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' \
-      > /etc/ssh/sshd_config.d/00-ads2pub.conf
-    sshd -t
-    systemctl reload ssh
-    echo "password login is now off, key login only"
-  else
-    echo "WARNING: no SSH key in /root/.ssh/authorized_keys, so password login stays ON"
+  # zz-: loads after "paisax", which must stay the default site for unknown hosts on port 443.
+  ln -sfn "$SITE" /etc/nginx/sites-enabled/zz-ads2pub
+  if ! nginx -t; then
+    rm /etc/nginx/sites-enabled/zz-ads2pub
+    die "nginx config is invalid, so the Ads2Pub site was not enabled"
   fi
-
-  deploy
+  systemctl reload nginx
 }
 
 deploy() {
@@ -214,6 +191,8 @@ deploy() {
   rel=$BASE/releases/$(date +%Y%m%d-%H%M%S)
   previous=$(readlink -f "$BASE/current" || true)
 
+  [ "$(df --output=avail -m "$BASE" | tail -n 1)" -gt 3000 ] || die "less than 3 GB of disk is free"
+
   say "Building $BRANCH in $rel"
   as_app git clone -q --depth 1 -b "$BRANCH" "$REPO" "$rel"
   # A failed build must not fill the disk; the live release is not touched before activate.
@@ -222,8 +201,8 @@ deploy() {
   as_app ln -s "$BASE/shared/ads2pub.env" "$rel/.env"
   (
     cd "$rel"
-    as_app npm ci --no-audit --no-fund
-    as_app nice -n 10 env NODE_OPTIONS=--max-old-space-size=2048 npm run build
+    limited npm ci --no-audit --no-fund
+    limited env NODE_OPTIONS=--max-old-space-size=2048 npm run build
     rm -rf .next/cache/webpack
   )
   trap - ERR
@@ -274,7 +253,7 @@ run_cron() {
 
 case "${1:-}" in
   setup | deploy | rollback | cron) ;;
-  *) sed -n '2,15p' "$SELF"; exit 1 ;;
+  *) sed -n '2,19p' "$SELF"; exit 1 ;;
 esac
 [ "$(id -u)" = 0 ] || die "run as root"
 cd / # the app user cannot read /root, and git refuses to run from an unreadable directory
