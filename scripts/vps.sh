@@ -93,6 +93,8 @@ Wants=network-online.target
 User=$APP_USER
 WorkingDirectory=$BASE/current
 Environment=NODE_ENV=production
+# A power cut leaves 0-byte cached images; one is enough to disable Next's image cache until restart.
+ExecStartPre=-/usr/bin/find .next/cache/images -type f -size 0 -delete
 ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p $PORT
 Restart=always
 RestartSec=3
