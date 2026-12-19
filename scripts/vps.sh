@@ -23,7 +23,9 @@ REPO=https://github.com/Samirsain/ads20.git
 BRANCH=main
 BASE=/var/www/ads2pub
 APP_USER=ads2pub
-PORT=3001 # 3000 is PaisaX
+# The live version runs on one of these, the next one starts on the other. 3000 is PaisaX.
+PORTS=(3001 3002)
+UPSTREAM=$BASE/shared/upstream.conf
 SITE=/etc/nginx/sites-available/ads2pub
 SELF=$(readlink -f "$0")
 
@@ -37,10 +39,10 @@ limited() {
 }
 
 # 404 = app is up AND the database answered; a database failure gives 500.
-healthy() {
+healthy() { # $1 = port
   local code=none
   for _ in $(seq 1 30); do
-    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://127.0.0.1:$PORT/t/vps-health-check" || true)
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://127.0.0.1:$1/t/vps-health-check" || true)
     [ "$code" = 404 ] && return 0
     sleep 1
   done
@@ -48,44 +50,50 @@ healthy() {
   return 1
 }
 
-activate() { # $1 = release directory
-  ln -sfn "$1" "$BASE/current.new"
-  mv -T "$BASE/current.new" "$BASE/current"
-  systemctl restart ads2pub
+live_port() {
+  local p
+  for p in "${PORTS[@]}"; do
+    if systemctl is-active -q "ads2pub@$p"; then echo "$p"; return; fi
+  done
 }
 
-setup() {
-  local f k cf
-  for f in node npm git nginx openssl flock; do
-    command -v "$f" >/dev/null || die "$f is not installed"
-  done
-  [ -s /root/ads2pub.env ] || [ -s "$BASE/shared/ads2pub.env" ] || die "/root/ads2pub.env is missing"
-  [ "$(date +%Z)" = UTC ] || die "the cron time below expects the server clock to be UTC"
+point_current() { ln -sfn "$1" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"; }
 
-  say "User, folders, secrets"
-  id "$APP_USER" &>/dev/null || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin "$APP_USER"
-  mkdir -p "$BASE/releases" "$BASE/shared"
-  chown "$APP_USER:$APP_USER" "$BASE" "$BASE/releases"
-  for f in ads2pub.env origin.pem origin.key; do
-    if [ -s "/root/$f" ]; then mv "/root/$f" "$BASE/shared/$f"; fi
-  done
-  if [ ! -s "$BASE/shared/origin.pem" ]; then
-    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$DOMAIN" \
-      -addext "subjectAltName=DNS:$DOMAIN,DNS:www.$DOMAIN" \
-      -keyout "$BASE/shared/origin.key" -out "$BASE/shared/origin.pem" 2>/dev/null
+# Starts release $1 beside the live one, moves nginx over once it is healthy, then stops the old
+# one. Until that point the old version keeps serving, so a bad release causes no downtime.
+activate() {
+  local old new=${PORTS[0]} before
+  old=$(live_port)
+  if [ "$old" = "$new" ]; then new=${PORTS[1]}; fi
+  before=$(readlink -f "$BASE/current" || true)
+  point_current "$1"
+  systemctl restart "ads2pub@$new" || true
+  if ! healthy "$new"; then
+    journalctl -u "ads2pub@$new" -n 40 --no-pager
+    systemctl stop "ads2pub@$new"
+    if [ -d "$before/.next" ]; then point_current "$before"; fi
+    return 1
   fi
-  sed -i 's/\r$//' "$BASE/shared/ads2pub.env"
-  chown root:root "$BASE"/shared/*
-  chmod 600 "$BASE"/shared/*
-  chown "$APP_USER:$APP_USER" "$BASE/shared/ads2pub.env"
-  for k in DATABASE_URL JWT_SECRET_ADMIN JWT_SECRET_PUBLISHER JWT_SECRET_TRAFFIC CRON_SECRET NEXT_PUBLIC_APP_URL; do
-    grep -qE "^$k=.+" "$BASE/shared/ads2pub.env" || die "$k is not set in $BASE/shared/ads2pub.env"
-  done
+  echo "server 127.0.0.1:$new;" > "$UPSTREAM"
+  if ! nginx -t; then
+    if [ -n "$old" ]; then echo "server 127.0.0.1:$old;" > "$UPSTREAM"; fi
+    systemctl stop "ads2pub@$new"
+    if [ -d "$before/.next" ]; then point_current "$before"; fi
+    return 1
+  fi
+  systemctl reload nginx
+  systemctl enable -q "ads2pub@$new"
+  if [ -n "$old" ]; then
+    sleep 5 # let requests nginx already sent to the old version finish
+    systemctl disable -q --now "ads2pub@$old"
+  fi
+}
 
+write_unit() {
   say "App service"
-  cat > /etc/systemd/system/ads2pub.service <<EOF
+  cat > /etc/systemd/system/ads2pub@.service <<EOF
 [Unit]
-Description=Ads2Pub (Next.js)
+Description=Ads2Pub (Next.js) on port %i
 After=network-online.target
 Wants=network-online.target
 
@@ -95,9 +103,11 @@ WorkingDirectory=$BASE/current
 Environment=NODE_ENV=production
 # A power cut leaves 0-byte cached images; one is enough to disable Next's image cache until restart.
 ExecStartPre=-/usr/bin/find .next/cache/images -type f -size 0 -delete
-ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p $PORT
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p %i
 Restart=always
 RestartSec=3
+# Next can hang on shutdown while it waits for open connections.
+TimeoutStopSec=20
 # A leak here restarts Ads2Pub instead of starving PaisaX and the bot.
 MemoryMax=900M
 NoNewPrivileges=true
@@ -108,14 +118,10 @@ ProtectSystem=full
 WantedBy=multi-user.target
 EOF
   systemctl daemon-reload
-  systemctl enable ads2pub
-  if [ "$SELF" != /usr/local/sbin/ads2pub ]; then install -m 755 "$SELF" /usr/local/sbin/ads2pub; fi
+}
 
-  deploy
-
-  say "Reward cron: 18:40 UTC = 00:10 IST, same as vercel.json"
-  echo '40 18 * * * root /usr/local/sbin/ads2pub cron 2>&1 | logger -t ads2pub-cron' > /etc/cron.d/ads2pub
-
+write_site() {
+  local cf
   say "nginx site"
   cf=$(curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6)
   cf=$(grep -E '^[0-9a-f.:]+/[0-9]+$' <<< "$cf")
@@ -130,6 +136,10 @@ geo \$realip_remote_addr \$ads2pub_trusted {
     default 0;
     127.0.0.1 1;
 $(sed 's/.*/    & 1;/' <<< "$cf")
+}
+
+upstream ads2pub {
+    include $UPSTREAM;
 }
 
 server {
@@ -163,7 +173,7 @@ $(sed 's/.*/    set_real_ip_from &;/' <<< "$cf")
     if (\$ads2pub_trusted = 0) { return 403; }
 
     location / {
-        proxy_pass http://127.0.0.1:$PORT;
+        proxy_pass http://ads2pub;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-Host \$host;
@@ -184,6 +194,45 @@ EOF
     die "nginx config is invalid, so the Ads2Pub site was not enabled"
   fi
   systemctl reload nginx
+}
+
+setup() {
+  local f k
+  for f in node npm git nginx openssl flock; do
+    command -v "$f" >/dev/null || die "$f is not installed"
+  done
+  [ -s /root/ads2pub.env ] || [ -s "$BASE/shared/ads2pub.env" ] || die "/root/ads2pub.env is missing"
+  [ "$(date +%Z)" = UTC ] || die "the cron time below expects the server clock to be UTC"
+
+  say "User, folders, secrets"
+  id "$APP_USER" &>/dev/null || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin "$APP_USER"
+  mkdir -p "$BASE/releases" "$BASE/shared"
+  chown "$APP_USER:$APP_USER" "$BASE" "$BASE/releases"
+  for f in ads2pub.env origin.pem origin.key; do
+    if [ -s "/root/$f" ]; then mv "/root/$f" "$BASE/shared/$f"; fi
+  done
+  if [ ! -s "$BASE/shared/origin.pem" ]; then
+    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$DOMAIN" \
+      -addext "subjectAltName=DNS:$DOMAIN,DNS:www.$DOMAIN" \
+      -keyout "$BASE/shared/origin.key" -out "$BASE/shared/origin.pem" 2>/dev/null
+  fi
+  sed -i 's/\r$//' "$BASE/shared/ads2pub.env"
+  chown root:root "$BASE"/shared/*
+  chmod 600 "$BASE"/shared/*
+  chown "$APP_USER:$APP_USER" "$BASE/shared/ads2pub.env"
+  for k in DATABASE_URL JWT_SECRET_ADMIN JWT_SECRET_PUBLISHER JWT_SECRET_TRAFFIC CRON_SECRET NEXT_PUBLIC_APP_URL; do
+    grep -qE "^$k=.+" "$BASE/shared/ads2pub.env" || die "$k is not set in $BASE/shared/ads2pub.env"
+  done
+
+  write_unit
+  if [ "$SELF" != /usr/local/sbin/ads2pub ]; then install -m 755 "$SELF" /usr/local/sbin/ads2pub; fi
+
+  deploy
+
+  say "Reward cron: 18:40 UTC = 00:10 IST, same as vercel.json"
+  echo '40 18 * * * root /usr/local/sbin/ads2pub cron 2>&1 | logger -t ads2pub-cron' > /etc/cron.d/ads2pub
+
+  write_site
 }
 
 deploy() {
@@ -211,15 +260,9 @@ deploy() {
   trap - ERR
 
   say "Switching"
-  activate "$rel"
-  if ! healthy; then
-    journalctl -u ads2pub -n 40 --no-pager
-    if [ -d "$previous/.next" ]; then
-      activate "$previous"
-      rm -rf "$rel"
-      die "new release is unhealthy, went back to $previous"
-    fi
-    die "app is unhealthy (log above)"
+  if ! activate "$rel"; then
+    rm -rf "$rel"
+    die "the new release is unhealthy (log above), the live one was not changed"
   fi
 
   # Keep only the new release and the one that was live before it (15 GB disk).
@@ -240,8 +283,7 @@ rollback() {
     if [ "$d" != "$live" ] && [ -f "$d/.next/BUILD_ID" ]; then previous=$d; fi
   done
   [ -n "$previous" ] || die "no other release to go back to"
-  activate "$previous"
-  healthy || die "$previous is unhealthy too: journalctl -u ads2pub -n 50"
+  activate "$previous" || die "$previous is unhealthy too, the live one was not changed"
   say "Live: $previous"
 }
 
@@ -250,7 +292,7 @@ run_cron() {
   secret=$(sed -nE 's/^CRON_SECRET=//p' "$BASE/shared/ads2pub.env" | tail -n 1 | sed -E "s/^[\"']//; s/[\"']\$//")
   # Header comes from stdin so the secret never shows in the process list.
   printf 'Authorization: Bearer %s\n' "$secret" |
-    curl -fsS --max-time 300 -H @- "http://127.0.0.1:$PORT/api/cron/leaderboard-rewards"
+    curl -fsS --max-time 300 -H @- "http://127.0.0.1:$(live_port)/api/cron/leaderboard-rewards"
   echo
 }
 
