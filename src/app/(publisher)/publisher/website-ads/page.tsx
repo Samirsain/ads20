@@ -90,7 +90,7 @@ export default function WebsiteAdsPage() {
   const link = links?.find((l) => l.id === linkId) ?? null
   const origin = link ? new URL(link.trackingUrl).origin : ''
   const headCode = link
-    ? `<script async src="${origin}/a2p.js" data-code="${link.uniqueCode}"${sticky ? '' : ' data-sticky="off"'}></script>`
+    ? `<script async src="${origin}/a2p.js" data-no-optimize="1" data-cfasync="false" data-code="${link.uniqueCode}"${sticky ? '' : ' data-sticky="off"'}></script>`
     : ''
 
   const linkRows = stats?.rows.filter((r) => r.trackingLinkId === linkId) ?? []

@@ -9,6 +9,8 @@ const creatives = Object.fromEntries(
   BANNER_SIZES.filter((s) => s.files.length > 0).map((s) => [s.size, s.files])
 )
 
+const ORIGIN = (process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://www.ads2pub.com').replace(/\/+$/, '')
+
 // ponytail: slots added after page load (SPAs) are not filled; expose window.a2p.fill() if a publisher needs it.
 const source = String.raw`/* Ads2Pub banner loader */
 (function () {
@@ -19,7 +21,9 @@ const source = String.raw`/* Ads2Pub banner loader */
   window.__a2p = 1;
   var code = me.getAttribute('data-code') || '';
   if (!/^[\w-]{1,64}$/.test(code)) return;
-  var base = me.src.replace(/\/a2p\.js.*$/, '');
+  // Cache plugins (LiteSpeed, WP Rocket) re-host this file on the publisher's domain, so the
+  // script's own src is only trusted when it still points at /a2p.js.
+  var base = /\/a2p\.js(\?|#|$)/.test(me.src) ? me.src.replace(/\/a2p\.js.*$/, '') : ${JSON.stringify(ORIGIN)};
 
   function count() {
     var unique = 1;
@@ -100,7 +104,7 @@ const source = String.raw`/* Ads2Pub banner loader */
     var x = document.createElement('button');
     x.type = 'button';
     x.setAttribute('aria-label', 'Close ad');
-    x.textContent = '×';
+    x.textContent = '\u00d7';
     x.style.cssText = 'position:absolute;right:8px;top:-26px;width:44px;height:26px;border:0;padding:0;border-radius:6px 6px 0 0;background:#fff;color:#333;font:20px/26px Arial,sans-serif;box-shadow:0 -2px 4px rgba(0,0,0,.12);cursor:pointer';
     x.onclick = function () {
       bar.parentNode.removeChild(bar);
