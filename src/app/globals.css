@@ -170,3 +170,39 @@ html:has(.team-dialog[open]) { overflow: clip; }
   100% { transform: translateY(-85.7143%); }
 }
 @media (prefers-reduced-motion: reduce) { .word-rotor-track { animation: none; } }
+
+/* ---------- Floating Telegram button (components/TelegramButton.tsx) ----------
+ * Telegram's own blue so it reads as Telegram at a glance. Icon-only circle on phones, pill from 640px.
+ * Sits above the dashboards' mobile bottom nav below 1024px. Motion: rises in once, a soft ring every few seconds. */
+.tg-fab {
+  position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 40;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 52px; height: 52px; border-radius: 999px;
+  color: #fff; text-decoration: none; font: 600 0.9375rem/1 var(--font-body); letter-spacing: 0.005em;
+  background: linear-gradient(135deg, #3BB8F3 0%, #229ED9 55%, #1A87C2 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 6px rgba(15,23,42,.12), 0 12px 28px -10px rgba(34,158,217,.6);
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms cubic-bezier(.2,.8,.2,1);
+  animation: tg-in 560ms cubic-bezier(.2,.8,.2,1) 700ms both;
+}
+.tg-fab::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  animation: tg-ring 3.6s ease-out 2s infinite;
+}
+.tg-fab:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 10px rgba(15,23,42,.14), 0 18px 34px -10px rgba(34,158,217,.7); }
+.tg-fab:active { transform: translateY(0) scale(.97); }
+.tg-fab:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #229ED9; }
+.tg-fab-icon { width: 24px; height: 24px; margin-left: -2px; transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.tg-fab:hover .tg-fab-icon { transform: translate(2px, -2px) rotate(-8deg); }
+.tg-fab-label { display: none; }
+@media (min-width: 640px) {
+  .tg-fab { width: auto; height: 48px; padding: 0 20px 0 15px; }
+  .tg-fab-label { display: inline; }
+}
+@media (min-width: 1024px) { .tg-fab { right: 24px; bottom: 24px; } }
+@keyframes tg-in { from { opacity: 0; transform: translateY(14px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes tg-ring {
+  0% { box-shadow: 0 0 0 0 rgba(34,158,217,.45); }
+  45%, 100% { box-shadow: 0 0 0 14px rgba(34,158,217,0); }
+}
+@media (prefers-reduced-motion: reduce) { .tg-fab, .tg-fab::before { animation: none; } }
+@media print { .tg-fab { display: none; } }

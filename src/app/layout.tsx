@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import PwaManager from "@/components/PwaManager";
+import TelegramButton from "@/components/TelegramButton";
 import "./globals.css";
 
 // Locked type system (design-upgread.md §7): Manrope for headings, Inter for everything else.
@@ -67,6 +68,7 @@ export default function RootLayout({
         {/* Marks the page as scripted before first paint: reveal motion only hides content when JS can show it again. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         {children}
+        <TelegramButton />
         <PwaManager />
       </body>
     </html>
