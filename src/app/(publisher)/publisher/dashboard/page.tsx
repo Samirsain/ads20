@@ -70,6 +70,8 @@ function settlementLabel(status: string) {
     case 'SETTLED':
     case 'LEGACY_SETTLED':
       return { text: 'Settled', cls: 'badge-success' }
+    case 'CREDITED':
+      return { text: 'Credited to wallet', cls: 'badge-success' }
     case 'PENDING_SETTLEMENT':
       return { text: 'Pending settlement', cls: 'badge-warning' }
     case 'EXCEPTION':
@@ -127,7 +129,7 @@ export default function PublisherDashboard() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">Dashboard</h1>
-          <p className="mt-1 text-sm text-ink-2">Traffic, earnings and payouts in IST. Today&apos;s traffic settles tomorrow.</p>
+          <p className="mt-1 text-sm text-ink-2">Traffic, earnings and payouts in IST. Registration earnings reach your wallet instantly.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={fetchDashboard} disabled={loading} className="btn btn-secondary">
@@ -196,7 +198,7 @@ export default function PublisherDashboard() {
         </section>
 
         <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-[20px] border border-rule bg-rule min-[420px]:grid-cols-2 lg:col-span-7">
-          <Metric label="Today's earnings" value={money(data?.todayEarnings ?? 0, 4)} hint={`${data?.todayDate ?? 'Today'} IST · settles tomorrow`} loading={loading} />
+          <Metric label="Today's earnings" value={money(data?.todayEarnings ?? 0, 4)} hint={`${data?.todayDate ?? 'Today'} IST · credited instantly`} loading={loading} />
           <Metric
             label="Yesterday's earnings"
             value={money(data?.yesterdayEarnings ?? 0, 4)}

@@ -25,6 +25,7 @@ interface ConvGroupRow {
   day: string
   count: bigint | number
   earnings: string | number | null
+  unsettled: bigint | number
 }
 
 export async function GET(request: NextRequest) {
@@ -71,7 +72,8 @@ export async function GET(request: NextRequest) {
           "publisherId",
           to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS count,
-          COALESCE(SUM("amount"), 0)::text AS earnings
+          COALESCE(SUM("amount"), 0)::text AS earnings,
+          COUNT(*) FILTER (WHERE "creditedAt" IS NULL AND "settlementId" IS NULL)::bigint AS unsettled
         FROM "Conversion"
         WHERE ${Prisma.join(convConds, ' AND ')}
         GROUP BY 1, 2
@@ -91,7 +93,7 @@ export async function GET(request: NextRequest) {
     const convMap = new Map(
       convGroups.map((r) => [
         `${r.publisherId}|${r.day}`,
-        { count: Number(r.count), earnings: Number(r.earnings ?? 0) },
+        { count: Number(r.count), earnings: Number(r.earnings ?? 0), unsettled: Number(r.unsettled) },
       ])
     )
     const settlementMap = new Map(
@@ -124,7 +126,11 @@ export async function GET(request: NextRequest) {
           earnings: actualEarnings,
           settlementStatus:
             settlementMap.get(`${publisherId}|${date}`) ??
-            (actualEarnings > 0 ? 'PENDING_SETTLEMENT' : 'NONE'),
+            (actualEarnings <= 0
+              ? 'NONE'
+              : convMap.get(key)?.unsettled
+                ? 'PENDING_SETTLEMENT'
+                : 'CREDITED'),
         }
       })
       .filter((r): r is NonNullable<typeof r> => r !== null)

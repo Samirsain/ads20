@@ -13,6 +13,7 @@
     "db:seed:trial": "tsx ./prisma/seed-trial.ts",
     "test:conversions": "tsx ./scripts/acceptance-conversions.ts",
     "test:prd": "tsx ./scripts/acceptance-prd.ts",
+    "test:registration-wallet": "tsx ./scripts/acceptance-registration-wallet.ts",
     "postinstall": "prisma generate",
     "test:advertiser": "tsx ./scripts/acceptance-advertiser.ts",
     "banners": "node scripts/banners.mjs",

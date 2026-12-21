@@ -141,16 +141,28 @@ async function main() {
   assert.equal(dashToday.status, 200)
   const dashData = dashToday.json!.data as Record<string, unknown>
   assert.equal(Number(dashData.todayEarnings), 10)
-  assert.equal(Number(dashData.availableBalance), 0, 'Today earnings must NOT be prematurely withdrawable')
+  // Registrations credit the wallet instantly (owner decision 2026-12-21, lib/registrationCredit.ts).
+  assert.equal(Number(dashData.availableBalance), 10, "Today's registration must be in the wallet instantly")
   assertNoConversionData(dashToday.json, [todayUid], 'publisher/dashboard')
 
-  // Attempting to withdraw today's earnings prematurely must fail
+  // $10 is below the $15 minimum, so a $15 withdrawal must still fail
   const prematureWithdraw = await api('/api/publisher/withdraw', {
     token: pubAToken,
     body: { amount: 15, walletAddress: 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb', network: 'TRC20' },
   })
   assert.equal(prematureWithdraw.status, 400)
-  pass('2. Tracking regression, publisher privacy, and today earnings cannot withdraw prematurely')
+
+  // Reject it again (admin review) so the settlement maths below starts from a $0 wallet.
+  const todayConv = await prisma.conversion.findUniqueOrThrow({ where: { externalUserId: todayUid } })
+  const rejectToday = await api('/api/admin/conversions', {
+    method: 'PATCH',
+    token: adminToken,
+    body: { conversionId: todayConv.id, valid: false, reason: 'PRD test isolation' },
+  })
+  assert.equal(rejectToday.status, 200)
+  const pubAfterRejectToday = await prisma.publisher.findUniqueOrThrow({ where: { id: pubAId } })
+  assert.equal(Number(pubAfterRejectToday.walletBalance), 0, 'Admin reject takes the instant credit back')
+  pass('2. Tracking regression, publisher privacy, instant registration credit and admin reversal')
 
   // ── 4. Next-Day Settlement & Idempotency ──────────────────────────────────
   const today = todayIST()
@@ -487,6 +499,13 @@ async function main() {
     assertNoConversionData(res.json, [todayUid], "publisher/leaderboard")
     return res.json!.data as { entries: BoardRow[]; me: BoardRow | null }
   }
+  // Re-approve today's registration (rejected in section 2 for the settlement maths): it counts again.
+  const approveToday = await api('/api/admin/conversions', {
+    method: 'PATCH',
+    token: adminToken,
+    body: { conversionId: todayConv.id, valid: true, reason: 'PRD test: restore for leaderboard' },
+  })
+  assert.equal(approveToday.status, 200)
   const before = await readBoard()
   const pubABefore = before.entries.find((e) => e.displayName.includes(run) && !e.isMe)!
   assert.ok(pubABefore.earnings > 0, "Pub A has verified earnings today")

@@ -36,7 +36,7 @@ export interface FinancialSummary {
   todayValidClicks: number
   todayEarnings: number
   yesterdayEarnings: number
-  yesterdaySettlementStatus: 'SETTLED' | 'LEGACY_SETTLED' | 'PENDING_SETTLEMENT' | 'EXCEPTION' | 'NONE'
+  yesterdaySettlementStatus: 'SETTLED' | 'LEGACY_SETTLED' | 'CREDITED' | 'PENDING_SETTLEMENT' | 'EXCEPTION' | 'NONE'
   availableBalance: number
   pendingPayment: number
   totalPaid: number
@@ -87,7 +87,7 @@ export async function getAccountFinancialSummary(
       }),
       prisma.conversion.findMany({
         where: { publisherId: accountId, isValid: true, createdAt: yesterdayBounds },
-        select: { amount: true },
+        select: { amount: true, creditedAt: true, settlementId: true },
       }),
       prisma.dailySettlement.findUnique({
         where: {
@@ -128,8 +128,11 @@ export async function getAccountFinancialSummary(
     let yesterdayStatus: FinancialSummary['yesterdaySettlementStatus'] = 'NONE'
     if (yesterdaySettlement) {
       yesterdayStatus = yesterdaySettlement.status as FinancialSummary['yesterdaySettlementStatus']
-    } else if (yesterdayMicros > 0n) {
+    } else if (yesterdayRows.some((r) => !r.creditedAt && !r.settlementId)) {
       yesterdayStatus = 'PENDING_SETTLEMENT'
+    } else if (yesterdayMicros > 0n) {
+      // Registrations credited instantly (lib/registrationCredit.ts): nothing left to settle.
+      yesterdayStatus = 'CREDITED'
     }
 
     return {
@@ -310,7 +313,8 @@ export async function runNextDaySettlement(opts: {
 
       const [unsettledPub, unsettledTraffic] = await Promise.all([
         tx.conversion.findMany({
-          where: { settlementId: null, isValid: true, createdAt: cutoff },
+          // creditedAt rows already went straight to the wallet (lib/registrationCredit.ts).
+          where: { settlementId: null, creditedAt: null, isValid: true, createdAt: cutoff },
           select: { id: true, publisherId: true, amount: true, createdAt: true },
         }),
         tx.trafficEarning.findMany({

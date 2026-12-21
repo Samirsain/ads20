@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { postbackBodySchema, type PostbackBody } from '@/lib/validators'
 import { maskSecret, recordConversionEvent, type ConversionEventInput } from '@/lib/postbackLog'
+import { creditRegistrationInTx, getRegistrationRate } from '@/lib/registrationCredit'
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -121,8 +122,6 @@ async function creditPublisher(
     return { ...attributed, outcome: 'DUPLICATE', reason: 'duplicate', conversionId: existing.id }
   }
 
-  const earnConfig = await prisma.globalConfig.findUnique({ where: { key: 'pub_earn_amount' } })
-  const earnAmount = parseFloat(earnConfig?.value ?? '0.05')
   const reason = p.click_id && !clickId ? 'credited (click_id not found)' : 'credited'
 
   try {
@@ -133,32 +132,14 @@ async function creditPublisher(
           trackingLinkId: link.id,
           clickId,
           externalUserId: p.uid,
-          amount: earnAmount,
-          status: 'CONFIRMED',
+          amount: await getRegistrationRate(tx, link.publisherId),
+          status: 'CREDITED',
           isValid: true,
         },
       })
-      const pub = await tx.publisher.findUniqueOrThrow({
-        where: { id: link.publisherId },
-        select: { walletBalance: true, reservedBalance: true },
-      })
-      // Next-day settlement: today's valid earnings accrue in Today's Earnings and
-      // are settled into available walletBalance on the following IST calendar day.
-      await tx.ledgerTransaction.create({
-        data: {
-          accountType: 'PUBLISHER',
-          accountId: link.publisherId,
-          entryType: 'EARNING_ACCRUED',
-          direction: 'MEMO',
-          amount: created.amount,
-          balanceAfter: pub.walletBalance,
-          reservedAfter: pub.reservedBalance,
-          referenceType: 'CONVERSION',
-          referenceId: created.id,
-          idempotencyKey: `accrual:CONVERSION:${created.id}`,
-          note: 'Validated conversion accrued (eligible for next-day IST settlement)',
-        },
-      })
+      // Instant credit: the registration's earning lands in walletBalance now, with its
+      // ledger entry, in this same transaction (externalUserId is unique, so once only).
+      await creditRegistrationInTx(tx, created)
       await tx.conversionEvent.create({
         data: { ...meta, ...attributed, outcome: 'CREDITED', reason, conversionId: created.id },
       })
@@ -169,7 +150,7 @@ async function creditPublisher(
       outcome: 'CREDITED',
       reason,
       conversionId: conversion.id,
-      credited: earnAmount,
+      credited: Number(conversion.amount),
       logged: true,
     }
   } catch (error) {

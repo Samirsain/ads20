@@ -234,7 +234,8 @@ async function main() {
   const dash = await api('/api/publisher/dashboard', { token: A.token })
   const earnings = await api('/api/publisher/earnings', { token: A.token })
   const links = await api('/api/publisher/links', { token: A.token })
-  assert.equal(Number(dash.json.data.walletBalance), 0) // next-day IST settlement: not withdrawable today
+  // Registrations credit the wallet instantly (owner decision 2026-12-21).
+  assert.equal(Number(dash.json.data.walletBalance), +(2 * earn).toFixed(2))
   assert.equal(dash.json.data.totalImpressions, 2)
   assert.equal(dash.json.data.currentCpm, 20) // clamp(2 conv / 2 imp × 100) = 20
   assert.equal(dash.json.data.todayEarnings, +(2 * earn).toFixed(2))

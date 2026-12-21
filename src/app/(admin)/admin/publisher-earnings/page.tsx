@@ -289,6 +289,7 @@ const formatDate = (dateStr: string) =>
 const SETTLEMENT: Record<string, { label: string; tone: string }> = {
   SETTLED: { label: 'Settled', tone: 'bg-success-subtle text-success' },
   LEGACY_SETTLED: { label: 'Settled', tone: 'bg-success-subtle text-success' },
+  CREDITED: { label: 'Credited', tone: 'bg-success-subtle text-success' },
   PENDING_SETTLEMENT: { label: 'Pending', tone: 'bg-paper-3 text-ink-2' },
   PENDING_VALIDATION: { label: 'Validating', tone: 'bg-paper-3 text-ink-2' },
   EXCEPTION: { label: 'Exception', tone: 'bg-error-subtle text-error' },

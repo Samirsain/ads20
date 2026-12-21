@@ -11,6 +11,15 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react'
+import WalletHistory, { type WalletHistoryPage } from '@/components/WalletHistory'
+
+// Stable loader for the wallet history list (the publisher's own ledger).
+async function loadWalletHistory(page: number): Promise<WalletHistoryPage> {
+  const res = await fetch(`/api/publisher/wallet-history?page=${page}&limit=20`)
+  const json = await res.json()
+  if (!res.ok || !json.success) throw new Error(json.error || 'Could not load wallet history')
+  return json.data
+}
 
 interface DayData {
   date: string
@@ -45,6 +54,8 @@ function settlementBadge(status: string) {
     case 'SETTLED':
     case 'LEGACY_SETTLED':
       return { text: 'Settled', cls: 'bg-success-subtle border-success/30 text-success' }
+    case 'CREDITED':
+      return { text: 'Credited', cls: 'bg-success-subtle border-success/30 text-success' }
     case 'ACCRUING_TODAY':
       return { text: 'Accruing Today (Next-Day)', cls: 'bg-accent-subtle border-accent-soft text-accent' }
     case 'PENDING_SETTLEMENT':
@@ -151,7 +162,7 @@ export default function PublisherEarningsPage() {
               ${Number(data?.availableBalance ?? 0).toFixed(2)}
             </p>
           )}
-          <p className="text-xs text-muted mt-1">Settled &amp; withdrawable</p>
+          <p className="text-xs text-muted mt-1">Withdrawable balance</p>
         </div>
 
         <div className="bg-paper border border-accent-soft rounded-card p-5">
@@ -166,7 +177,7 @@ export default function PublisherEarningsPage() {
               ${Number(data?.todayEarnings ?? 0).toFixed(4)}
             </p>
           )}
-          <p className="text-xs text-muted mt-1">Settles tomorrow (IST)</p>
+          <p className="text-xs text-muted mt-1">Registrations credit instantly</p>
         </div>
 
         <div className="bg-paper border border-success/30 rounded-card p-5">
@@ -350,8 +361,10 @@ export default function PublisherEarningsPage() {
         )}
       </div>
 
+      <WalletHistory load={loadWalletHistory} />
+
       <div className="p-4 rounded-btn bg-accent-subtle border border-accent-soft text-accent text-xs">
-        <strong>Next-Day Settlement Policy:</strong> Today&apos;s validated earnings accrue in real time and become available for withdrawal the next calendar day (IST). Payouts are processed daily between <strong>12:00 PM – 2:00 PM IST</strong> once your available balance reaches <strong>$15.00</strong>.
+        <strong>Wallet Credit Policy:</strong> Earnings from valid registrations are added to your wallet instantly. Campaign earnings become available the next calendar day (IST). Payouts are processed daily between <strong>12:00 PM – 2:00 PM IST</strong> once your available balance reaches <strong>$15.00</strong>.
       </div>
     </div>
   )

@@ -23,6 +23,8 @@ model Publisher {
   walletBalance        Decimal               @default(0) @db.Decimal(12, 4)
   // Funds reserved in active withdrawal requests (PENDING / APPROVED / PROCESSING / UNCERTAIN).
   reservedBalance      Decimal               @default(0) @db.Decimal(12, 4)
+  // Admin-set USD earning per valid registration; null = global pub_earn_amount.
+  registrationRate     Decimal?              @db.Decimal(12, 4)
   isActive             Boolean               @default(true)
   trackingLinks        TrackingLink[]
   conversions          Conversion[]
@@ -72,6 +74,9 @@ model Conversion {
   isValid        Boolean      @default(true)
   settlementId   String?
   settledAt      DateTime?
+  // Set when a registration was credited straight to walletBalance (lib/registrationCredit.ts).
+  // Next-day settlement skips these rows; null = settled the old way (or campaign rows).
+  creditedAt     DateTime?
   // Set on publisher revenue-share rows from billed campaign visits (externalUserId = cmp_<clickId>).
   // Null = a partner registration (lead). Lead counts filter on campaignId = null.
   campaignId     String?

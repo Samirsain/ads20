@@ -24,6 +24,7 @@ import {
   Megaphone,
   Target,
   Trophy,
+  Coins,
 } from 'lucide-react'
 
 const navItems = [
@@ -39,6 +40,7 @@ const navItems = [
   { href: '/admin/leaderboard', label: 'Leaderboard', icon: Trophy },
   { href: '/admin/conversions', label: 'Conversions', icon: Activity },
   { href: '/admin/publisher-earnings', label: 'Pub Earnings', icon: BarChart2 },
+  { href: '/admin/registration-wallet', label: 'Registration Wallet', icon: Coins },
   { href: '/admin/earnings', label: 'Traffic Earnings', icon: BarChart3 },
   { href: '/admin/team', label: 'Leadership Team', icon: UsersRound },
   { href: '/admin/settings', label: 'Settings', icon: Settings },

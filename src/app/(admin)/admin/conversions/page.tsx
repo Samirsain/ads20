@@ -19,6 +19,8 @@ interface ConversionRow {
   clickId: string | null
   amount: string
   status: string
+  isValid: boolean
+  creditedAt: string | null
   createdAt: string
   publisher: { id: string; name: string; email: string }
   trackingLink: { id: string; uniqueCode: string; targetUrl: string }
@@ -132,6 +134,32 @@ export default function AdminConversionsPage() {
       setLoading(false)
     }
   }, [filters, page])
+
+  // Reject reverses the registration's wallet credit; approve credits it again (lib/registrationCredit.ts).
+  const [actingId, setActingId] = useState<string | null>(null)
+  const setValidity = async (c: ConversionRow, valid: boolean) => {
+    const what = valid
+      ? `$${c.amount} will be credited to ${c.publisher.name}'s wallet.`
+      : `$${c.amount} will be taken back from ${c.publisher.name}'s wallet.`
+    const reason = window.prompt(`${valid ? 'Approve' : 'Reject'} registration ${c.externalUserId}? ${what} Reason:`)
+    if (reason === null) return
+    if (reason.trim().length < 3) return alert('Give a reason of at least 3 characters.')
+    setActingId(c.id)
+    try {
+      const res = await fetch('/api/admin/conversions', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversionId: c.id, valid, reason: reason.trim() }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) throw new Error(json.error || 'Update failed')
+      await load()
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Update failed')
+    } finally {
+      setActingId(null)
+    }
+  }
 
   const loadEvents = useCallback(async () => {
     setEventsLoading(true)
@@ -332,7 +360,7 @@ export default function AdminConversionsPage() {
           loading={loading}
           empty={!data || data.conversions.length === 0}
           emptyText={hasFilters ? 'No conversions match these filters' : 'No conversions recorded yet'}
-          columns={['Registered at', 'Publisher', 'Link', 'Registration ref', 'Click ID', 'Payout', 'Status', 'Conversion ID']}
+          columns={['Registered at', 'Publisher', 'Link', 'Registration ref', 'Click ID', 'Payout', 'Status', 'Conversion ID', 'Action']}
           footer={data && <Pager pagination={data.pagination} onPage={setPage} disabled={loading} />}
         >
           {data?.conversions.map((c) => (
@@ -360,13 +388,32 @@ export default function AdminConversionsPage() {
               </td>
               <td className="px-5 py-4 font-mono text-xs text-ink">{c.externalUserId}</td>
               <td className="px-5 py-4 font-mono text-xs text-ink-2">{c.clickId ?? '—'}</td>
-              <td className="px-5 py-4 font-mono text-ink">${Number(c.amount).toFixed(2)}</td>
+              <td className="px-5 py-4 font-mono text-ink">${Number(c.amount).toFixed(4).replace(/0{1,2}$/, '')}</td>
               <td className="px-5 py-4">
-                <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border bg-success-subtle border-success/30 text-success">
-                  {c.status}
+                <span
+                  className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                    c.isValid
+                      ? 'bg-success-subtle border-success/30 text-success'
+                      : 'bg-error-subtle border-error/30 text-error'
+                  }`}
+                >
+                  {c.isValid ? 'CREDITED' : 'REJECTED'}
                 </span>
               </td>
               <td className="px-5 py-4 font-mono text-xs text-muted">{c.id}</td>
+              <td className="px-5 py-4">
+                <button
+                  onClick={() => setValidity(c, !c.isValid)}
+                  disabled={actingId === c.id}
+                  className={`px-3 py-1.5 rounded-btn text-xs font-semibold border transition disabled:opacity-50 ${
+                    c.isValid
+                      ? 'bg-error-subtle border-error/30 text-error hover:bg-error hover:text-white'
+                      : 'bg-success-subtle border-success/30 text-success hover:bg-success hover:text-white'
+                  }`}
+                >
+                  {actingId === c.id ? 'Saving…' : c.isValid ? 'Reject' : 'Approve'}
+                </button>
+              </td>
             </tr>
           ))}
         </TableShell>

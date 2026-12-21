@@ -23,6 +23,7 @@ interface ConvDayAgg {
   day: string
   actions: bigint | number
   earnings: string | number | null
+  unsettled: bigint | number
 }
 
 export async function GET(request: NextRequest) {
@@ -46,7 +47,8 @@ export async function GET(request: NextRequest) {
         SELECT
           to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
           COUNT(*)::bigint AS actions,
-          COALESCE(SUM("amount"), 0)::text AS earnings
+          COALESCE(SUM("amount"), 0)::text AS earnings,
+          COUNT(*) FILTER (WHERE "creditedAt" IS NULL AND "settlementId" IS NULL)::bigint AS unsettled
         FROM "Conversion"
         WHERE "publisherId" = ${publisherId}
           AND "isValid" = true
@@ -63,7 +65,10 @@ export async function GET(request: NextRequest) {
       clickAgg.map((r) => [r.day, { total: Number(r.total), valid: Number(r.valid) }])
     )
     const convByDate = new Map(
-      convAgg.map((r) => [r.day, { actions: Number(r.actions), earnings: Number(r.earnings ?? 0) }])
+      convAgg.map((r) => [
+        r.day,
+        { actions: Number(r.actions), earnings: Number(r.earnings ?? 0), unsettled: Number(r.unsettled) },
+      ])
     )
     const settlementMap = new Map(settlements.map((s) => [s.settlementDate, s.status]))
     const today = todayIST()
@@ -81,7 +86,10 @@ export async function GET(request: NextRequest) {
 
         let settlementStatus = settlementMap.get(date) ?? 'NONE'
         if (settlementStatus === 'NONE' && earnings > 0) {
-          settlementStatus = date === today ? 'ACCRUING_TODAY' : 'PENDING_SETTLEMENT'
+          // Instantly credited registrations leave nothing to settle.
+          settlementStatus = !convByDate.get(date)?.unsettled
+            ? 'CREDITED'
+            : date === today ? 'ACCRUING_TODAY' : 'PENDING_SETTLEMENT'
         }
 
         // Action counts feed cpmRate only — never returned to publishers.

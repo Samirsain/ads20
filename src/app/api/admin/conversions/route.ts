@@ -2,6 +2,8 @@ import { prisma } from '@/lib/prisma'
 import type { Prisma } from '@prisma/client'
 import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { paginationSchema } from '@/lib/validators'
+import { z } from 'zod'
+import { RegistrationStateError, setRegistrationValidity } from '@/lib/registrationCredit'
 import { APP_TIMEZONE, dateIn, dayRange, startOfDay } from '@/lib/appTime'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -62,6 +64,8 @@ export async function GET(request: NextRequest) {
           clickId: true,
           amount: true,
           status: true,
+          isValid: true,
+          creditedAt: true,
           createdAt: true,
           publisher: { select: { id: true, name: true, email: true } },
           trackingLink: { select: { id: true, uniqueCode: true, targetUrl: true } },
@@ -158,6 +162,33 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error('[admin/conversions]', error)
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+const validitySchema = z.object({
+  conversionId: z.string().min(1).max(64),
+  valid: z.boolean(),
+  reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(300),
+})
+
+// PATCH /api/admin/conversions { conversionId, valid, reason }
+// Reject (valid=false) reverses the registration's wallet credit; approve (valid=true) credits it again.
+export async function PATCH(request: NextRequest) {
+  const admin = getAdminFromRequest(request)
+  if (!admin) return unauthorizedResponse()
+  const parsed = validitySchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
+  }
+  try {
+    const result = await setRegistrationValidity({ ...parsed.data, admin })
+    return NextResponse.json({ success: true, data: result })
+  } catch (error) {
+    if (error instanceof RegistrationStateError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 409 })
+    }
+    console.error('[admin/conversions PATCH]', error)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }
