@@ -152,7 +152,15 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     if (!getAdminFromRequest(request)) return unauthorizedResponse()
-    await prisma.adCreative.deleteMany({ where: { id: request.nextUrl.searchParams.get('id') ?? '' } })
+    const id = request.nextUrl.searchParams.get('id') ?? ''
+    // A packaged creative remains in the public catalog. Disable its record so
+    // it cannot accidentally return through the static fallback.
+    const packaged = await prisma.adCreative.findUnique({ where: { id }, select: { image: true } })
+    if (packaged?.image.startsWith('/creatives/')) {
+      await prisma.adCreative.update({ where: { id }, data: { isActive: false } })
+    } else {
+      await prisma.adCreative.deleteMany({ where: { id } })
+    }
     clearCreativeCache()
     return NextResponse.json({ success: true })
   } catch (error) {

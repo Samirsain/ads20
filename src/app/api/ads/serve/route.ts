@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
   if (!checkRateLimit(`serve:${ip}`, 1200, 60 * 60 * 1000).allowed) return json({ ads: [] })
   if (!(await linkIsLive(code))) return json({ ads: [] })
 
-  const { creatives, off } = await liveCreatives()
+  const { creatives, off, managedFiles } = await liveCreatives()
   if (off.has(format.key)) return json({ ads: [] })
 
   // Sticky picks its size from the screen; every other banner format has a fixed size.
@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
   }
 
   // No admin creative fits: banners fall back to the static files from public/creatives.
-  const files = size ? STATIC.get(size) : undefined
+  const files = size ? STATIC.get(size)?.filter((file) => !managedFiles.has(file)) : undefined
   if (format.kind === 'BANNER' && files?.length) {
     const banner = pickStaticBanner(files, recent)
     if (banner) return json({ size, ads: [{ id: '', ...banner, title: '', body: '', cta: '', cap: 0 }] })

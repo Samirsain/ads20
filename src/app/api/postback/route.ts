@@ -132,11 +132,11 @@ async function creditPublisher(
   if (status !== GAME_COMPLETED && status !== REGISTRATION_PENDING) {
     return { ...attributed, outcome: 'REJECTED', reason: 'game completion required' }
   }
-  const pending = await prisma.conversionEvent.upsert({
-    where: { id: pendingId },
-    create: { id: pendingId, ...meta, ...attributed, outcome: 'PENDING', reason: 'awaiting verified game completion' },
-    update: {},
+  await prisma.conversionEvent.createMany({
+    data: [{ id: pendingId, ...meta, ...attributed, outcome: 'PENDING', reason: 'awaiting verified game completion' }],
+    skipDuplicates: true,
   })
+  const pending = await prisma.conversionEvent.findUniqueOrThrow({ where: { id: pendingId } })
   if (pending.trackingLinkId !== link.id) {
     return { ...attributed, outcome: 'REJECTED', reason: 'registration belongs to a different link' }
   }

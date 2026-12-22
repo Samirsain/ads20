@@ -423,9 +423,9 @@ export default function AdminAdsPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <button aria-label={`Delete ${c.name}`} className="p-2 text-muted hover:text-error" onClick={() => remove(c)}>
+                        {!c.id.startsWith('static_') && <button aria-label={`Delete ${c.name}`} className="p-2 text-muted hover:text-error" onClick={() => remove(c)}>
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

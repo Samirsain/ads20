@@ -59,7 +59,10 @@ export function pickCreatives<T extends Candidate>(
     const fresh = pool.filter((c) => !recent.has(c.id))
     const tier = fresh.length ? fresh : pool
     const newAdv = tier.filter((c) => !used.has(c.advertiser))
-    const draw = newAdv.length ? newAdv : tier
+    const eligible = newAdv.length ? newAdv : tier
+    // Once every fitting creative has been seen, start with the oldest seen.
+    const oldest = fresh.length ? undefined : Array.from(recent).reverse().find((id) => eligible.some((c) => c.id === id))
+    const draw = oldest ? eligible.filter((c) => c.id === oldest) : eligible
     let r = rand() * draw.reduce((s, c) => s + c.weight, 0)
     const chosen = draw.find((c) => (r -= c.weight) < 0) ?? draw[draw.length - 1]
     out.push(chosen)
@@ -70,10 +73,14 @@ export function pickCreatives<T extends Candidate>(
 }
 
 // Static banners share the browser's recent history, without acquiring a database creative ID.
+export function staticBannerId(img: string) {
+  return `static_${createHash('sha256').update(img).digest('hex').slice(0, 24)}`
+}
+
 export function pickStaticBanner(files: string[], recent: Set<string>, rand = Math.random) {
   const banners = files.map((img) => ({
     img,
-    rotationId: `static_${createHash('sha256').update(img).digest('hex').slice(0, 24)}`,
+    rotationId: staticBannerId(img),
   }))
   const fresh = banners.filter((banner) => !recent.has(banner.rotationId))
   if (fresh.length) return fresh[Math.floor(rand() * fresh.length)]
@@ -111,14 +118,15 @@ export type LiveCreative = Candidate & {
 
 // ponytail: per-instance 30s cache, so an admin change or a campaign running out of budget shows
 // up within 30 seconds; /t re-checks the campaign on every click, so billing is never stale.
-let cache: { at: number; creatives: LiveCreative[]; off: Set<string> } | null = null
+let cache: { at: number; creatives: LiveCreative[]; off: Set<string>; managedFiles: Set<string> } | null = null
 
 /** Active creatives whose campaign (if any) can pay for a visit right now, plus disabled formats. */
 export async function liveCreatives() {
   if (cache && Date.now() - cache.at < 30_000) return cache
-  const [rows, off] = await Promise.all([
+  const [rows, off, managed] = await Promise.all([
     prisma.adCreative.findMany({ where: { isActive: true }, select: creativeSelect }),
     prisma.globalConfig.findUnique({ where: { key: FORMATS_OFF_KEY } }),
+    prisma.adCreative.findMany({ where: { image: { startsWith: '/creatives/' } }, select: { image: true } }),
   ])
   const creatives = rows
     // Targeting is checked per visitor in pickCreatives; here only status, budget and funds.
@@ -140,7 +148,7 @@ export async function liveCreatives() {
   try {
     offList = JSON.parse(off?.value ?? '[]')
   } catch {}
-  cache = { at: Date.now(), creatives, off: new Set(offList) }
+  cache = { at: Date.now(), creatives, off: new Set(offList), managedFiles: new Set(managed.map((row) => row.image)) }
   return cache
 }
 
