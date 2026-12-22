@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client'
 import { postbackBodySchema, type PostbackBody } from '@/lib/validators'
 import { maskSecret, recordConversionEvent, type ConversionEventInput } from '@/lib/postbackLog'
 import { creditRegistrationInTx, getRegistrationRate } from '@/lib/registrationCredit'
-import { timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -13,12 +13,12 @@ export const dynamic = 'force-dynamic'
 // nothing. Accepted only outside production while no secret is configured.
 const PUBLIC_DEFAULT_SECRETS = ['your-postback-secret-key-for-dev', 'pw_secret_changeme']
 
-// Values a sender may put in `status` for a completed registration. A missing
-// status counts as success: the callback is only meant to fire after one.
 const SUCCESS_STATUSES = new Set([
   'success', 'successful', 'completed', 'complete', 'registered',
-  'approved', 'confirmed', 'ok', '1', 'true',
+  'approved', 'confirmed', 'ok', '1', 'true', 'game_completed',
 ])
+const GAME_COMPLETED = 'game_completed'
+const REGISTRATION_PENDING = 'registration_pending'
 
 type Meta = Pick<ConversionEventInput, 'source' | 'secretHint' | 'ip'>
 
@@ -62,7 +62,7 @@ async function processPostback(p: PostbackBody, meta: Meta): Promise<Outcome> {
     return { ...base, outcome: 'REJECTED', reason: 'Invalid secret', secretMatched: false }
   }
 
-  if (p.status && !SUCCESS_STATUSES.has(p.status.toLowerCase())) {
+  if (p.status && p.status.toLowerCase() !== REGISTRATION_PENDING && !SUCCESS_STATUSES.has(p.status.toLowerCase())) {
     return { ...base, secretMatched: true, outcome: 'REJECTED', reason: `registration not successful (status=${p.status})` }
   }
 
@@ -84,6 +84,9 @@ async function processPostback(p: PostbackBody, meta: Meta): Promise<Outcome> {
   if (!type) return { ...ok, outcome: 'REJECTED', reason: 'link not found' }
 
   const resolved = { ...p, code }
+  if (type === 'traffic' && p.status?.toLowerCase() === REGISTRATION_PENDING) {
+    return { ...ok, linkType: type, outcome: 'REJECTED', reason: 'game completion required' }
+  }
   return type === 'publisher'
     ? creditPublisher(resolved, { ...ok, linkType: type }, meta)
     : creditTraffic(resolved, { ...ok, linkType: type }, meta)
@@ -120,6 +123,25 @@ async function creditPublisher(
   })
   if (existing) {
     return { ...attributed, outcome: 'DUPLICATE', reason: 'duplicate', conversionId: existing.id }
+  }
+
+  // The initial authenticated signup fixes attribution without creating an earning.
+  // Repeated callbacks for the same user reuse the same durable pending record.
+  const pendingId = `signup_${createHash('sha256').update(p.uid).digest('hex')}`
+  const status = p.status?.toLowerCase()
+  if (status !== GAME_COMPLETED && status !== REGISTRATION_PENDING) {
+    return { ...attributed, outcome: 'REJECTED', reason: 'game completion required' }
+  }
+  const pending = await prisma.conversionEvent.upsert({
+    where: { id: pendingId },
+    create: { id: pendingId, ...meta, ...attributed, outcome: 'PENDING', reason: 'awaiting verified game completion' },
+    update: {},
+  })
+  if (pending.trackingLinkId !== link.id) {
+    return { ...attributed, outcome: 'REJECTED', reason: 'registration belongs to a different link' }
+  }
+  if (status === REGISTRATION_PENDING) {
+    return { ...attributed, outcome: 'PENDING', reason: 'awaiting verified game completion', logged: true }
   }
 
   const reason = p.click_id && !clickId ? 'credited (click_id not found)' : 'credited'
@@ -285,7 +307,9 @@ async function handlePostback(payload: unknown, source: 'GET' | 'POST', request:
   }
 
   return NextResponse.json(
-    event.outcome === 'CREDITED'
+    event.outcome === 'PENDING'
+      ? { success: true, pending: true, credited: 0 }
+      : event.outcome === 'CREDITED'
       ? { success: true, credited }
       : { success: false, reason: event.reason },
     { status: 200 }

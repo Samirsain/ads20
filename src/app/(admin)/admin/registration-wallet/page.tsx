@@ -16,6 +16,7 @@ interface Row {
   effectiveRate: string
   validRegistrations: number
   rejectedRegistrations: number
+  pendingRegistrations: number
   credited: string
   reversed: string
   netCredited: string
@@ -24,7 +25,7 @@ interface Row {
 
 interface Report {
   globalRate: string
-  totals: { validRegistrations: number; rejectedRegistrations: number; netCredited: string }
+  totals: { validRegistrations: number; rejectedRegistrations: number; pendingRegistrations: number; netCredited: string }
   rows: Row[]
 }
 
@@ -136,7 +137,7 @@ export default function AdminRegistrationWalletPage() {
             Registration Wallet
           </h1>
           <p className="text-ink-2 mt-1">
-            Per-publisher registration rate (USD). Valid registrations credit the publisher&apos;s wallet instantly.
+            Per-publisher registration rate (USD). Verified game completions credit the publisher&apos;s wallet instantly.
           </p>
         </div>
         <div className="flex gap-2">
@@ -158,7 +159,8 @@ export default function AdminRegistrationWalletPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <Stat label="Pending first game" value={report?.totals.pendingRegistrations.toLocaleString() ?? '—'} />
         <Stat label="Valid registrations" value={report?.totals.validRegistrations.toLocaleString() ?? '—'} />
         <Stat label="Rejected registrations" value={report?.totals.rejectedRegistrations.toLocaleString() ?? '—'} />
         <Stat label="Net credited to wallets" value={report ? usd(report.totals.netCredited) : '—'} />
@@ -197,6 +199,7 @@ export default function AdminRegistrationWalletPage() {
               <th className="px-4 py-3">Publisher</th>
               <th className="px-4 py-3">Rate per registration</th>
               <th className="px-4 py-3 text-right">Valid</th>
+              <th className="px-4 py-3 text-right">Pending game</th>
               <th className="px-4 py-3 text-right">Rejected</th>
               <th className="px-4 py-3 text-right">Net credited</th>
               <th className="px-4 py-3 text-right">Wallet balance</th>
@@ -206,7 +209,7 @@ export default function AdminRegistrationWalletPage() {
           <tbody className="divide-y divide-rule">
             {loading && !report
               ? Array.from({ length: 4 }).map((_, i) => (
-                  <tr key={i}><td colSpan={7} className="px-4 py-4"><div className="h-5 bg-paper-3 rounded animate-pulse" /></td></tr>
+                  <tr key={i}><td colSpan={8} className="px-4 py-4"><div className="h-5 bg-paper-3 rounded animate-pulse" /></td></tr>
                 ))
               : rows.map((r) => {
                   const draft = rateDraft[r.publisherId]
@@ -250,6 +253,7 @@ export default function AdminRegistrationWalletPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono">{r.validRegistrations.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-right font-mono">{r.pendingRegistrations.toLocaleString()}</td>
                       <td className="px-4 py-3 text-right font-mono text-error">{r.rejectedRegistrations.toLocaleString()}</td>
                       <td className="px-4 py-3 text-right font-mono text-success">{usd(r.netCredited, 4)}</td>
                       <td className={`px-4 py-3 text-right font-mono ${Number(r.walletBalance) < 0 ? 'text-error' : 'text-ink'}`}>

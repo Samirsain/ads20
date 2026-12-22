@@ -81,7 +81,7 @@ function assertNoConversionData(json: unknown, uids: string[], label: string) {
   for (const { path, value } of walk(json)) {
     const key = path.split('.').pop() ?? ''
     assert.ok(
-      !/conver|lead|externalUserId|registration|clickId/i.test(key),
+      path === '$.data.registrationProgress' || !/conver|lead|externalUserId|registration|clickId/i.test(key),
       `${label}: publisher response exposes "${path}"`
     )
     if (typeof value === 'string') {
@@ -156,7 +156,7 @@ async function main() {
     return r.json.data.every((l: any) => l.clicks === 1)
   }, 'click counters')
 
-  const postback = (body: Record<string, string>) => api('/api/postback', { body: { secret: SECRET, ...body } })
+  const postback = (body: Record<string, string>) => api('/api/postback', { body: { secret: SECRET, status: 'game_completed', ...body } })
   const conversionsFor = async (query: string) => {
     const r = await api(`/api/admin/conversions?${query}`, { token: admin })
     assert.equal(r.status, 200)
@@ -268,7 +268,7 @@ async function main() {
   assert.equal((await api('/api/admin/conversions', { token: A.token })).status, 401)
   assert.equal((await api('/api/admin/postback-log', { token: A.token })).status, 401)
   assert.equal((await api('/api/admin/conversions')).status, 401)
-  pass('7. publisher APIs expose no lead data (admin link view does); admin APIs reject publisher tokens')
+  pass('7. publisher APIs expose aggregate registration progress without personal lead data; admin APIs reject publisher tokens')
 
   // ── 8. Admin filters: publisher, link, date, search ──────────────────────
   const today = (await conversionsFor('')).today as string

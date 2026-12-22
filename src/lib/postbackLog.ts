@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 
-export type ConversionOutcome = 'CREDITED' | 'DUPLICATE' | 'REJECTED'
+export type ConversionOutcome = 'CREDITED' | 'DUPLICATE' | 'REJECTED' | 'PENDING'
 
 export type ConversionEventInput = {
   source: 'GET' | 'POST'

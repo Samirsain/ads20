@@ -6,7 +6,7 @@ import type { NextRequest } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 
-const OUTCOMES = ['CREDITED', 'DUPLICATE', 'REJECTED']
+const OUTCOMES = ['CREDITED', 'DUPLICATE', 'REJECTED', 'PENDING']
 
 // GET /api/admin/postback-log?outcome=REJECTED&page=1&limit=25
 // Audit trail of conversion callbacks. Read-only: audit rows are never deleted.

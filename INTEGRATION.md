@@ -1,9 +1,9 @@
 # PaisaWin Integration Guide
 
 How PaisaWin (or any partner site) reports successful registrations to Ads2Pub.
-Each registration is counted once, as a lead on the exact link the visitor came
-through. Lead counts and details are visible **only in the Admin Panel**
-(Admin → Conversions, Admin → Links); publishers never see lead counts or details.
+Every attributed registration is tracked against its original link. The publisher
+dashboard shows aggregate registration progress, and individual audit records are
+available to admins.
 
 ## 1. Tracking flow
 
@@ -17,9 +17,10 @@ through. Lead counts and details are visible **only in the Admin Panel**
 
 3. **PaisaWin must store `ref` and `click_id`** (e.g. in the session or on the pending
    user record) and keep them through the whole registration journey.
-4. **Only after the registration has fully succeeded**, PaisaWin's server calls the
-   postback endpoint below — once per registered user. Do not call it on page visits,
-   OTP sends, failed or abandoned registrations.
+4. On successful signup, send `status=registration_pending` to record attribution with zero credit.
+5. When the backend verifies the first completed game, send `status=game_completed` using the
+   same user ID and link. Only this callback can credit a publisher reward. Opening a game page,
+   logging in, or starting a game without completing it does not qualify. A completed win or loss qualifies.
 
 ## 2. Postback endpoint
 
@@ -34,7 +35,7 @@ Content-Type: application/json
 | `uid`      | yes      | PaisaWin's unique registration reference (user ID). **One `uid` is counted once, ever** — retries are safe. Max 191 chars. |
 | `secret`   | yes      | Shared postback secret (Admin → Settings → Postback API Secret Token). Server-to-server only — never expose it in browser code. |
 | `click_id` | recommended | The `click_id` received on the landing URL. Stored on the conversion for attribution. If sent, it must belong to the same link or the event is rejected. |
-| `status`   | optional | Omit for a successful registration. If sent, it must be one of `success`, `completed`, `registered`, `approved`, `confirmed`, `ok`, `1`, `true`; anything else (`failed`, `pending`, …) is logged and **not** counted. |
+| `status`   | required for publisher credit | `registration_pending` records signup without credit; `game_completed` credits the first verified completed game. |
 | `type`     | optional | `publisher` or `traffic`. Auto-detected from `code` when omitted. |
 
 Example:
@@ -42,7 +43,7 @@ Example:
 ```bash
 curl -X POST https://<ads2pub-domain>/api/postback \
   -H "Content-Type: application/json" \
-  -d '{"code":"A1B2C3D4E5","uid":"PW-987654","click_id":"Xk3...","secret":"<postback-secret>"}'
+  -d '{"code":"A1B2C3D4E5","uid":"PW-987654","click_id":"Xk3...","status":"game_completed","secret":"<postback-secret>"}'
 ```
 
 ### GET alternative
@@ -50,7 +51,7 @@ curl -X POST https://<ads2pub-domain>/api/postback \
 For panels that can only fire a URL:
 
 ```http
-GET https://<ads2pub-domain>/api/postback?code=A1B2C3D4E5&uid=PW-987654&click_id=Xk3...&secret=<postback-secret>
+GET https://<ads2pub-domain>/api/postback?code=A1B2C3D4E5&uid=PW-987654&click_id=Xk3...&status=game_completed&secret=<postback-secret>
 ```
 
 Aliases: `code` (`ref`, `ref_code`, `subid`, `sub_id`), `uid` (`user_id`, `userid`,
@@ -61,7 +62,8 @@ are accepted too. Prefer POST: GET URLs (including the secret) end up in access 
 
 | HTTP | Body | Meaning | Retry? |
 |------|------|---------|--------|
-| 200 | `{"success":true,"credited":0.05}` | Conversion recorded. | No |
+| 200 | `{"success":true,"pending":true,"credited":0}` | Signup recorded, awaiting game completion. | No |
+| 200 | `{"success":true,"credited":0.10}` | Verified conversion recorded (amount follows publisher rate). | No |
 | 200 | `{"success":false,"reason":"duplicate"}` | This `uid` was already counted. | No |
 | 200 | `{"success":false,"reason":"Invalid secret"}` | Wrong / missing secret. | No — fix config |
 | 200 | `{"success":false,"reason":"link not found"}` | Unknown `code`. | No |

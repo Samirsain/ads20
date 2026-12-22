@@ -13,7 +13,7 @@ import { prisma } from '@/lib/prisma'
 
 type Tx = Prisma.TransactionClient
 
-export const DEFAULT_REGISTRATION_RATE = '0.05'
+export const DEFAULT_REGISTRATION_RATE = '0.10'
 
 /** USD earned per valid registration for this publisher: own rate, else the global pub_earn_amount. */
 export async function getRegistrationRate(tx: Tx, publisherId: string): Promise<Prisma.Decimal> {

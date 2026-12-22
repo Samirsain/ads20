@@ -1,6 +1,6 @@
 // Run: npx tsx scripts/check-ad-rotation.ts   (no database needed)
 import assert from 'node:assert/strict'
-import { pickCreatives, visitorBrowser, type Candidate } from '../src/lib/adServe'
+import { pickCreatives, pickStaticBanner, visitorBrowser, type Candidate } from '../src/lib/adServe'
 
 const c = (id: string, advertiser: string, extra: Partial<Candidate> = {}): Candidate => ({
   id, advertiser, weight: 1, targetCountry: 'ALL', targetDevice: 'ALL', targetBrowser: 'ALL', ...extra,
@@ -8,6 +8,17 @@ const c = (id: string, advertiser: string, extra: Partial<Candidate> = {}): Cand
 const v = { country: 'IN', device: 'ANDROID' as const, browser: 'CHROME' }
 const none = new Set<string>()
 const list = [c('a', 'x'), c('b', 'x'), c('c', 'y'), c('d', 'house', { targetCountry: 'US' }), c('e', 'z', { targetDevice: 'IOS' })]
+
+// Static banners cycle through every variant before repeating, using the same recent history.
+const files = ['one.jpg', 'two.gif', 'three.png', 'four.jpg']
+let recentStatic: string[] = []
+const seen: string[] = []
+for (let i = 0; i < 8; i++) {
+  const banner = pickStaticBanner(files, new Set(recentStatic), () => 0)!
+  seen.push(banner.img)
+  recentStatic = [banner.rotationId, ...recentStatic.filter((id) => id !== banner.rotationId)]
+}
+assert.deepEqual(seen, [...files, ...files])
 
 // Targeting: d (US only) and e (iOS only) never reach an Indian Android visitor
 for (let i = 0; i < 200; i++) {

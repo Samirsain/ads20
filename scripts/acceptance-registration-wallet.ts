@@ -92,16 +92,25 @@ async function main() {
   assert.equal((await api('/api/admin/registration-wallet', { method: 'PATCH', body: { publisherId: A.id, registrationRate: '1' } })).status, 401)
   pass('admin sets a USD rate per publisher (validated, admin only)')
 
-  const postback = (code: string, uid: string) => api('/api/postback', { body: { secret: SECRET, code, uid } })
+  const postback = (code: string, uid: string, status = 'game_completed') => api('/api/postback', { body: { secret: SECRET, code, uid, status } })
   const fire = async (p: { code: string }, n: number, tag: string) => {
     for (let i = 0; i < n; i++) assert.equal((await postback(p.code, `${tag}-${run}-${i}`)).status, 200)
   }
+  const pendingUid = `a-${run}-0`
+  const pending = await postback(A.code, pendingUid, 'registration_pending')
+  assert.equal(pending.json.pending, true)
+  await postback(A.code, pendingUid, 'registered')
+  assert.equal((await balance(A.id)).toFixed(4), '0.0000', 'signup alone never credits the wallet')
+  const pendingReport = await api('/api/publisher/dashboard', { token: A.token })
+  assert.equal(pendingReport.json.data.registrationProgress.pending, 1)
   await fire(A, 10, 'a')
   await fire(B, 10, 'b')
   await fire(C, 10, 'c')
   assert.equal((await balance(A.id)).toFixed(4), '0.1000')
   assert.equal((await balance(B.id)).toFixed(4), '0.2000')
   assert.equal((await balance(C.id)).toFixed(4), '0.5000')
+  const completedReport = await api('/api/publisher/dashboard', { token: A.token })
+  assert.equal(completedReport.json.data.registrationProgress.pending, 0)
   pass('10 registrations each credit 10 x rate to the wallet instantly')
 
   // ── Once only: a repeat and a concurrent burst of the same registration ──

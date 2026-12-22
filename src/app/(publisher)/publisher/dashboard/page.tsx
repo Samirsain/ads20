@@ -65,6 +65,7 @@ interface DashboardData {
   dailySeries?: DailyPoint[]
   publisherId: string
   referralCount: number
+  registrationProgress: { total: number; pending: number; verified: number; rewards: number }
 }
 
 function settlementLabel(status: string) {
@@ -131,7 +132,7 @@ export default function PublisherDashboard() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">Dashboard</h1>
-          <p className="mt-1 text-sm text-ink-2">Traffic, earnings and payouts in IST. Registration earnings reach your wallet instantly.</p>
+          <p className="mt-1 text-sm text-ink-2">Traffic, earnings and payouts in IST. Registration rewards reach your wallet after a verified game completion.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={fetchDashboard} disabled={loading} className="btn btn-secondary">
@@ -152,6 +153,22 @@ export default function PublisherDashboard() {
             Retry
           </button>
         </div>
+      )}
+
+      {data?.registrationProgress && (
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Referral registration progress">
+          {[
+            ['Referral registrations', count(data.registrationProgress.total)],
+            ['Pending first game', count(data.registrationProgress.pending)],
+            ['Valid registrations', count(data.registrationProgress.verified)],
+            ['Registration rewards', money(data.registrationProgress.rewards)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-card border border-rule bg-paper p-4">
+              <p className="text-xs text-ink-2">{label}</p>
+              <p className="mt-2 text-xl font-semibold text-ink num">{value}</p>
+            </div>
+          ))}
+        </section>
       )}
 
       {/* Balance and earnings */}

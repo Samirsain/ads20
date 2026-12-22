@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getPublisherFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { APP_TIMEZONE, addDays, dayRange, todayIST } from '@/lib/appTime'
 import { getAccountFinancialSummary } from '@/lib/settlement'
+import { pendingRegistrations } from '@/lib/registrationProgress'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -45,6 +46,8 @@ export async function GET(request: NextRequest) {
       recentPayouts,
       last7ClickRows,
       last7EarnRows,
+      pending,
+      registrationCounts,
     ] = await Promise.all([
       prisma.trackingLink.aggregate({
         where: { publisherId },
@@ -108,6 +111,13 @@ export async function GET(request: NextRequest) {
           AND "createdAt" >= ${since7.gte}
         GROUP BY 1
       `,
+      pendingRegistrations(publisherId),
+      prisma.conversion.groupBy({
+        by: ['isValid'],
+        where: { publisherId, campaignId: null },
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
     ])
 
     const clickMap = new Map(last7ClickRows.map((r) => [r.day, Number(r.clicks)]))
@@ -124,6 +134,9 @@ export async function GET(request: NextRequest) {
     const totalImpressions = aggregateClicks._sum.clicks ?? 0
     const totalEarnings = Number(totalEarningsAgg._sum.amount ?? 0)
     const currentCpm = computeCpmRate(summary.todayClicks, todayValidatedCount)
+    const verified = registrationCounts.find((row) => row.isValid)
+    const rejected = registrationCounts.find((row) => !row.isValid)
+    const pendingCount = pending.get(publisherId) ?? 0
 
     return NextResponse.json({
       success: true,
@@ -153,6 +166,12 @@ export async function GET(request: NextRequest) {
         dailySeries,
         publisherId,
         referralCount: await prisma.publisher.count({ where: { referredById: publisherId } }),
+        registrationProgress: {
+          total: pendingCount + (verified?._count._all ?? 0) + (rejected?._count._all ?? 0),
+          pending: pendingCount,
+          verified: verified?._count._all ?? 0,
+          rewards: Number(verified?._sum.amount ?? 0),
+        },
       },
     })
   } catch (error) {

@@ -73,7 +73,7 @@ function assertNoConversionData(json: unknown, uids: string[], label: string) {
   for (const { path, value } of walkKeys(json)) {
     const key = path.split('.').pop() ?? ''
     assert.ok(
-      !/conver|lead|externalUserId|registration|clickId/i.test(key),
+      path === '$.data.registrationProgress' || !/conver|lead|externalUserId|registration|clickId/i.test(key),
       `${label}: publisher response exposes "${path}"`
     )
     if (typeof value === 'string') {
@@ -132,7 +132,7 @@ async function main() {
 
   const todayUid = `prd-today-${run}`
   const pbToday = await api('/api/postback', {
-    body: { code: linkData.uniqueCode, uid: todayUid, click_id: clickId, secret: SECRET },
+    body: { code: linkData.uniqueCode, uid: todayUid, click_id: clickId, secret: SECRET, status: 'game_completed' },
   })
   assert.equal(pbToday.status, 200)
   assert.equal(pbToday.json!.success, true)

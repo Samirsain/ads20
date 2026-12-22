@@ -31,7 +31,7 @@ async function main() {
   const defaultConfig: Record<string, string> = {
     min_withdrawal: '15.00',
     postback_secret: 'your-postback-secret-key-for-dev',
-    pub_earn_amount: '0.05',
+    pub_earn_amount: '0.10',
     traffic_earn_amount: '3.00',
     landing_page_url: 'https://paisawin.online/register',
   }

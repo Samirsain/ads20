@@ -184,7 +184,7 @@ export const postbackBodySchema = z.object({
   // Echo of the click_id we appended to the landing URL. Optional for senders
   // that predate it.
   click_id: z.string().trim().min(1).max(64).optional(),
-  // Absent = success. Anything not in the success list is logged, not counted.
+  // Publisher signups use registration_pending, and game_completed is required for credit.
   status: z.string().trim().max(32, 'status too long').optional(),
 }).refine((p) => p.code || p.click_id, { message: 'code is required', path: ['code'] })
 

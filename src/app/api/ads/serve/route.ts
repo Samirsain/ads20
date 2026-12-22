@@ -3,7 +3,7 @@ import { checkRateLimit } from '@/lib/rateLimit'
 import { todayIST } from '@/lib/appTime'
 import { visitorDevice } from '@/lib/campaigns'
 import { AD_FORMATS, BANNER_SIZES } from '@/lib/bannerAds'
-import { bumpAdStat, liveCreatives, pickCreatives, visitorBrowser } from '@/lib/adServe'
+import { bumpAdStat, liveCreatives, pickCreatives, pickStaticBanner, visitorBrowser } from '@/lib/adServe'
 import { after } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -62,7 +62,8 @@ export async function GET(request: NextRequest) {
   const country = (request.headers.get('cf-ipcountry') || request.headers.get('x-country-code') || 'XX').trim()
   const visitor = { country, device, browser: visitorBrowser(ua) }
   const fitting = creatives.filter((c) => c.kind === format.kind && (format.kind !== 'BANNER' || c.size === size))
-  const picked = pickCreatives(fitting, n, visitor, ids(q.get('r')), ids(q.get('k')))
+  const recent = ids(q.get('r'))
+  const picked = pickCreatives(fitting, n, visitor, recent, ids(q.get('k')))
 
   if (picked.length) {
     const today = todayIST()
@@ -87,7 +88,8 @@ export async function GET(request: NextRequest) {
   // No admin creative fits: banners fall back to the static files from public/creatives.
   const files = size ? STATIC.get(size) : undefined
   if (format.kind === 'BANNER' && files?.length) {
-    return json({ size, ads: [{ id: '', img: files[Math.floor(Math.random() * files.length)], title: '', body: '', cta: '', cap: 0 }] })
+    const banner = pickStaticBanner(files, recent)
+    if (banner) return json({ size, ads: [{ id: '', ...banner, title: '', body: '', cta: '', cap: 0 }] })
   }
   return json({ ads: [] })
 }

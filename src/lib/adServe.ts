@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { routeCampaignVisit, servableCampaignSelect, type VisitorDevice } from '@/lib/campaigns'
 import { FORMATS_OFF_KEY } from '@/lib/bannerAds'
@@ -66,6 +67,20 @@ export function pickCreatives<T extends Candidate>(
     pool = pool.filter((c) => c !== chosen)
   }
   return out
+}
+
+// Static banners share the browser's recent history, without acquiring a database creative ID.
+export function pickStaticBanner(files: string[], recent: Set<string>, rand = Math.random) {
+  const banners = files.map((img) => ({
+    img,
+    rotationId: `static_${createHash('sha256').update(img).digest('hex').slice(0, 24)}`,
+  }))
+  const fresh = banners.filter((banner) => !recent.has(banner.rotationId))
+  if (fresh.length) return fresh[Math.floor(rand() * fresh.length)]
+  for (const id of Array.from(recent).reverse()) {
+    const banner = banners.find((item) => item.rotationId === id)
+    if (banner) return banner
+  }
 }
 
 const creativeSelect = {

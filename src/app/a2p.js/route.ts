@@ -29,10 +29,13 @@ const source = String.raw`/* Ads2Pub ad loader */
     else if (saved) mem.r = saved.r || [];
   } catch (e) {}
   function remember(ad) {
-    if (!ad.id) return;
-    mem.n[ad.id] = (mem.n[ad.id] || 0) + 1;
-    if (ad.cap) mem.cap[ad.id] = ad.cap;
-    mem.r = [ad.id].concat(mem.r.filter(function (x) { return x !== ad.id; })).slice(0, 12);
+    var id = ad.id || ad.rotationId;
+    if (!id) return;
+    if (ad.id) {
+      mem.n[ad.id] = (mem.n[ad.id] || 0) + 1;
+      if (ad.cap) mem.cap[ad.id] = ad.cap;
+    }
+    mem.r = [id].concat(mem.r.filter(function (x) { return x !== id; })).slice(0, 12);
     try { localStorage.setItem('a2p_f', JSON.stringify(mem)); } catch (e) {}
   }
   function capped() {
@@ -170,8 +173,8 @@ const source = String.raw`/* Ads2Pub ad loader */
   }
 
   function fit(width) {
-    for (var i = 0; i < AUTO.length; i++) if (+AUTO[i].split('x')[0] <= width) return AUTO[i];
-    return '320x50';
+    var sizes = AUTO.filter(function (size) { return +size.split('x')[0] <= width; });
+    return sizes.length ? sizes : ['320x50'];
   }
   // No ad for a slot: collapse it so the publisher's page never shows an empty box.
   function hide(slot) { slot.style.display = 'none'; }
@@ -198,13 +201,18 @@ const source = String.raw`/* Ads2Pub ad loader */
       });
       return;
     }
-    var size = slot.getAttribute('data-size') || fit(slot.clientWidth || window.innerWidth);
-    get('banner-' + size, 1, function (ads) {
-      if (!ads.length) return hide(slot);
-      var b = banner(ads[0]);
-      slot.appendChild(b);
-      watch(b, ads[0]);
-    });
+    var size = slot.getAttribute('data-size');
+    var sizes = size ? [size] : fit(slot.clientWidth || window.innerWidth);
+    function trySize(index) {
+      if (index >= sizes.length) return hide(slot);
+      get('banner-' + sizes[index], 1, function (ads) {
+        if (!ads.length) return trySize(index + 1);
+        var b = banner(ads[0]);
+        slot.appendChild(b);
+        watch(b, ads[0]);
+      });
+    }
+    trySize(0);
   }
   function fill() {
     var slots = document.querySelectorAll('ins.a2p-ad');

@@ -5,6 +5,7 @@ import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { dayRange } from '@/lib/appTime'
 import { paginationSchema } from '@/lib/validators'
 import { getPublisherWalletHistory } from '@/lib/walletHistory'
+import { pendingRegistrations } from '@/lib/registrationProgress'
 import {
   adjustPublisherWallet,
   DEFAULT_REGISTRATION_RATE,
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     const range = dayRange(sp.get('from'), sp.get('to'))
     const publisherId = sp.get('publisherId')?.trim() || undefined
 
-    const [publishers, regCounts, ledgerSums, config] = await Promise.all([
+    const [publishers, regCounts, ledgerSums, config, pending] = await Promise.all([
       prisma.publisher.findMany({
         orderBy: { createdAt: 'desc' },
         select: { id: true, name: true, email: true, registrationRate: true, walletBalance: true },
@@ -48,6 +49,7 @@ export async function GET(request: NextRequest) {
         _sum: { amount: true },
       }),
       prisma.globalConfig.findUnique({ where: { key: 'pub_earn_amount' } }),
+      pendingRegistrations(undefined, range ?? undefined),
     ])
     const globalRate = config?.value ?? DEFAULT_REGISTRATION_RATE
 
@@ -67,6 +69,7 @@ export async function GET(request: NextRequest) {
         effectiveRate: p.registrationRate?.toString() ?? globalRate,
         validRegistrations: count(p.id, true),
         rejectedRegistrations: count(p.id, false),
+        pendingRegistrations: pending.get(p.id) ?? 0,
         credited: credited.toString(),
         reversed: reversed.toString(),
         netCredited: credited.minus(reversed).toString(),
@@ -76,7 +79,7 @@ export async function GET(request: NextRequest) {
 
     if (sp.get('format') === 'csv') {
       const head = ['Publisher ID', 'Name', 'Email', 'Rate (USD)', 'Valid registrations',
-        'Rejected registrations', 'Credited (USD)', 'Reversed (USD)', 'Net credited (USD)', 'Wallet balance (USD)']
+        'Rejected registrations', 'Pending game', 'Credited (USD)', 'Reversed (USD)', 'Net credited (USD)', 'Wallet balance (USD)']
       const cell = (v: string | number) => {
         const s = String(v)
         // Quote, and defuse spreadsheet formulas in user-entered text (names, emails).
@@ -84,7 +87,7 @@ export async function GET(request: NextRequest) {
         return `"${safe.replace(/"/g, '""')}"`
       }
       const lines = rows.map((r) => [r.publisherId, r.name, r.email, r.effectiveRate, r.validRegistrations,
-        r.rejectedRegistrations, r.credited, r.reversed, r.netCredited, r.walletBalance].map(cell).join(','))
+        r.rejectedRegistrations, r.pendingRegistrations, r.credited, r.reversed, r.netCredited, r.walletBalance].map(cell).join(','))
       const name = `registration-wallet-${sp.get('from') ?? 'all'}-${sp.get('to') ?? 'now'}.csv`.replace(/[^\w.-]/g, '')
       return new Response([head.map(cell).join(','), ...lines].join('\r\n'), {
         headers: {
@@ -106,9 +109,10 @@ export async function GET(request: NextRequest) {
       (t, r) => ({
         validRegistrations: t.validRegistrations + r.validRegistrations,
         rejectedRegistrations: t.rejectedRegistrations + r.rejectedRegistrations,
+        pendingRegistrations: t.pendingRegistrations + r.pendingRegistrations,
         netCredited: t.netCredited.plus(r.netCredited),
       }),
-      { validRegistrations: 0, rejectedRegistrations: 0, netCredited: new Prisma.Decimal(0) }
+      { validRegistrations: 0, rejectedRegistrations: 0, pendingRegistrations: 0, netCredited: new Prisma.Decimal(0) }
     )
 
     return NextResponse.json({
