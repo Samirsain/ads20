@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'public', 'creatives')
 const LIST = path.join(ROOT, 'src', 'lib', 'bannerCreatives.json')
 // Keep in step with BANNER_SIZES in src/lib/bannerAds.ts
-const SIZES = ['300x250', '728x90', '320x50', '300x600', '336x280', '160x600', '970x250', '320x100']
+const SIZES = ['300x250', '728x90', '320x50', '300x600', '336x280', '160x600', '970x250', '320x100', '970x90', '468x60']
 const IMAGE = /\.(gif|png|jpe?g|webp)$/i
 const MAX_KB = 150
 

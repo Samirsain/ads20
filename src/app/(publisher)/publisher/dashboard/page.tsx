@@ -63,6 +63,8 @@ interface DashboardData {
   topLink: TrackingLink | null
   recentPayouts: RecentPayout[]
   dailySeries?: DailyPoint[]
+  publisherId: string
+  referralCount: number
 }
 
 function settlementLabel(status: string) {
@@ -362,6 +364,7 @@ export default function PublisherDashboard() {
           )}
         </section>
       </div>
+      <ReferralCard publisherId={data?.publisherId} count={data?.referralCount} />
     </div>
   )
 }
@@ -404,5 +407,38 @@ function Metric({
         {badge && <span className={`badge ${badge.cls}`}>{badge.text}</span>}
       </dd>
     </div>
+  )
+}
+
+// Publisher-to-publisher referral link. Signups through it are recorded once, at registration.
+function ReferralCard({ publisherId, count }: { publisherId?: string; count?: number }) {
+  const [copied, setCopied] = useState(false)
+  if (!publisherId) return null
+  const link = `${window.location.origin}/publisher/register?ref=${publisherId}`
+  return (
+    <section aria-labelledby="referral-heading" className="rounded-card border border-rule bg-paper p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 id="referral-heading" className="font-semibold text-ink">Invite publishers</h2>
+          <p className="mt-1 text-sm text-ink-2">
+            Publishers who sign up with your link are tracked to you.{' '}
+            <span className="font-semibold text-ink num">{count ?? 0}</span> signed up so far.
+          </p>
+          <p className="mt-2 truncate font-mono text-xs text-muted">{link}</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary shrink-0"
+          onClick={() => {
+            navigator.clipboard?.writeText(link).then(() => {
+              setCopied(true)
+              setTimeout(() => setCopied(false), 2000)
+            })
+          }}
+        >
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+      </div>
+    </section>
   )
 }

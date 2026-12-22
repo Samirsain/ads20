@@ -16,16 +16,23 @@ export async function POST(request: Request) {
       )
     }
 
-    const { email, password, name, phone } = result.data
+    const { email, password, name, phone, ref } = result.data
 
     const existing = await prisma.publisher.findUnique({ where: { email } })
     if (existing) {
       return NextResponse.json({ success: false, error: 'Email already registered' }, { status: 409 })
     }
 
+    const signupIp =
+      request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? request.headers.get('x-real-ip') ?? null
+    // Referral is recorded once, here, and never changed. Only an active publisher can refer.
+    const referrer = ref
+      ? await prisma.publisher.findFirst({ where: { id: ref, isActive: true }, select: { id: true } })
+      : null
+
     const passwordHash = await bcrypt.hash(password, 10)
     const publisher = await prisma.publisher.create({
-      data: { email, passwordHash, name, phone, isActive: true },
+      data: { email, passwordHash, name, phone, isActive: true, referredById: referrer?.id, signupIp },
       select: { id: true, email: true, name: true, createdAt: true },
     })
 

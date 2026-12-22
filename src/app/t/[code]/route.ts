@@ -8,6 +8,9 @@ import {
   servableCampaignSelect,
   visitorDevice,
 } from '@/lib/campaigns'
+import { bumpAdStat } from '@/lib/adServe'
+import { AD_FORMAT_KEYS } from '@/lib/bannerAds'
+import { todayIST } from '@/lib/appTime'
 import { DEFAULT_LANDING, LANDING_COOKIE, pickLanding } from '@/lib/landingSplit'
 import { after } from 'next/server'
 import { nanoid } from 'nanoid'
@@ -35,17 +38,29 @@ export async function GET(
       return new Response('Too Many Requests', { status: 429 })
     }
 
-    const link = await prisma.trackingLink.findUnique({
-      where: { uniqueCode: code },
-      select: {
-        id: true,
-        publisherId: true,
-        targetUrl: true,
-        isActive: true,
-        isDeleted: true,
-        campaign: { select: servableCampaignSelect },
-      },
-    })
+    // a2p.js website ads add ?cr=<creative id>&f=<format>; a creative tied to a campaign sends
+    // the visit to that campaign instead of the link's own.
+    const creativeId = request.nextUrl.searchParams.get('cr') ?? ''
+    const adFormat = request.nextUrl.searchParams.get('f') ?? ''
+    const [link, creative] = await Promise.all([
+      prisma.trackingLink.findUnique({
+        where: { uniqueCode: code },
+        select: {
+          id: true,
+          publisherId: true,
+          targetUrl: true,
+          isActive: true,
+          isDeleted: true,
+          campaign: { select: servableCampaignSelect },
+        },
+      }),
+      /^\w{1,40}$/.test(creativeId) && AD_FORMAT_KEYS.has(adFormat)
+        ? prisma.adCreative.findUnique({
+            where: { id: creativeId },
+            select: { id: true, campaign: { select: servableCampaignSelect } },
+          })
+        : null,
+    ])
 
     if (!link || !link.isActive || link.isDeleted) {
       return new Response('Link not found or inactive', { status: 404 })
@@ -81,7 +96,7 @@ export async function GET(
 
     // Campaign links: serve the advertiser only when the campaign can pay for this visitor;
     // otherwise fall back to the default offer so the publisher's traffic still earns there.
-    const campaign = link.campaign
+    const campaign = creative?.campaign ?? link.campaign
     const route = campaign
       ? routeCampaignVisit(campaign, { country, device: visitorDevice(userAgent) })
       : null
@@ -112,6 +127,7 @@ export async function GET(
               }),
             ]
           : []),
+        ...(isValid && creative ? [bumpAdStat(creative.id, adFormat, todayIST(), 'clicks')] : []),
       ])
         .then(async () => {
           if (!campaign || !route) return
@@ -151,7 +167,7 @@ export async function GET(
       const landingA = cfg.landing_page_url ?? DEFAULT_LANDING
       // Default-landing traffic is split per visitor between PaisaWin (A) and the second landing (B)
       const picked = pickLanding({
-        target: campaign ? landingA : link.targetUrl,
+        target: link.campaign ? landingA : link.targetUrl,
         landingA,
         landingB: cfg.landing_page_url_b,
         pctB: Number(cfg.landing_split_b_pct ?? 50),

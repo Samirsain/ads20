@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma'
 import { checkRateLimit } from '@/lib/rateLimit'
 import { todayIST } from '@/lib/appTime'
+import { bumpAdStat, liveCreatives } from '@/lib/adServe'
+import { AD_FORMAT_KEYS } from '@/lib/bannerAds'
 import { after } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -12,7 +14,8 @@ function noContent() {
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
 }
 
-// GET /api/ads/imp?c=<link code>&u=1 — fired by a2p.js once a banner has been 50% on screen for 1s.
+// GET /api/ads/imp?c=<link code>&u=1&cr=<creative id>&f=<format> — fired by a2p.js once an ad has
+// been 50% on screen for 1s. cr/f are absent for the static fallback banners.
 // Counts only: impressions never credit a publisher or charge an advertiser.
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('c') ?? ''
@@ -41,6 +44,17 @@ export async function GET(request: NextRequest) {
         "uniqueVisitors" = "BannerDailyStat"."uniqueVisitors" + EXCLUDED."uniqueVisitors"
     `.catch((err) => console.error('[ads/imp]', err))
   )
+  const creativeId = request.nextUrl.searchParams.get('cr') ?? ''
+  const format = request.nextUrl.searchParams.get('f') ?? ''
+  if (/^\w{1,40}$/.test(creativeId) && AD_FORMAT_KEYS.has(format)) {
+    after(() =>
+      liveCreatives()
+        .then(({ creatives }) =>
+          creatives.some((c) => c.id === creativeId) ? bumpAdStat(creativeId, format, today, 'viewable') : null
+        )
+        .catch((err) => console.error('[ads/imp cr]', err))
+    )
+  }
 
   return noContent()
 }

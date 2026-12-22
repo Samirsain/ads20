@@ -35,10 +35,13 @@ export async function GET(request: NextRequest) {
           walletBalance: true,
           isActive: true,
           createdAt: true,
+          signupIp: true,
+          referredBy: { select: { name: true, email: true } },
           _count: {
             select: {
               trackingLinks: true,
               conversions: { where: { campaignId: null } },
+              referrals: true,
             },
           },
         },
@@ -54,9 +57,17 @@ export async function GET(request: NextRequest) {
       clicksData.map((row) => [row.publisherId, row._sum.clicks ?? 0])
     )
 
-    const publishersWithClicks = publishers.map((pub) => ({
+    const ips = [...new Set(publishers.map((p) => p.signupIp).filter((ip): ip is string => Boolean(ip)))]
+    const ipCounts = ips.length
+      ? await prisma.publisher.groupBy({ by: ['signupIp'], where: { signupIp: { in: ips } }, _count: { _all: true } })
+      : []
+    const ipMap = new Map(ipCounts.map((r) => [r.signupIp, r._count._all]))
+
+    // signupIp itself is not sent to the browser; only how many accounts share it.
+    const publishersWithClicks = publishers.map(({ signupIp, ...pub }) => ({
       ...pub,
       totalClicks: clicksMap[pub.id] ?? 0,
+      sameIpAccounts: signupIp ? (ipMap.get(signupIp) ?? 1) - 1 : 0,
     }))
 
     return NextResponse.json({

@@ -12,6 +12,8 @@ export const publisherRegisterSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   phone: z.string().optional(),
+  // Referring publisher's id from /publisher/register?ref=<id>; unknown ids are ignored.
+  ref: z.string().max(40).optional(),
 })
 
 export const publisherLoginSchema = z.object({

@@ -1,21 +1,16 @@
-import { BANNER_SIZES } from '@/lib/bannerAds'
-
-// The loader publishers paste into <head>. Built once per deploy from BANNER_SIZES and served static.
-// Banner clicks go through /t/<code>, so clicks, conversions and payouts use the normal tracking
-// flow; /api/ads/imp only counts views.
+// The loader publishers paste into <head>. One code per publisher link; every slot asks
+// /api/ads/serve for an ad, so each page view rotates through the admin's creatives (AdCreative)
+// and falls back to the static banners in public/creatives. Clicks go through
+// /t/<code>?cr=<creative>&f=<format>, so clicks, campaign billing and payouts use the normal
+// tracking flow; /api/ads/imp only counts views.
 export const dynamic = 'force-static'
-
-const creatives = Object.fromEntries(
-  BANNER_SIZES.filter((s) => s.files.length > 0).map((s) => [s.size, s.files])
-)
 
 const ORIGIN = (process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://www.ads2pub.com').replace(/\/+$/, '')
 
-// ponytail: slots added after page load (SPAs) are not filled; expose window.a2p.fill() if a publisher needs it.
-const source = String.raw`/* Ads2Pub banner loader */
+// ponytail: slots added after page load (SPAs) are filled only when the page calls window.a2p.fill().
+const source = String.raw`/* Ads2Pub ad loader */
 (function () {
-  var C = ${JSON.stringify(creatives)};
-  var AUTO = ['970x250', '728x90', '336x280', '300x250', '320x100', '320x50'];
+  var AUTO = ['970x250', '970x90', '728x90', '468x60', '336x280', '300x250', '320x100', '320x50'];
   var me = document.currentScript || document.querySelector('script[src*="/a2p.js"][data-code]');
   if (!me || window.__a2p) return;
   window.__a2p = 1;
@@ -24,25 +19,80 @@ const source = String.raw`/* Ads2Pub banner loader */
   // Cache plugins (LiteSpeed, WP Rocket) re-host this file on the publisher's domain, so the
   // script's own src is only trusted when it still points at /a2p.js.
   var base = /\/a2p\.js(\?|#|$)/.test(me.src) ? me.src.replace(/\/a2p\.js.*$/, '') : ${JSON.stringify(ORIGIN)};
+  var day = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 
-  function count() {
+  // Frequency memory for this browser: shows per creative today, and the last 12 creatives seen.
+  var mem = { d: day, n: {}, cap: {}, r: [] };
+  try {
+    var saved = JSON.parse(localStorage.getItem('a2p_f') || 'null');
+    if (saved && saved.d === day) mem = saved;
+    else if (saved) mem.r = saved.r || [];
+  } catch (e) {}
+  function remember(ad) {
+    if (!ad.id) return;
+    mem.n[ad.id] = (mem.n[ad.id] || 0) + 1;
+    if (ad.cap) mem.cap[ad.id] = ad.cap;
+    mem.r = [ad.id].concat(mem.r.filter(function (x) { return x !== ad.id; })).slice(0, 12);
+    try { localStorage.setItem('a2p_f', JSON.stringify(mem)); } catch (e) {}
+  }
+  function capped() {
+    var out = [];
+    for (var id in mem.cap) if (mem.n[id] >= mem.cap[id]) out.push(id);
+    return out.join(',');
+  }
+  function once(key) {
+    try {
+      if (sessionStorage.getItem(key)) return false;
+      sessionStorage.setItem(key, '1');
+    } catch (e) {}
+    return true;
+  }
+  function make(tag, s, text) {
+    var el = document.createElement(tag);
+    el.style.cssText = s || '';
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  function get(format, n, done) {
+    if (!window.fetch) return done([]);
+    var url = base + '/api/ads/serve?c=' + encodeURIComponent(code) + '&f=' + format + '&n=' + (n || 1) +
+      '&r=' + mem.r.join(',') + '&k=' + capped();
+    fetch(url, { credentials: 'omit' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var ads = (j && j.ads) || [];
+        for (var i = 0; i < ads.length; i++) {
+          ads[i].format = format;
+          ads[i].size = j.size;
+          remember(ads[i]);
+        }
+        done(ads);
+      })
+      .catch(function () { done([]); });
+  }
+  function href(ad) {
+    return base + '/t/' + encodeURIComponent(code) + (ad.id ? '?cr=' + ad.id + '&f=' + ad.format : '');
+  }
+  function src(ad) { return ad.img.charAt(0) === '/' ? base + ad.img : ad.img; }
+
+  function count(ad) {
     var unique = 1;
     try {
       var key = 'a2p_u_' + code;
-      var istDay = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
-      if (localStorage.getItem(key) === istDay) unique = 0;
-      else localStorage.setItem(key, istDay);
+      if (localStorage.getItem(key) === day) unique = 0;
+      else localStorage.setItem(key, day);
     } catch (e) {}
-    new Image().src = base + '/api/ads/imp?c=' + encodeURIComponent(code) + '&u=' + unique + '&t=' + Date.now();
+    new Image().src = base + '/api/ads/imp?c=' + encodeURIComponent(code) + '&u=' + unique +
+      (ad.id ? '&cr=' + ad.id + '&f=' + ad.format : '') + '&t=' + Date.now();
   }
-
-  // An impression is a banner at least 50% on screen for 1 second (the standard viewability rule).
-  function watch(el) {
-    if (!window.IntersectionObserver) return count();
+  // A view is an ad at least 50% on screen for 1 second (the standard viewability rule).
+  function watch(el, ad) {
+    if (!window.IntersectionObserver) return count(ad);
     var timer = 0;
     var io = new IntersectionObserver(function (entries) {
       if (entries[0].isIntersecting && entries[0].intersectionRatio >= 0.49) {
-        if (!timer) timer = setTimeout(function () { io.disconnect(); count(); }, 1000);
+        if (!timer) timer = setTimeout(function () { io.disconnect(); count(ad); }, 1000);
       } else if (timer) {
         clearTimeout(timer);
         timer = 0;
@@ -50,73 +100,206 @@ const source = String.raw`/* Ads2Pub banner loader */
     }, { threshold: [0, 0.5] });
     io.observe(el);
   }
-
-  function banner(size) {
-    var files = C[size];
-    if (!files) return null;
-    var w = size.split('x')[0], h = size.split('x')[1];
-    var a = document.createElement('a');
-    a.href = base + '/t/' + encodeURIComponent(code);
+  function link(ad, s) {
+    var a = make('a', s);
+    a.href = href(ad);
     a.target = '_blank';
     a.rel = 'noopener sponsored';
-    a.style.cssText = 'display:inline-block;position:relative;max-width:100%;line-height:0;vertical-align:top';
-    var img = document.createElement('img');
-    img.src = base + files[Math.floor(Math.random() * files.length)];
+    return a;
+  }
+  function label(text) {
+    return make('span', 'position:absolute;top:0;right:0;padding:2px 4px;font:600 9px/1 Arial,sans-serif;color:#444;background:rgba(255,255,255,.85);border-bottom-left-radius:3px', text || 'Ad');
+  }
+
+  // Banners
+  function banner(ad) {
+    var w = ad.size.split('x')[0], h = ad.size.split('x')[1];
+    var a = link(ad, 'display:inline-block;position:relative;max-width:100%;line-height:0;vertical-align:top');
+    var img = make('img', 'display:block;width:' + w + 'px;max-width:100%;height:auto;border:0;margin:0;padding:0');
+    img.src = src(ad);
     img.width = +w;
     img.height = +h;
-    img.alt = 'Advertisement';
-    img.style.cssText = 'display:block;width:' + w + 'px;max-width:100%;height:auto;border:0;margin:0;padding:0';
-    var tag = document.createElement('span');
-    tag.textContent = 'Ad';
-    tag.style.cssText = 'position:absolute;top:0;right:0;padding:2px 4px;font:600 9px/1 Arial,sans-serif;color:#444;background:rgba(255,255,255,.85);border-bottom-left-radius:3px';
+    img.alt = ad.title || 'Advertisement';
     a.appendChild(img);
-    a.appendChild(tag);
+    a.appendChild(label());
+    return a;
+  }
+
+  // Native
+  var FONT = 'font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;';
+  function thumb(ad, s) {
+    var img = make('img', 'display:block;object-fit:cover;border:0;' + s);
+    img.src = src(ad);
+    img.alt = '';
+    return img;
+  }
+  function sponsored() { return make('div', FONT + 'font-size:11px;color:#666;margin-bottom:4px', 'Sponsored'); }
+  function native(ad, format) {
+    var a = link(ad, FONT + 'display:block;text-decoration:none;color:#111;text-align:left;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;background:#fff');
+    var title = make('div', 'font-size:16px;font-weight:700;line-height:1.3;color:#111', ad.title);
+    var body = make('div', 'font-size:14px;line-height:1.45;color:#444;margin-top:4px', ad.body);
+    if (format === 'native-feed') {
+      a.style.display = 'flex';
+      a.appendChild(thumb(ad, 'width:120px;min-height:100px;flex:none'));
+      var t = make('div', 'padding:10px 12px;min-width:0');
+      t.appendChild(sponsored());
+      t.appendChild(title);
+      if (ad.body) t.appendChild(body);
+      a.appendChild(t);
+    } else if (format === 'native-image') {
+      a.style.position = 'relative';
+      a.appendChild(thumb(ad, 'width:100%;aspect-ratio:1.91/1'));
+      var cap = make('div', 'position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.75))');
+      title.style.color = '#fff';
+      cap.appendChild(title);
+      a.appendChild(cap);
+      a.appendChild(label('Sponsored'));
+    } else {
+      // native-article, and each card of native-reco
+      a.appendChild(thumb(ad, 'width:100%;aspect-ratio:1.91/1'));
+      var p = make('div', 'padding:12px');
+      p.appendChild(sponsored());
+      p.appendChild(title);
+      if (format === 'native-article') {
+        if (ad.body) p.appendChild(body);
+        if (ad.cta) p.appendChild(make('span', 'display:inline-block;margin-top:10px;padding:8px 14px;border-radius:6px;background:#047857;color:#fff;font-size:14px;font-weight:600', ad.cta));
+      }
+      a.appendChild(p);
+    }
     return a;
   }
 
   function fit(width) {
-    for (var i = 0; i < AUTO.length; i++) {
-      if (C[AUTO[i]] && +AUTO[i].split('x')[0] <= width) return AUTO[i];
-    }
-    return null;
+    for (var i = 0; i < AUTO.length; i++) if (+AUTO[i].split('x')[0] <= width) return AUTO[i];
+    return '320x50';
   }
+  // No ad for a slot: collapse it so the publisher's page never shows an empty box.
+  function hide(slot) { slot.style.display = 'none'; }
 
+  function fillSlot(slot) {
+    slot.setAttribute('data-a2p', '1');
+    slot.style.display = 'block';
+    slot.style.textAlign = 'center';
+    var format = slot.getAttribute('data-format');
+    if (format && format.indexOf('native-') === 0) {
+      var n = format === 'native-reco' ? Math.min(+slot.getAttribute('data-count') || 4, 6) : 1;
+      get(format, n, function (ads) {
+        if (!ads.length) return hide(slot);
+        var box = slot;
+        if (format === 'native-reco') {
+          slot.appendChild(make('div', FONT + 'text-align:left;font-size:15px;font-weight:700;margin:0 0 8px;color:#111', 'You may also like'));
+          box = slot.appendChild(make('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px'));
+        }
+        for (var i = 0; i < ads.length; i++) {
+          var el = native(ads[i], format);
+          box.appendChild(el);
+          watch(el, ads[i]);
+        }
+      });
+      return;
+    }
+    var size = slot.getAttribute('data-size') || fit(slot.clientWidth || window.innerWidth);
+    get('banner-' + size, 1, function (ads) {
+      if (!ads.length) return hide(slot);
+      var b = banner(ads[0]);
+      slot.appendChild(b);
+      watch(b, ads[0]);
+    });
+  }
   function fill() {
     var slots = document.querySelectorAll('ins.a2p-ad');
-    for (var i = 0; i < slots.length; i++) {
-      var slot = slots[i];
-      if (slot.getAttribute('data-a2p')) continue;
-      slot.setAttribute('data-a2p', '1');
-      slot.style.display = 'block';
-      slot.style.textAlign = 'center';
-      var b = banner(slot.getAttribute('data-size') || fit(slot.clientWidth || window.innerWidth));
-      if (b) { slot.appendChild(b); watch(b); }
-    }
+    for (var i = 0; i < slots.length; i++) if (!slots[i].getAttribute('data-a2p')) fillSlot(slots[i]);
   }
 
   function sticky() {
     if (me.getAttribute('data-sticky') === 'off') return;
     try { if (sessionStorage.getItem('a2p_closed')) return; } catch (e) {}
-    var b = banner(window.innerWidth < 768 ? '320x50' : '728x90');
-    if (!b) return;
-    var bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;text-align:center;line-height:0;background:#fff;box-shadow:0 -1px 6px rgba(0,0,0,.18);padding:3px 0;padding-bottom:calc(3px + env(safe-area-inset-bottom))';
-    var x = document.createElement('button');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'Close ad');
-    x.textContent = '\u00d7';
-    x.style.cssText = 'position:absolute;right:8px;top:-26px;width:44px;height:26px;border:0;padding:0;border-radius:6px 6px 0 0;background:#fff;color:#333;font:20px/26px Arial,sans-serif;box-shadow:0 -2px 4px rgba(0,0,0,.12);cursor:pointer';
-    x.onclick = function () {
-      bar.parentNode.removeChild(bar);
-      try { sessionStorage.setItem('a2p_closed', '1'); } catch (e) {}
-    };
-    bar.appendChild(b);
-    bar.appendChild(x);
-    document.body.appendChild(bar);
-    watch(b);
+    get('sticky', 1, function (ads) {
+      if (!ads.length) return;
+      var b = banner(ads[0]);
+      var bar = make('div', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;text-align:center;line-height:0;background:#fff;box-shadow:0 -1px 6px rgba(0,0,0,.18);padding:3px 0;padding-bottom:calc(3px + env(safe-area-inset-bottom))');
+      var x = make('button', 'position:absolute;right:8px;top:-26px;width:44px;height:26px;border:0;padding:0;border-radius:6px 6px 0 0;background:#fff;color:#333;font:20px/26px Arial,sans-serif;box-shadow:0 -2px 4px rgba(0,0,0,.12);cursor:pointer', '\u00d7');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Close ad');
+      x.onclick = function () {
+        bar.parentNode.removeChild(bar);
+        try { sessionStorage.setItem('a2p_closed', '1'); } catch (e) {}
+      };
+      bar.appendChild(b);
+      bar.appendChild(x);
+      document.body.appendChild(bar);
+      watch(b, ads[0]);
+    });
   }
 
-  function run() { fill(); sticky(); }
+  // Interstitials
+  function overlay(ad, imageOnly, onClose) {
+    var wrap = make('div', 'position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px');
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', 'Advertisement');
+    var card = make('div', FONT + 'position:relative;max-width:420px;width:100%;max-height:92vh;overflow:auto;background:#fff;border-radius:14px;text-align:center');
+    var a = link(ad, 'display:block;text-decoration:none;color:#111');
+    a.appendChild(thumb(ad, imageOnly ? 'width:100%;height:auto' : 'width:100%;aspect-ratio:1/1'));
+    if (!imageOnly) {
+      var p = make('div', 'padding:14px 16px 18px');
+      if (ad.title) p.appendChild(make('div', 'font-size:19px;font-weight:700;line-height:1.3', ad.title));
+      if (ad.body) p.appendChild(make('div', 'font-size:14px;line-height:1.45;color:#444;margin-top:6px', ad.body));
+      p.appendChild(make('span', 'display:inline-block;margin-top:14px;padding:11px 22px;border-radius:8px;background:#047857;color:#fff;font-size:15px;font-weight:700', ad.cta || 'Learn more'));
+      a.appendChild(p);
+    }
+    var x = make('button', 'position:absolute;top:8px;left:8px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:24px/44px Arial,sans-serif;cursor:pointer;z-index:1', '\u00d7');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close ad');
+    function close() {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      document.removeEventListener('keydown', esc);
+      if (onClose) onClose();
+    }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    x.onclick = close;
+    a.addEventListener('click', function () { setTimeout(close, 0); });
+    document.addEventListener('keydown', esc);
+    card.appendChild(a);
+    card.appendChild(x);
+    card.appendChild(label());
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    x.focus();
+    watch(card, ad);
+  }
+
+  function interstitials() {
+    var want = (me.getAttribute('data-interstitial') || '').split(',');
+    var mobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+    function has(k) { return want.indexOf(k) >= 0; }
+    // At most one on-load interstitial per visit: the most specific one the publisher turned on.
+    var load = has('mobile') && mobile ? 'inter-mobile' : has('full') ? 'inter-full' : has('image') ? 'inter-image' : null;
+    if (load && once('a2p_i_load')) {
+      setTimeout(function () {
+        get(load, 1, function (ads) { if (ads.length) overlay(ads[0], load === 'inter-image'); });
+      }, 1500);
+    }
+    if (!has('transition')) return;
+    var next = null;
+    get('inter-transition', 1, function (ads) { next = ads[0] || null; });
+    // Every 3rd same-site link click shows the ad first; closing it continues to the page.
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!next || !a || a.target === '_blank' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (a.host !== location.host || a.getAttribute('href').charAt(0) === '#') return;
+      var clicks = 0;
+      try { clicks = +(sessionStorage.getItem('a2p_nav') || 0) + 1; sessionStorage.setItem('a2p_nav', clicks); } catch (e2) {}
+      if (clicks % 3) return;
+      e.preventDefault();
+      var ad = next, to = a.href;
+      next = null;
+      overlay(ad, false, function () { location.href = to; });
+    });
+  }
+
+  function run() { fill(); sticky(); interstitials(); }
+  window.a2p = { fill: fill };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();

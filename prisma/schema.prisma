@@ -32,7 +32,17 @@ model Publisher {
   clickEvents          Click[]
   supportConversations SupportConversation[]
   leaderboardRewards   LeaderboardReward[]
+  // Publisher whose referral link (/publisher/register?ref=<their id>) this account signed up
+  // from. Set once at registration and never changed.
+  referredById         String?
+  referredBy           Publisher?            @relation("PublisherReferral", fields: [referredById], references: [id])
+  referrals            Publisher[]           @relation("PublisherReferral")
+  // Signup IP, used only to flag several accounts made from one connection.
+  signupIp             String?
   createdAt            DateTime              @default(now())
+
+  @@index([referredById])
+  @@index([signupIp])
 }
 
 model TrackingLink {
@@ -493,6 +503,7 @@ model Campaign {
   reviewedAt          DateTime?
   trackingLinks       TrackingLink[]
   dailyStats          CampaignDailyStat[]
+  adCreatives         AdCreative[]
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @default(now()) @updatedAt
 
@@ -584,4 +595,48 @@ model BannerDailyStat {
 
   @@unique([trackingLinkId, date])
   @@index([publisherId, date])
+}
+
+// ─── Website ad rotation (a2p.js) ─────────────────────────────────────────────
+
+// One ad creative the a2p.js loader rotates on publisher websites. Formats are in lib/bannerAds.ts.
+model AdCreative {
+  id            String    @id @default(cuid())
+  name          String
+  kind          String // BANNER | NATIVE | INTERSTITIAL
+  size          String? // BANNER only, e.g. 300x250
+  // Admin-uploaded data:image URL, or a /public path. Served by /api/ads/img/<id>.
+  image         String
+  title         String    @default("") // NATIVE / INTERSTITIAL text
+  body          String    @default("")
+  cta           String    @default("")
+  // Clicks open this campaign and bill it the normal way; null = the default partner offer.
+  campaignId    String?
+  campaign      Campaign? @relation(fields: [campaignId], references: [id])
+  targetCountry String    @default("ALL") // ISO 3166-1 alpha-2 or ALL
+  targetDevice  String    @default("ALL") // ALL | ANDROID | IOS | DESKTOP
+  targetBrowser String    @default("ALL") // ALL | CHROME | SAFARI | FIREFOX | EDGE | SAMSUNG | OPERA
+  weight        Int       @default(1) // share of rotation against other eligible creatives
+  dailyCap      Int       @default(0) // max shows per browser per IST day; 0 = no cap
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  @@index([kind, isActive])
+  @@index([campaignId])
+}
+
+// Delivery counts per creative, format and IST day. Stats only: no money moves on these.
+// No foreign key so stats outlive a deleted creative.
+model AdDailyStat {
+  id         String @id @default(cuid())
+  creativeId String
+  format     String
+  date       String // IST YYYY-MM-DD
+  served     Int    @default(0) // sent to a page
+  viewable   Int    @default(0) // 50% on screen for 1 second
+  clicks     Int    @default(0) // valid clicks through /t/<code>?cr=<id>
+
+  @@unique([creativeId, format, date])
+  @@index([date])
 }

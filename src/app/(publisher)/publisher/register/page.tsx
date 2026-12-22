@@ -21,7 +21,13 @@ export default function PublisherRegisterPage() {
       const res = await fetch('/api/auth/publisher/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone: phone || undefined, password }),
+        body: JSON.stringify({
+          name,
+          email,
+          phone: phone || undefined,
+          password,
+          ref: new URLSearchParams(window.location.search).get('ref') || undefined,
+        }),
       })
       const data = await res.json()
 

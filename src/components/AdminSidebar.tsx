@@ -25,6 +25,7 @@ import {
   Target,
   Trophy,
   Coins,
+  Images,
 } from 'lucide-react'
 
 const navItems = [
@@ -37,6 +38,7 @@ const navItems = [
   { href: '/admin/publishers', label: 'Publishers', icon: Users },
   { href: '/admin/advertisers', label: 'Advertisers', icon: Megaphone },
   { href: '/admin/campaigns', label: 'Campaigns', icon: Target },
+  { href: '/admin/ads', label: 'Website Ads', icon: Images },
   { href: '/admin/leaderboard', label: 'Leaderboard', icon: Trophy },
   { href: '/admin/conversions', label: 'Conversions', icon: Activity },
   { href: '/admin/publisher-earnings', label: 'Pub Earnings', icon: BarChart2 },

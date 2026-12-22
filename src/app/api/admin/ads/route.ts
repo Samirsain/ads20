@@ -1,0 +1,179 @@
+import { prisma } from '@/lib/prisma'
+import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
+import { addDays, todayIST } from '@/lib/appTime'
+import { AD_FORMAT_KEYS, AD_KINDS, BANNER_SIZES, FORMATS_OFF_KEY } from '@/lib/bannerAds'
+import { BROWSERS, clearCreativeCache } from '@/lib/adServe'
+import { TARGET_DEVICES } from '@/lib/campaigns'
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { z } from 'zod'
+
+export const dynamic = 'force-dynamic'
+
+const MAX_IMAGE = 1_500_000 // characters of data URL, about 1.1 MB of image
+
+const creativeSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required').max(100),
+    kind: z.enum(AD_KINDS as [string, ...string[]]),
+    size: z.string().nullable().optional(),
+    image: z
+      .string()
+      .max(MAX_IMAGE, 'Image is too large (max about 1 MB)')
+      .regex(/^(data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+|\/[\w./-]+)$/, 'Upload a JPEG, PNG, WebP or GIF image')
+      .optional(),
+    title: z.string().trim().max(90).default(''),
+    body: z.string().trim().max(200).default(''),
+    cta: z.string().trim().max(24).default(''),
+    campaignId: z.string().nullable().optional(),
+    targetCountry: z.string().trim().toUpperCase().regex(/^(ALL|[A-Z]{2})$/, 'Country must be ALL or a 2-letter code').default('ALL'),
+    targetDevice: z.enum(TARGET_DEVICES).default('ALL'),
+    targetBrowser: z.enum(BROWSERS).default('ALL'),
+    weight: z.coerce.number().int().min(0).max(100).default(1),
+    dailyCap: z.coerce.number().int().min(0).max(100).default(0),
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((v, ctx) => {
+    if (v.kind === 'BANNER' && !BANNER_SIZES.some((s) => s.size === v.size))
+      ctx.addIssue({ code: 'custom', message: 'Pick a banner size' })
+    if (v.kind !== 'BANNER' && !v.title)
+      ctx.addIssue({ code: 'custom', message: 'Native and interstitial ads need a title' })
+  })
+
+function bad(error: string, status = 400) {
+  return NextResponse.json({ success: false, error }, { status })
+}
+
+async function campaignOk(id: string | null | undefined) {
+  if (!id) return true
+  return Boolean(await prisma.campaign.findUnique({ where: { id }, select: { id: true } }))
+}
+
+// GET /api/admin/ads - creatives with 7-day stats, format switches and campaigns to attach
+export async function GET(request: NextRequest) {
+  try {
+    if (!getAdminFromRequest(request)) return unauthorizedResponse()
+    const since = addDays(todayIST(), -6)
+    const [creatives, stats, off, campaigns] = await Promise.all([
+      prisma.adCreative.findMany({
+        orderBy: { createdAt: 'desc' },
+        omit: { image: true },
+        include: { campaign: { select: { name: true, status: true, advertiser: { select: { name: true } } } } },
+      }),
+      prisma.adDailyStat.groupBy({
+        by: ['creativeId', 'format'],
+        where: { date: { gte: since } },
+        _sum: { served: true, viewable: true, clicks: true },
+      }),
+      prisma.globalConfig.findUnique({ where: { key: FORMATS_OFF_KEY } }),
+      prisma.campaign.findMany({
+        where: { status: { in: ['ACTIVE', 'APPROVED', 'PAUSED'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, name: true, status: true, advertiser: { select: { name: true } } },
+      }),
+    ])
+    const sum = (rows: typeof stats) =>
+      rows.reduce(
+        (t, r) => ({
+          served: t.served + (r._sum.served ?? 0),
+          viewable: t.viewable + (r._sum.viewable ?? 0),
+          clicks: t.clicks + (r._sum.clicks ?? 0),
+        }),
+        { served: 0, viewable: 0, clicks: 0 }
+      )
+    const byFormat = Object.fromEntries([...AD_FORMAT_KEYS].map((k) => [k, sum(stats.filter((s) => s.format === k))]))
+    let formatsOff: string[] = []
+    try {
+      formatsOff = JSON.parse(off?.value ?? '[]')
+    } catch {}
+    return NextResponse.json({
+      success: true,
+      data: {
+        creatives: creatives.map((c) => ({
+          ...c,
+          imageUrl: `/api/ads/img/${c.id}?v=${c.updatedAt.getTime()}`,
+          stats: sum(stats.filter((s) => s.creativeId === c.id)),
+        })),
+        byFormat,
+        formatsOff,
+        campaigns,
+      },
+    })
+  } catch (error) {
+    console.error('[admin/ads GET]', error)
+    return bad('Internal server error', 500)
+  }
+}
+
+// POST /api/admin/ads - add a creative
+export async function POST(request: NextRequest) {
+  try {
+    if (!getAdminFromRequest(request)) return unauthorizedResponse()
+    const result = creativeSchema.safeParse(await request.json().catch(() => null))
+    if (!result.success) return bad(result.error.issues[0].message)
+    const { image, size, ...data } = result.data
+    if (!image) return bad('Upload an image')
+    if (!(await campaignOk(data.campaignId))) return bad('Campaign not found')
+    const created = await prisma.adCreative.create({
+      data: { ...data, image, size: data.kind === 'BANNER' ? size : null },
+      select: { id: true },
+    })
+    clearCreativeCache()
+    return NextResponse.json({ success: true, data: created }, { status: 201 })
+  } catch (error) {
+    console.error('[admin/ads POST]', error)
+    return bad('Internal server error', 500)
+  }
+}
+
+// PATCH /api/admin/ads?id=<id> - edit a creative; the image is kept when none is sent
+export async function PATCH(request: NextRequest) {
+  try {
+    if (!getAdminFromRequest(request)) return unauthorizedResponse()
+    const id = request.nextUrl.searchParams.get('id') ?? ''
+    const result = creativeSchema.safeParse(await request.json().catch(() => null))
+    if (!result.success) return bad(result.error.issues[0].message)
+    const { image, size, ...data } = result.data
+    if (!(await campaignOk(data.campaignId))) return bad('Campaign not found')
+    const updated = await prisma.adCreative.updateMany({
+      where: { id },
+      data: { ...data, ...(image ? { image } : {}), size: data.kind === 'BANNER' ? size : null },
+    })
+    if (!updated.count) return bad('Creative not found', 404)
+    clearCreativeCache()
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('[admin/ads PATCH]', error)
+    return bad('Internal server error', 500)
+  }
+}
+
+// DELETE /api/admin/ads?id=<id> - remove a creative (its stats rows stay)
+export async function DELETE(request: NextRequest) {
+  try {
+    if (!getAdminFromRequest(request)) return unauthorizedResponse()
+    await prisma.adCreative.deleteMany({ where: { id: request.nextUrl.searchParams.get('id') ?? '' } })
+    clearCreativeCache()
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('[admin/ads DELETE]', error)
+    return bad('Internal server error', 500)
+  }
+}
+
+// PUT /api/admin/ads - { formatsOff: string[] } turns placements off across every publisher site
+export async function PUT(request: NextRequest) {
+  try {
+    if (!getAdminFromRequest(request)) return unauthorizedResponse()
+    const body = await request.json().catch(() => null)
+    const list = Array.isArray(body?.formatsOff) ? body.formatsOff.filter((k: unknown) => AD_FORMAT_KEYS.has(String(k))) : null
+    if (!list) return bad('formatsOff must be a list of format keys')
+    const value = JSON.stringify(list)
+    await prisma.globalConfig.upsert({ where: { key: FORMATS_OFF_KEY }, update: { value }, create: { key: FORMATS_OFF_KEY, value } })
+    clearCreativeCache()
+    return NextResponse.json({ success: true, data: { formatsOff: list } })
+  } catch (error) {
+    console.error('[admin/ads PUT]', error)
+    return bad('Internal server error', 500)
+  }
+}

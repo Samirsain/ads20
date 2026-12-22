@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Code2, Copy, Check, Eye, Users, MousePointerClick, CalendarDays, AlertCircle } from 'lucide-react'
+import { Code2, Copy, Check, Eye, Users, MousePointerClick, CalendarDays } from 'lucide-react'
 import { BANNER_SIZES } from '@/lib/bannerAds'
 
 interface LinkRow {
@@ -22,7 +22,18 @@ interface StatRow {
   uniqueVisitors: number
 }
 
-const LIVE_SIZES = BANNER_SIZES.filter((s) => s.files.length > 0)
+const INTERSTITIALS = [
+  { key: 'full', label: 'Full-screen ad once per visit (image, headline and button)' },
+  { key: 'image', label: 'Image-only full-screen ad once per visit' },
+  { key: 'mobile', label: 'Full-screen ad on phones only, once per visit' },
+  { key: 'transition', label: 'Ad between pages on every 3rd link click inside your site' },
+]
+const NATIVE = [
+  { key: 'native-feed', name: 'In-feed', where: 'Between posts in a list or feed: small image with headline' },
+  { key: 'native-reco', name: 'Content recommendation', where: 'End of an article: a "You may also like" grid of 4 ads' },
+  { key: 'native-image', name: 'Native image', where: 'Wide image with the headline over it' },
+  { key: 'native-article', name: 'Native article', where: 'Inside an article: image, headline, text and button' },
+]
 
 function CodeBlock({ code, copied, onCopy }: { code: string; copied: boolean; onCopy: () => void }) {
   return (
@@ -57,6 +68,7 @@ export default function WebsiteAdsPage() {
   const [stats, setStats] = useState<{ today: string; rows: StatRow[] } | null>(null)
   const [linkId, setLinkId] = useState('')
   const [sticky, setSticky] = useState(true)
+  const [inter, setInter] = useState<string[]>([])
   const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
 
@@ -90,7 +102,7 @@ export default function WebsiteAdsPage() {
   const link = links?.find((l) => l.id === linkId) ?? null
   const origin = link ? new URL(link.trackingUrl).origin : ''
   const headCode = link
-    ? `<script async src="${origin}/a2p.js" data-no-optimize="1" data-cfasync="false" data-code="${link.uniqueCode}"${sticky ? '' : ' data-sticky="off"'}></script>`
+    ? `<script async src="${origin}/a2p.js" data-no-optimize="1" data-cfasync="false" data-code="${link.uniqueCode}"${sticky ? '' : ' data-sticky="off"'}${inter.length ? ` data-interstitial="${inter.join(',')}"` : ''}></script>`
     : ''
 
   const linkRows = stats?.rows.filter((r) => r.trackingLinkId === linkId) ?? []
@@ -106,20 +118,14 @@ export default function WebsiteAdsPage() {
           Website Ads
         </h1>
         <p className="text-ink-2 mt-1 text-sm max-w-2xl">
-          Add one line of code to your website and Ads2Pub banners show to your visitors. Banner clicks go
-          through your tracking link, so registrations from them earn exactly like your shared link.
+          Add one line of code to your website and Ads2Pub ads show to your visitors. Each page view gets a fresh
+          ad from our rotation, so visitors do not see the same ad again and again. Ad clicks go through your
+          tracking link, so they earn exactly like your shared link.
         </p>
       </div>
 
       {error && (
         <div className="p-4 rounded-btn bg-error-subtle border border-error/30 text-error text-sm">{error}</div>
-      )}
-
-      {LIVE_SIZES.length === 0 && (
-        <div className="p-4 rounded-btn bg-warning-subtle border border-warning/30 text-warning text-sm flex items-start gap-2">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          Banner designs are not live yet. You can add the code now; banners appear as soon as they go live.
-        </div>
       )}
 
       {links === null && !error ? (
@@ -178,6 +184,22 @@ export default function WebsiteAdsPage() {
               />
               Show a sticky banner at the bottom of the screen (320×50 on mobile, 728×90 on desktop, with a close button)
             </label>
+            <fieldset className="space-y-1">
+              <legend className="text-sm font-semibold text-ink">Full-screen (interstitial) ads, off unless you tick them</legend>
+              {INTERSTITIALS.map((o) => (
+                <label key={o.key} className="flex min-h-11 items-center gap-2.5 text-sm text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={inter.includes(o.key)}
+                    onChange={(e) =>
+                      setInter((list) => (e.target.checked ? [...list, o.key] : list.filter((k) => k !== o.key)))
+                    }
+                    className="h-4 w-4 accent-[var(--color-accent)]"
+                  />
+                  {o.label}
+                </label>
+              ))}
+            </fieldset>
           </section>
 
           <section className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-4">
@@ -193,9 +215,8 @@ export default function WebsiteAdsPage() {
               copied={copied === 'auto'}
               onCopy={() => copy('<ins class="a2p-ad"></ins>', 'auto')}
             />
-            {LIVE_SIZES.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {LIVE_SIZES.map((s) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {BANNER_SIZES.map((s) => {
                   const slot = `<ins class="a2p-ad" data-size="${s.size}"></ins>`
                   const [w, h] = s.size.split('x').map(Number)
                   return (
@@ -206,16 +227,41 @@ export default function WebsiteAdsPage() {
                         </p>
                         <p className="text-xs text-ink-2">{s.where}</p>
                       </div>
-                      <div className="flex justify-center rounded-btn bg-paper p-2 border border-rule">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- animated GIF preview at its real size */}
-                        <img src={s.files[0]} width={w} height={h} alt={`${s.size} banner preview`} className="max-w-full h-auto max-h-60 object-contain" />
-                      </div>
+                      {s.files[0] && (
+                        <div className="flex justify-center rounded-btn bg-paper p-2 border border-rule">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- animated GIF preview at its real size */}
+                          <img src={s.files[0]} width={w} height={h} alt={`${s.size} banner preview`} className="max-w-full h-auto max-h-60 object-contain" />
+                        </div>
+                      )}
                       <CodeBlock code={slot} copied={copied === s.size} onCopy={() => copy(slot, s.size)} />
                     </div>
                   )
                 })}
-              </div>
-            )}
+            </div>
+          </section>
+
+          <section className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-ink">4. Optional: native ads that match your content</h2>
+              <p className="text-xs text-ink-2 mt-1">
+                Native ads look like part of your page and are marked &ldquo;Sponsored&rdquo;. A slot with no ad to
+                show hides itself, so your page never shows an empty box.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {NATIVE.map((n) => {
+                const slot = `<ins class="a2p-ad" data-format="${n.key}"${n.key === 'native-reco' ? ' data-count="4"' : ''}></ins>`
+                return (
+                  <div key={n.key} className="rounded-card border border-rule bg-paper-2 p-4 space-y-3">
+                    <div>
+                      <p className="font-bold text-ink text-sm">{n.name}</p>
+                      <p className="text-xs text-ink-2">{n.where}</p>
+                    </div>
+                    <CodeBlock code={slot} copied={copied === n.key} onCopy={() => copy(slot, n.key)} />
+                  </div>
+                )
+              })}
+            </div>
           </section>
         </>
       ) : null}

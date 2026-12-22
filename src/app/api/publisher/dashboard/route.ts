@@ -151,6 +151,8 @@ export async function GET(request: NextRequest) {
         topLink: topLinks[0] ?? null,
         recentPayouts,
         dailySeries,
+        publisherId,
+        referralCount: await prisma.publisher.count({ where: { referredById: publisherId } }),
       },
     })
   } catch (error) {

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "roboto",
+        "createdAt": "2026-12-22T03:59:57.751Z",
+        "reason": "Claude: system font stack inside a2p.js ads rendered on third-party publisher sites, not Ads2Pub UI"
+      }
+    ]
+  }
+}

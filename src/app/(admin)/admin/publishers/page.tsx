@@ -16,7 +16,30 @@ interface Publisher {
   _count: {
     trackingLinks: number
     conversions: number
+    referrals: number
   }
+  referredBy: { name: string; email: string } | null
+  // Other publisher accounts that signed up from the same IP (possible duplicate or fake account)
+  sameIpAccounts: number
+}
+
+function ReferralInfo({ pub }: { pub: Publisher }) {
+  if (!pub.referredBy && !pub._count.referrals && !pub.sameIpAccounts) return null
+  return (
+    <div className="text-xs mt-1 space-y-0.5">
+      {pub.referredBy && (
+        <div className="text-ink-2" title={pub.referredBy.email}>
+          Referred by {pub.referredBy.name}
+        </div>
+      )}
+      {pub._count.referrals > 0 && <div className="text-accent">{pub._count.referrals} referred</div>}
+      {pub.sameIpAccounts > 0 && (
+        <div className="text-warning font-semibold">
+          {pub.sameIpAccounts} other account{pub.sameIpAccounts === 1 ? '' : 's'} from the same signup IP
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function AdminPublishersPage() {
@@ -172,6 +195,7 @@ export default function AdminPublishersPage() {
                         <div className="font-semibold text-ink">{pub.name}</div>
                         <div className="text-muted text-xs mt-0.5">{pub.email}</div>
                         {pub.phone && <div className="text-muted text-xs">{pub.phone}</div>}
+                        <ReferralInfo pub={pub} />
                       </div>
                     </td>
                     <td className="px-6 py-4 font-mono font-medium text-ink">
@@ -261,6 +285,7 @@ export default function AdminPublishersPage() {
               <div className="min-w-0">
                 <p className="font-semibold text-ink text-sm">{pub.name}</p>
                 <p className="text-muted text-xs">{pub.email}</p>
+                <ReferralInfo pub={pub} />
               </div>
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
                 pub.isActive
