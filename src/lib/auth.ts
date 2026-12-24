@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto'
 import jwt from 'jsonwebtoken'
+import type { NextResponse } from 'next/server'
 import { ADMIN_SESSION_VERSION } from './adminSession'
 
 export type Role = 'admin' | 'publisher' | 'traffic' | 'advertiser'
@@ -25,6 +27,21 @@ export interface TokenPayload {
   role: Role
 }
 
+export const SESSION_COOKIE: Record<Role, string> = {
+  admin: 'admin_token',
+  publisher: 'pub_token',
+  traffic: 'traffic_token',
+  advertiser: 'adv_token',
+}
+
+// How long a login lasts without a visit; every visit starts it again (api/auth/renew). Admins
+// approve payouts, so an unused admin login ends sooner.
+const SESSION_DAYS: Record<Role, number> = { admin: 7, publisher: 30, traffic: 30, advertiser: 30 }
+
+/** Changes with the password, so a session from before a password reset cannot be renewed. */
+export const passwordMark = (passwordHash: string) =>
+  createHash('sha256').update(passwordHash).digest('base64url').slice(0, 12)
+
 // Read per call, not at import, so `next build` never needs the secrets.
 function getSecret(role: Role): string {
   const secret = process.env[SECRET_ENV[role]]
@@ -39,13 +56,27 @@ function getSecret(role: Role): string {
   return DEV_SECRETS[role]
 }
 
-export function signToken(payload: { id: string; email: string }, role: Role): string {
+export function signToken(payload: { id: string; email: string; passwordHash?: string }, role: Role): string {
   return jwt.sign(
-    { id: payload.id, email: payload.email, role },
+    { id: payload.id, email: payload.email, role, pw: payload.passwordHash && passwordMark(payload.passwordHash) },
     getSecret(role),
-    { expiresIn: '7d' }
+    { expiresIn: `${SESSION_DAYS[role]}d` }
   )
 }
+
+export function setSession(response: NextResponse, role: Role, token: string) {
+  response.cookies.set(SESSION_COOKIE[role], token, {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 86_400 * SESSION_DAYS[role],
+  })
+}
+
+/** A verified token with its issue time and password mark, for renewing. */
+export const readSession = (token: string, role: Role) =>
+  verifyToken(token, role) as (TokenPayload & { iat: number; pw?: string }) | null
 
 export function verifyToken(token: string, role: Role): TokenPayload | null {
   try {

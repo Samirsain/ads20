@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { signToken } from '@/lib/auth'
+import { setSession, signToken } from '@/lib/auth'
 import { adminLoginSchema } from '@/lib/validators'
 import bcrypt from 'bcryptjs'
 import { NextResponse } from 'next/server'
@@ -28,21 +28,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid credentials' }, { status: 401 })
     }
 
-    const token = signToken({ id: admin.id, email: admin.email }, 'admin')
+    const token = signToken({ id: admin.id, email: admin.email, passwordHash: admin.passwordHash }, 'admin')
 
     const response = NextResponse.json({
       success: true,
       data: { token, admin: { id: admin.id, email: admin.email } },
     })
 
-    // Set cookie for middleware usage (using admin_token)
-    response.cookies.set('admin_token', token, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    })
+    setSession(response, 'admin', token)
 
     return response
   } catch (error) {
