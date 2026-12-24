@@ -12,8 +12,6 @@ export interface WalletHistoryItem {
   description: string
   status: 'CREDITED' | 'REJECTED' | 'DEBITED' | 'PENDING' | 'PAID' | 'RELEASED'
   amount: number
-  registrations: number | null
-  rate: number | null
   note: string | null
   at: string
 }

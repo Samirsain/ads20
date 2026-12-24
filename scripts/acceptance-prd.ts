@@ -73,7 +73,7 @@ function assertNoConversionData(json: unknown, uids: string[], label: string) {
   for (const { path, value } of walkKeys(json)) {
     const key = path.split('.').pop() ?? ''
     assert.ok(
-      path === '$.data.registrationProgress' || !/conver|lead|externalUserId|registration|clickId/i.test(key),
+      !/conver|lead|externalUserId|registration|clickId/i.test(key),
       `${label}: publisher response exposes "${path}"`
     )
     if (typeof value === 'string') {
