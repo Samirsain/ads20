@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { inSchedule, routeCampaignVisit, servableCampaignSelect, type VisitorDevice } from '@/lib/campaigns'
 import { AD_FORMATS, BANNER_SIZES, FORMATS_OFF_KEY, REPEAT_POLICY_KEY, type RepeatPolicy } from '@/lib/bannerAds'
 
+export const CREATIVE_DEVICES = ['ALL', 'MOBILE', 'ANDROID', 'IOS', 'DESKTOP'] as const
+
 export const BROWSERS = ['ALL', 'CHROME', 'SAFARI', 'FIREFOX', 'EDGE', 'SAMSUNG', 'OPERA'] as const
 export const TARGET_OS = ['ALL', 'ANDROID', 'IOS', 'WINDOWS', 'MACOS', 'LINUX'] as const
 
@@ -31,8 +33,8 @@ export interface Candidate {
   weight: number
   priority?: number
   dailyCap?: number
-  targetCountry: string
-  targetDevice: string
+  targetCountry: string // ALL or ISO codes, comma-separated
+  targetDevice: string // MOBILE covers phones and tablets
   targetBrowser: string
   targetOs?: string
   startAt?: Date | null
@@ -48,8 +50,8 @@ export interface Visitor {
 
 export function targets(c: Candidate, v: Visitor): boolean {
   return (
-    (c.targetCountry === 'ALL' || c.targetCountry === v.country.toUpperCase()) &&
-    (c.targetDevice === 'ALL' || c.targetDevice === v.device) &&
+    (c.targetCountry === 'ALL' || c.targetCountry.split(',').includes(v.country.toUpperCase())) &&
+    (c.targetDevice === 'ALL' || c.targetDevice === v.device || (c.targetDevice === 'MOBILE' && v.device !== 'DESKTOP')) &&
     (c.targetBrowser === 'ALL' || c.targetBrowser === v.browser) &&
     (!c.targetOs || c.targetOs === 'ALL' || c.targetOs === v.os)
   )
@@ -145,7 +147,9 @@ export interface Inventory {
   repeat: RepeatPolicy
 }
 type LinkInfo = { id: string; publisherId: string; ok: boolean; at: number } | { id: null; at: number }
-type UnitInfo = { format: string; trackingLinkId: string; ok: boolean; at: number } | { format: null; at: number }
+type UnitInfo =
+  | { format: string; trackingLinkId: string; networkUnitId: string | null; code: string; ok: boolean; at: number }
+  | { format: null; at: number }
 
 const state = ((globalThis as { __a2pServe?: unknown }).__a2pServe ??= {
   pages: new Map(),
@@ -211,6 +215,8 @@ const creativeSelect = {
   videoUrl: true,
   rewardSeconds: true,
   updatedAt: true,
+  networkUnitId: true,
+  networkUnit: true,
   campaign: { select: servableCampaignSelect },
 } as const
 
@@ -224,33 +230,46 @@ export type LiveCreative = Candidate & {
   img: string
   videoUrl: string | null
   rewardSeconds: number
+  unitId: string | null // admin ad unit
+  show?: string // size to draw it at, when it stands in for another size
 }
 
 async function loadInventory(): Promise<Inventory> {
-  const [rows, config, packaged] = await Promise.all([
+  const [rows, config, files] = await Promise.all([
     prisma.adCreative.findMany({ where: { isActive: true }, select: creativeSelect }),
     prisma.globalConfig.findMany({ where: { key: { in: [FORMATS_OFF_KEY, REPEAT_POLICY_KEY] } } }),
-    prisma.adCreative.findMany({ where: { image: { startsWith: '/creatives/' } }, select: { id: true, image: true } }),
+    prisma.adCreative.findMany({ where: { OR: [{ image: { startsWith: '/' } }, { image: '' }] }, select: { id: true, image: true } }),
   ])
-  const paths = new Map(packaged.map((p) => [p.id, p.image]))
+  const paths = new Map(files.map((p) => [p.id, p.image]))
   const managed = new Set(paths.values())
   const creatives = rows
     // Targeting is checked per visitor in selectAds; here only status, schedule, budget and funds.
     .filter(
       (r) =>
-        !r.campaign ||
-        routeCampaignVisit({ ...r.campaign, targetCountry: 'ALL', targetDevice: 'ALL' }, { country: 'ALL', device: 'DESKTOP' })
-          .serve
+        (!r.networkUnit || (r.networkUnit.isActive && !r.networkUnit.isDeleted && inSchedule(r.networkUnit))) &&
+        (!r.campaign ||
+          routeCampaignVisit({ ...r.campaign, targetCountry: 'ALL', targetDevice: 'ALL' }, { country: 'ALL', device: 'DESKTOP' })
+            .serve)
     )
-    .map(({ campaign, updatedAt, ...r }) => ({
-      ...r,
-      advertiser: campaign?.advertiserId ?? 'house',
-      // A campaign's own targeting applies when the creative does not narrow it further
-      targetCountry: r.targetCountry !== 'ALL' ? r.targetCountry : (campaign?.targetCountry ?? 'ALL'),
-      targetDevice: r.targetDevice !== 'ALL' ? r.targetDevice : (campaign?.targetDevice ?? 'ALL'),
-      // The .jpg makes Cloudflare cache the image, so it is read from the database once per edit.
-      img: paths.get(r.id) ?? `/api/ads/img/${r.id}.jpg?v=${updatedAt.getTime()}`,
-    }))
+    .map(({ campaign, networkUnit: u, networkUnitId, updatedAt, ...r }) => {
+      // The ad's own targeting, else its ad unit's, else its campaign's
+      const narrowest = (key: 'targetCountry' | 'targetDevice') =>
+        [r[key], u?.[key], campaign?.[key]].find((v) => v && v !== 'ALL') ?? 'ALL'
+      return {
+        ...r,
+        unitId: networkUnitId,
+        advertiser: campaign?.advertiserId ?? 'house',
+        targetCountry: narrowest('targetCountry'),
+        targetDevice: narrowest('targetDevice'),
+        priority: r.priority || (u?.priority ?? 0),
+        dailyCap: r.dailyCap || (u?.dailyCap ?? 0),
+        title: r.title || (u?.title ?? ''),
+        body: r.body || (u?.description ?? ''),
+        cta: r.cta || (u?.cta ?? ''),
+        // The .jpg makes Cloudflare cache the image, so it is read from the database once per edit.
+        img: r.kind === 'LINK' ? '' : (paths.get(r.id) ?? `/api/ads/img/${r.id}.jpg?v=${updatedAt.getTime()}`),
+      }
+    })
   const statics = new Map<string, LiveCreative[]>(
     BANNER_SIZES.map((s) => [
       s.size,
@@ -259,7 +278,7 @@ async function loadInventory(): Promise<Inventory> {
         .map((img) => ({
           id: staticBannerId(img), img, kind: 'BANNER', size: s.size, title: '', body: '', cta: '',
           advertiser: 'house', weight: 1, dailyCap: 0, targetCountry: 'ALL', targetDevice: 'ALL',
-          targetBrowser: 'ALL', videoUrl: null, rewardSeconds: 0,
+          targetBrowser: 'ALL', videoUrl: null, rewardSeconds: 0, unitId: null,
         })),
     ])
   )
@@ -320,6 +339,46 @@ export function groupsFor(inv: Inventory, kind: string, sizes: string[]): LiveCr
   return [...own, ...sizes.map((size) => inv.statics.get(size) ?? [])]
 }
 
+const px = (size: string) => size.split('x').map(Number)
+/** How a banner of one size is drawn inside a box of another, or null when it would be too small to read. */
+export function fitInto(size: string, box: string): string | null {
+  const [w, h] = px(size)
+  const [bw, bh] = px(box)
+  const scale = Math.min(1, bw / w, bh / h)
+  return scale < 0.5 ? null : `${Math.round(w * scale)}x${Math.round(h * scale)}`
+}
+
+/**
+ * Ads of other sizes and kinds that can stand in when a format has none left of its own, so a slot
+ * is not empty while there is anything to show. Rewarded video has no stand-in: it needs a video.
+ */
+export function backupsFor(inv: Inventory, format: string, kind: string, sizes: string[]): LiveCreative[][] {
+  if (format === 'rewarded') return []
+  const banners = [...inv.creatives.filter((c) => c.kind === 'BANNER'), ...[...inv.statics.values()].flat()]
+  const cards = (k: string) => inv.creatives.filter((c) => c.kind === k)
+  const boxed = (boxes: string[]) => {
+    const area = (s: string) => px(s)[0] * px(s)[1]
+    const byShape = new Map<string, LiveCreative[]>()
+    for (const c of banners) {
+      const show = boxes.flatMap((b) => fitInto(c.size!, b) ?? []).sort((a, b) => area(b) - area(a))[0]
+      if (show) byShape.set(show, [...(byShape.get(show) ?? []), { ...c, show }])
+    }
+    return [...byShape].sort((a, b) => area(b[0]) - area(a[0])).map(([, list]) => list)
+  }
+  if (kind === 'BANNER') return boxed(sizes)
+  if (kind === 'LINK') return [[...cards('NATIVE'), ...cards('INTERSTITIAL'), ...banners]]
+  // One group: a visitor sees all of them in turn, not only the largest size
+  if (kind === 'INTERSTITIAL') return [cards('NATIVE'), boxed(['300x600', '336x280']).flat()]
+  if (format === 'push') return [cards('INTERSTITIAL'), boxed(['300x250']).flat()]
+  return [cards(kind === 'NATIVE' ? 'INTERSTITIAL' : 'NATIVE'), boxed(['336x280']).flat()]
+}
+
+/** An admin ad unit's own ads come first in the placements made from it. */
+export function withUnitFirst(groups: LiveCreative[][], unitId: string | null): LiveCreative[][] {
+  if (!unitId) return groups
+  return [...groups.map((g) => g.filter((c) => c.unitId === unitId)), ...groups.map((g) => g.filter((c) => c.unitId !== unitId))]
+}
+
 /** Live ads per format, for the admin inventory view. */
 export function inventoryByFormat(inv: Inventory) {
   return AD_FORMATS.map((f) => {
@@ -364,17 +423,22 @@ export function linkInfo(code: string): Promise<LinkInfo> {
 
 export function unitInfo(id: string): Promise<UnitInfo> {
   return memo<UnitInfo>(state.units, id, async () => {
-    const unit = await prisma.adUnit.findUnique({ where: { id } })
+    const unit = await prisma.adUnit.findUnique({
+      where: { id },
+      include: { networkUnit: true, trackingLink: { select: { uniqueCode: true } } },
+    })
     if (!unit) return { format: null, at: Date.now() }
     return {
-      format: unit.format,
+      format: unit.networkUnit?.format ?? unit.format,
       trackingLinkId: unit.trackingLinkId,
-      ok: unit.isActive && !unit.isDeleted,
+      networkUnitId: unit.networkUnitId,
+      code: unit.trackingLink.uniqueCode,
+      ok: unit.isActive && !unit.isDeleted && (!unit.networkUnit || (unit.networkUnit.isActive && !unit.networkUnit.isDeleted)),
       at: Date.now(),
     }
   })
 }
-export const forgetUnit = (id: string) => state.units.delete(id)
+export const forgetUnit = (id?: string) => (id ? state.units.delete(id) : state.units.clear())
 
 /** Adds one to a creative's counter for the given IST day (sites on an older a2p.js copy). */
 export function bumpAdStat(creativeId: string, format: string, date: string, field: 'served' | 'viewable' | 'clicks') {

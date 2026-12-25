@@ -20,7 +20,8 @@
     "test:ads": "tsx ./scripts/check-ad-rotation.ts && tsx ./scripts/acceptance-ads.ts",
     "test:impressions": "tsx ./scripts/acceptance-impressions.ts",
     "test:sessions": "tsx ./scripts/acceptance-sessions.ts",
-    "test:banners": "node scripts/banners.test.mjs"
+    "test:banners": "node scripts/banners.test.mjs",
+    "test:ad-units": "tsx ./scripts/acceptance-ad-units.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
@@ -45,6 +46,7 @@
     "prisma": "^7.8.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "sharp": "^0.34.5",
     "tailwind-merge": "^3.7.3",
     "three": "^0.187.0",
     "three-globe": "^2.45.7",

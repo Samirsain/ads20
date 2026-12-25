@@ -41,7 +41,8 @@ export async function GET(request: NextRequest) {
   const requestId = request.nextUrl.searchParams.get('rq') ?? ''
   const ad = request.nextUrl.searchParams.get('cr') ?? ''
   if (requestId) {
-    if (/^[\w-]{16}$/.test(requestId) && /^\w{1,40}$/.test(ad)) {
+    // Reloading a page over and over does not add up: one visitor adds at most 10 views a minute to an ad.
+    if (/^[\w-]{16}$/.test(requestId) && /^\w{1,40}$/.test(ad) && checkRateLimit(`seen:${ip}|${userAgent}|${ad}`, 10, 60_000).allowed) {
       const written = logEvent({ requestId, creativeId: ad, type: 'IMPRESSION', firstToday: unique === 1 })
       after(() => written)
     }

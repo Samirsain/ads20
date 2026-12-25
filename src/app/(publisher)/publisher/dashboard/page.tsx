@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { TopAds } from '@/components/AdUnits'
 import LeaderboardSnapshot from '@/components/LeaderboardSnapshot'
 import { RefreshCw, Link2, ArrowRight, CalendarClock, ArrowUpRight } from 'lucide-react'
 
@@ -278,6 +279,8 @@ export default function PublisherDashboard() {
 
       {/* Leaderboard position, earnings, CPM and reward notification */}
       <LeaderboardSnapshot />
+
+      <TopAds />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section aria-labelledby="toplink-heading" className="rounded-[20px] border border-rule bg-paper p-5 sm:p-6">

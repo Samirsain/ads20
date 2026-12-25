@@ -2,8 +2,8 @@ import { prisma } from '@/lib/prisma'
 import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { addDays, todayIST } from '@/lib/appTime'
 import { AD_FORMAT_KEYS, AD_KINDS, BANNER_SIZES, FORMATS_OFF_KEY, REPEAT_POLICY_KEY } from '@/lib/bannerAds'
-import { BROWSERS, TARGET_OS, clearCreativeCache } from '@/lib/adServe'
-import { TARGET_DEVICES } from '@/lib/campaigns'
+import { BROWSERS, CREATIVE_DEVICES, TARGET_OS, clearCreativeCache } from '@/lib/adServe'
+import { clickUrlSchema, countriesSchema } from '@/lib/validators'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { z } from 'zod'
@@ -26,14 +26,16 @@ const creativeSchema = z
     body: z.string().trim().max(200).default(''),
     cta: z.string().trim().max(24).default(''),
     campaignId: z.string().nullable().optional(),
-    targetCountry: z.string().trim().toUpperCase().regex(/^(ALL|[A-Z]{2})$/, 'Country must be ALL or a 2-letter code').default('ALL'),
-    targetDevice: z.enum(TARGET_DEVICES).default('ALL'),
+    networkUnitId: z.string().nullable().optional(),
+    clickUrl: clickUrlSchema.nullable().optional(),
+    targetCountry: countriesSchema.default('ALL'),
+    targetDevice: z.enum(CREATIVE_DEVICES).default('ALL'),
     targetBrowser: z.enum(BROWSERS).default('ALL'),
     targetOs: z.enum(TARGET_OS).default('ALL'),
     priority: z.coerce.number().int().min(0).max(100).default(0),
     startAt: z.iso.datetime().nullable().default(null),
     endAt: z.iso.datetime().nullable().default(null),
-    videoUrl: z.string().trim().max(2000).regex(/^https:\/\/\S+$/, 'The video needs an https:// link to an MP4 file').nullable().default(null),
+    videoUrl: z.string().trim().max(2000).regex(/^(https:\/\/\S+|\/api\/ads\/media\/[a-f0-9]{24}\.(mp4|webm))$/, 'Upload a video, or give an https:// link to an MP4 file').nullable().default(null),
     rewardSeconds: z.coerce.number().int().min(5).max(120).default(15),
     weight: z.coerce.number().int().min(0).max(100).default(1),
     dailyCap: z.coerce.number().int().min(0).max(100).default(0),
@@ -42,9 +44,10 @@ const creativeSchema = z
   .superRefine((v, ctx) => {
     if (v.kind === 'BANNER' && !BANNER_SIZES.some((s) => s.size === v.size))
       ctx.addIssue({ code: 'custom', message: 'Pick a banner size' })
-    if (v.kind !== 'BANNER' && !v.title)
+    // Inside an ad unit the unit's own headline is used when the ad has none.
+    if (v.kind !== 'BANNER' && v.kind !== 'LINK' && !v.title && !v.networkUnitId)
       ctx.addIssue({ code: 'custom', message: 'Native, interstitial and video ads need a headline' })
-    if (v.kind === 'VIDEO' && !v.videoUrl) ctx.addIssue({ code: 'custom', message: 'Add the link to the MP4 video' })
+    if (v.kind === 'VIDEO' && !v.videoUrl) ctx.addIssue({ code: 'custom', message: 'Upload a video or add the link to it' })
     if (v.startAt && v.endAt && v.startAt >= v.endAt)
       ctx.addIssue({ code: 'custom', message: 'The end must be after the start' })
   })
@@ -53,9 +56,13 @@ function bad(error: string, status = 400) {
   return NextResponse.json({ success: false, error }, { status })
 }
 
-async function campaignOk(id: string | null | undefined) {
-  if (!id) return true
-  return Boolean(await prisma.campaign.findUnique({ where: { id }, select: { id: true } }))
+/** The first thing the ad points to that does not exist, as a message. */
+async function missing(d: { campaignId?: string | null; networkUnitId?: string | null }) {
+  const [campaign, unit] = await Promise.all([
+    d.campaignId ? prisma.campaign.findUnique({ where: { id: d.campaignId }, select: { id: true } }) : true,
+    d.networkUnitId ? prisma.networkAdUnit.findFirst({ where: { id: d.networkUnitId, isDeleted: false }, select: { id: true } }) : true,
+  ])
+  return !campaign ? 'Campaign not found' : !unit ? 'Ad unit not found' : null
 }
 
 // GET /api/admin/ads - creatives with 7-day stats, format switches and campaigns to attach
@@ -100,7 +107,7 @@ export async function GET(request: NextRequest) {
       data: {
         creatives: creatives.map((c) => ({
           ...c,
-          imageUrl: `/api/ads/img/${c.id}?v=${c.updatedAt.getTime()}`,
+          imageUrl: c.kind === 'LINK' ? '' : `/api/ads/img/${c.id}?v=${c.updatedAt.getTime()}`,
           stats: sum(stats.filter((s) => s.creativeId === c.id)),
         })),
         byFormat,
@@ -122,10 +129,12 @@ export async function POST(request: NextRequest) {
     const result = creativeSchema.safeParse(await request.json().catch(() => null))
     if (!result.success) return bad(result.error.issues[0].message)
     const { image, size, ...data } = result.data
-    if (!image) return bad('Upload an image')
-    if (!(await campaignOk(data.campaignId))) return bad('Campaign not found')
+    // A video without a poster shows its first frame instead
+    if (!image && data.kind !== 'LINK' && data.kind !== 'VIDEO') return bad('Upload an image')
+    const problem = await missing(data)
+    if (problem) return bad(problem)
     const created = await prisma.adCreative.create({
-      data: { ...data, image, size: data.kind === 'BANNER' ? size : null },
+      data: { ...data, image: image ?? '', size: data.kind === 'BANNER' ? size : null },
       select: { id: true },
     })
     clearCreativeCache()
@@ -144,7 +153,8 @@ export async function PATCH(request: NextRequest) {
     const result = creativeSchema.safeParse(await request.json().catch(() => null))
     if (!result.success) return bad(result.error.issues[0].message)
     const { image, size, ...data } = result.data
-    if (!(await campaignOk(data.campaignId))) return bad('Campaign not found')
+    const problem = await missing(data)
+    if (problem) return bad(problem)
     const updated = await prisma.adCreative.updateMany({
       where: { id },
       data: { ...data, ...(image ? { image } : {}), size: data.kind === 'BANNER' ? size : null },

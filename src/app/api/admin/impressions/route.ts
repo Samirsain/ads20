@@ -98,12 +98,13 @@ const schema = z.object({
   // null removes the publisher's own setting, so the global one applies again.
   percent: z
     .number('Enter a percentage')
-    .min(0, 'Percentage must be 0 to 100')
-    .max(100, 'Percentage must be 0 to 100')
-    .refine((n) => /^\d+(\.\d{1,2})?$/.test(String(n)), 'Use at most 2 decimals')
+    // Positive = not counted, negative = added on top
+    .min(-500, 'At most 500% can be added')
+    .max(100, 'At most 100% can be taken off')
+    .refine((n) => /^-?\d+(\.\d{1,2})?$/.test(String(n)), 'Use at most 2 decimals')
     .nullable(),
   isActive: z.boolean().default(true),
-  reason: z.string().trim().min(5, 'Give the traffic-quality reason (at least 5 characters). The publisher sees it.').max(300),
+  reason: z.string().trim().min(5, 'Give the reason (at least 5 characters). The publisher sees it.').max(300),
 })
 
 // PUT: set, switch on/off or clear an adjustment. Applies to impressions counted from now on.

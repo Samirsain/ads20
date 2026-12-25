@@ -21,7 +21,9 @@ type Detail = {
 const RANGES = [['day', 'Today'], ['week', '7 days'], ['month', '30 days'], ['all', 'All time']] as const
 const int = (n: number) => n.toLocaleString('en-IN')
 const when = (d: string) => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
-const describe = (c: Change) => (c ? `${c.percent}%${c.isActive ? '' : ' (off)'}` : 'not set')
+// Stored positive = taken off, negative = added
+const signed = (p: number) => (p === 0 ? '0%' : p > 0 ? `-${p}%` : `+${-p}%`)
+const describe = (c: Change) => (c ? `${signed(c.percent)}${c.isActive ? '' : ' (off)'}` : 'not set')
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong')
 
 async function call<T>(query: string, body?: unknown): Promise<T> {
@@ -34,7 +36,8 @@ async function call<T>(query: string, body?: unknown): Promise<T> {
 }
 
 function AdjustmentForm({ publisherId, setting, onSaved }: { publisherId: string; setting: Setting | null; onSaved: () => Promise<void> }) {
-  const [percent, setPercent] = useState(String(setting?.percent ?? ''))
+  const [percent, setPercent] = useState(setting ? String(Math.abs(setting.percent)) : '')
+  const [up, setUp] = useState((setting?.percent ?? 0) < 0)
   const [isActive, setIsActive] = useState(setting?.isActive ?? true)
   const [reason, setReason] = useState(setting?.reason ?? '')
   const [busy, setBusy] = useState(false)
@@ -58,17 +61,24 @@ function AdjustmentForm({ publisherId, setting, onSaved }: { publisherId: string
   return (
     <form
       className="flex flex-wrap items-end gap-3"
-      onSubmit={(e) => { e.preventDefault(); void save(percent.trim() === '' ? NaN : Number(percent)) }}
+      onSubmit={(e) => { e.preventDefault(); void save(percent.trim() === '' ? NaN : Number(percent) * (up ? -1 : 1) || 0) }}
     >
       <label className="text-xs font-semibold text-ink-2">
-        Adjustment (%)
+        Direction
+        <select value={up ? 'up' : 'down'} onChange={(e) => setUp(e.target.value === 'up')} className="field mt-1 block text-sm">
+          <option value="down">Decrease</option>
+          <option value="up">Increase</option>
+        </select>
+      </label>
+      <label className="text-xs font-semibold text-ink-2">
+        By (%)
         <input
-          type="number" min={0} max={100} step={0.01} required value={percent}
+          type="number" min={0} max={up ? 500 : 100} step={0.01} required value={percent}
           onChange={(e) => setPercent(e.target.value)} className="field mt-1 block w-28 text-sm"
         />
       </label>
       <label className="min-w-56 flex-1 text-xs font-semibold text-ink-2">
-        Traffic-quality reason (the publisher sees this)
+        Reason (the publisher sees this)
         <input
           required minLength={5} maxLength={300} value={reason}
           onChange={(e) => setReason(e.target.value)} className="field mt-1 block w-full text-sm"
@@ -187,9 +197,9 @@ export default function AdminImpressionsPage() {
           Publisher Impressions
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-2">
-          Website ad impressions of every publisher. The original count is always kept. An adjustment only lowers what is
-          counted for the publisher from now on, past days stay as they are, and the publisher sees the percentage and
-          reason. It does not change advertiser billing or publisher earnings, which are per valid visit.
+          Website ad impressions of every publisher. The original count is always kept. An adjustment lowers
+          or raises the number the publisher sees from now on, and past days stay as they are. The publisher also sees
+          the measured number, the percentage and the reason. It does not change advertiser billing or publisher earnings, which are per valid visit.
         </p>
       </div>
       {error && <p role="alert" className="rounded-btn border border-error/30 bg-error-subtle p-4 text-sm text-error">{error}</p>}
@@ -255,9 +265,9 @@ export default function AdminImpressionsPage() {
                   </td>
                   <td className="num">{int(r.original)}</td>
                   <td className="num">
-                    {r.effectivePercent}%
+                    {signed(r.effectivePercent)}
                     <div className="text-xs text-muted">
-                      {r.effectivePercent > 0 ? 'Active' : 'Off'}, {r.own ? 'own setting' : 'global'}
+                      {r.effectivePercent !== 0 ? 'Active' : 'Off'}, {r.own ? 'own setting' : 'global'}
                     </div>
                   </td>
                   <td className="num">{int(r.adjusted)}</td>

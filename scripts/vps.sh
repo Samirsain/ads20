@@ -103,15 +103,19 @@ Wants=network-online.target
 User=$APP_USER
 WorkingDirectory=$BASE/current
 Environment=NODE_ENV=production
+# Uploaded ad pictures and videos, outside the releases so a deploy keeps them.
+Environment=UPLOAD_DIR=$BASE/shared/uploads
 # A power cut leaves 0-byte cached images; one is enough to disable Next's image cache until restart.
 ExecStartPre=-/usr/bin/find .next/cache/images -type f -size 0 -delete
-ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p %i
+# Without a heap limit node lets garbage pile up past MemoryMax and is killed, which visitors
+# see as an outage. With one it cleans up in time.
+ExecStart=/usr/bin/node --max-old-space-size=640 node_modules/next/dist/bin/next start -H 127.0.0.1 -p %i
 Restart=always
 RestartSec=3
 # Next can hang on shutdown while it waits for open connections.
 TimeoutStopSec=20
 # A leak here restarts Ads2Pub instead of starving PaisaX and the bot.
-MemoryMax=900M
+MemoryMax=1200M
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
@@ -128,6 +132,7 @@ write_site() {
   cf=$(curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6)
   cf=$(grep -E '^[0-9a-f.:]+/[0-9]+$' <<< "$cf")
   [ "$(wc -l <<< "$cf")" -ge 10 ] || die "could not read Cloudflare's IP list"
+  if [ -f "$SITE" ]; then cp "$SITE" "$SITE.old"; fi
   cat > "$SITE" <<EOF
 # Written by scripts/vps.sh in the ads20 repo.
 # No query string in the log: postbacks can carry the secret in it.
@@ -174,27 +179,37 @@ $(sed 's/.*/    set_real_ip_from &;/' <<< "$cf")
     real_ip_header CF-Connecting-IP;
     if (\$ads2pub_trusted = 0) { return 403; }
 
+    proxy_http_version 1.1;
+    # Visitors often leave before the redirect arrives. Dropping the request then loses the click,
+    # because Next saves it only after the response ends.
+    proxy_ignore_client_abort on;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Forwarded-Host \$host;
+    proxy_set_header X-Forwarded-Proto https;
+    # Overwritten, not appended: the app trusts the first address.
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_set_header X-Real-IP \$remote_addr;
+    # Visitors could forge these; the app reads the first one before CF-IPCountry.
+    proxy_set_header X-Vercel-IP-Country "";
+    proxy_set_header X-Country-Code "";
+
     location / {
         proxy_pass http://ads2pub;
-        proxy_http_version 1.1;
-        # Visitors often leave before the redirect arrives. Dropping the request then loses the click,
-        # because Next saves it only after the response ends.
-        proxy_ignore_client_abort on;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Forwarded-Host \$host;
-        proxy_set_header X-Forwarded-Proto https;
-        # Overwritten, not appended: the app trusts the first address.
-        proxy_set_header X-Forwarded-For \$remote_addr;
-        proxy_set_header X-Real-IP \$remote_addr;
-        # Visitors could forge these; the app reads the first one before CF-IPCountry.
-        proxy_set_header X-Vercel-IP-Country "";
-        proxy_set_header X-Country-Code "";
+    }
+    # Ad videos are up to 50 MB (src/lib/uploads.ts); only an admin gets past the app's check.
+    location = /api/admin/ads/upload {
+        client_max_body_size 51m;
+        proxy_pass http://ads2pub;
     }
 }
 EOF
   # zz-: loads after "paisax", which must stay the default site for unknown hosts on port 443.
   ln -sfn "$SITE" /etc/nginx/sites-enabled/zz-ads2pub
   if ! nginx -t; then
+    if [ -f "$SITE.old" ]; then
+      mv "$SITE.old" "$SITE"
+      die "nginx config is invalid, the previous one was put back"
+    fi
     rm /etc/nginx/sites-enabled/zz-ads2pub
     die "nginx config is invalid, so the Ads2Pub site was not enabled"
   fi
@@ -222,8 +237,9 @@ setup() {
       -keyout "$BASE/shared/origin.key" -out "$BASE/shared/origin.pem" 2>/dev/null
   fi
   sed -i 's/\r$//' "$BASE/shared/ads2pub.env"
-  chown root:root "$BASE"/shared/*
-  chmod 600 "$BASE"/shared/*
+  for f in "$BASE"/shared/*; do
+    if [ -f "$f" ]; then chown root:root "$f"; chmod 600 "$f"; fi
+  done
   chown "$APP_USER:$APP_USER" "$BASE/shared/ads2pub.env"
   for k in DATABASE_URL JWT_SECRET_ADMIN JWT_SECRET_PUBLISHER JWT_SECRET_TRAFFIC CRON_SECRET NEXT_PUBLIC_APP_URL; do
     grep -qE "^$k=.+" "$BASE/shared/ads2pub.env" || die "$k is not set in $BASE/shared/ads2pub.env"
@@ -244,6 +260,11 @@ deploy() {
   local rel previous d
   exec 9> /run/lock/ads2pub-deploy
   flock -n 9 || die "another deploy is running"
+  # Service and site settings can change with a release. Neither touches the running version.
+  install -d -o "$APP_USER" -g "$APP_USER" -m 755 "$BASE/shared/uploads"
+  write_unit
+  if [ -e /etc/nginx/sites-enabled/zz-ads2pub ]; then write_site; fi
+
   rel=$BASE/releases/$(date +%Y%m%d-%H%M%S)
   previous=$(readlink -f "$BASE/current" || true)
 
@@ -322,7 +343,7 @@ backup() {
   rm -f "$dir"/*.part # left by an interrupted run
   file=$dir/ads2pub-$(date +%Y%m%d-%H%M%S).dump
   env=$(db_env "$BASE/shared/ads2pub.env")
-  # The raw ad log is deleted after two days anyway; its totals are in AdSlotDailyStat.
+  # The raw ad log is deleted after a day anyway; its totals are in AdSlotDailyStat.
   if ! (umask 077; eval "$env"; nice pg_dump -Fc -n public --no-owner --no-privileges \
     --exclude-table-data='"AdRequest"' --exclude-table-data='"AdEvent"' -f "$file.part"); then
     rm -f "$file.part"

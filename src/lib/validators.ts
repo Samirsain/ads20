@@ -229,6 +229,27 @@ export const reportRestoreSchema = z.object({
   reason: z.string().trim().min(3, 'Please provide a restore reason').max(500),
 })
 
+// ─── Website ads ─────────────────────────────────────────────────────────────
+
+/** ALL, or up to 60 two-letter country codes: "in, bd" becomes "IN,BD". */
+export const countriesSchema = z
+  .string()
+  .transform((v) => [...new Set(v.toUpperCase().split(/[\s,]+/).filter(Boolean))].join(',') || 'ALL')
+  .refine((v) => /^(ALL|[A-Z]{2}(,[A-Z]{2}){0,59})$/.test(v), 'Countries must be ALL or 2-letter codes, e.g. IN,BD')
+
+/** Landing page of an ad. {click_id} and {ref} are filled in when the visitor clicks. */
+export const clickUrlSchema = z
+  .string()
+  .trim()
+  .max(2000, 'The landing page link is too long')
+  .refine((v) => {
+    try {
+      return /^https?:$/.test(new URL(v.replace(/\{(click_id|ref)\}/g, 'x')).protocol)
+    } catch {
+      return false
+    }
+  }, 'The landing page must be a full link, e.g. https://example.com')
+
 // ─── Support Chat ─────────────────────────────────────────────────────────────
 
 export const createSupportConversationSchema = z.object({

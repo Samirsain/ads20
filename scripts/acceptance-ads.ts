@@ -226,7 +226,7 @@ async function main() {
     const url = '/api/publisher/ad-units'
     assert.equal((await http(url)).status, 401)
     assert.equal((await http(url, { token: other.token, body: { name: 'x', format: 'native-feed', trackingLinkId: pub.link.id } })).status, 404)
-    assert.equal((await http(url, { token: pub.token, body: { name: 'x', format: 'sticky', trackingLinkId: pub.link.id } })).status, 400)
+    assert.equal((await http(url, { token: pub.token, body: { name: 'x', format: 'in-page', trackingLinkId: pub.link.id } })).status, 400)
     const made = await http(url, { token: pub.token, body: { name: 'Top', format: 'native-feed', trackingLinkId: pub.link.id } })
     const u = made.json.data.unit.id as string
     const page = await five(pub.code, 'native-feed', { u, pv: pageView() })

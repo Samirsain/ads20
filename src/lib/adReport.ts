@@ -18,6 +18,7 @@ type Counts = {
   clicks: number
   failed: number
 }
+export type TopAd = { id: string; title: string; kind: string | null; size: string | null; image: string; impressions: number; clicks: number }
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 10_000) / 100 : 0)
 /** CTR = clicks / impressions, fill rate = filled / eligible requests, duplicate rate = repeats / ads served. */
 export const withRates = <T extends Counts>(c: T) => ({
@@ -43,7 +44,7 @@ export async function publisherAdReport(publisherId: string, range: ReportRange,
   const counts = COUNTS(original)
   const from = addDays(todayIST(), 1 - REPORT_DAYS[range])
   const where = Prisma.sql`"publisherId" = ${publisherId} AND "date" >= ${from}`
-  const [totals, daily, units, money, adjustment] = await Promise.all([
+  const [totals, daily, units, money, adjustment, ads] = await Promise.all([
     prisma.$queryRaw<Counts[]>`SELECT ${counts} FROM "AdSlotDailyStat" WHERE ${where}`,
     prisma.$queryRaw<(Counts & { date: string })[]>`
       SELECT "date", ${counts} FROM "AdSlotDailyStat" WHERE ${where} GROUP BY "date" ORDER BY "date" DESC`,
@@ -59,6 +60,16 @@ export async function publisherAdReport(publisherId: string, range: ReportRange,
       WHERE c."publisherId" = ${publisherId} AND c."isValid" AND c."createdAt" >= ${startOfDay(from).toISOString()}::timestamp
         AND k."adFormat" IS NOT NULL`,
     currentAdjustment(publisherId),
+    prisma.$queryRaw<TopAd[]>`
+      SELECT s."creativeId" AS "id", COALESCE(NULLIF(c."title", ''), NULLIF(u."title", ''), '') AS "title",
+        c."kind", c."size", s."impressions", s."clicks",
+        CASE WHEN c."id" IS NULL OR c."image" = '' THEN '' ELSE '/api/ads/img/' || c."id" || '.jpg?v=' || (EXTRACT(EPOCH FROM c."updatedAt") * 1000)::bigint END AS "image"
+      FROM (
+        SELECT "creativeId", ROUND(SUM("impressions" ${original ? Prisma.empty : Prisma.sql`- "reduced"`}))::int AS "impressions", SUM("clicks")::int AS "clicks"
+        FROM "AdSlotDailyStat" WHERE ${where} AND "creativeId" <> '' GROUP BY 1
+        ORDER BY SUM("clicks") DESC, SUM("impressions") DESC LIMIT 10
+      ) s LEFT JOIN "AdCreative" c ON c."id" = s."creativeId" LEFT JOIN "NetworkAdUnit" u ON u."id" = c."networkUnitId"
+      ORDER BY s."clicks" DESC, s."impressions" DESC`,
   ])
   const { estimated, confirmed } = money[0]
   return {
@@ -73,5 +84,7 @@ export async function publisherAdReport(publisherId: string, range: ReportRange,
     },
     daily: daily.map(withRates),
     units: units.map(withRates),
+    // The publisher's most clicked ads
+    ads: ads.map((a) => ({ ...a, ctr: pct(a.clicks, a.impressions) })),
   }
 }

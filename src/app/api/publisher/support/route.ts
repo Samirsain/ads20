@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getPublisherFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { createSupportConversationSchema } from '@/lib/validators'
+import { agentPresence } from '@/lib/support'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -12,19 +13,22 @@ export async function GET(request: NextRequest) {
     const auth = getPublisherFromRequest(request)
     if (!auth) return unauthorizedResponse()
 
-    const conversations = await prisma.supportConversation.findMany({
-      where: { publisherId: auth.publisherId },
-      orderBy: { lastMessageAt: 'desc' },
-      select: {
-        id: true,
-        subject: true,
-        status: true,
-        lastMessageAt: true,
-        lastMessagePreview: true,
-        unreadByPublisher: true,
-        createdAt: true,
-      },
-    })
+    const [conversations, presence] = await Promise.all([
+      prisma.supportConversation.findMany({
+        where: { publisherId: auth.publisherId },
+        orderBy: { lastMessageAt: 'desc' },
+        select: {
+          id: true,
+          subject: true,
+          status: true,
+          lastMessageAt: true,
+          lastMessagePreview: true,
+          unreadByPublisher: true,
+          createdAt: true,
+        },
+      }),
+      agentPresence(),
+    ])
 
     const unreadTotal = conversations.reduce((sum, c) => sum + c.unreadByPublisher, 0)
 
@@ -33,6 +37,7 @@ export async function GET(request: NextRequest) {
       data: {
         conversations,
         unreadTotal,
+        presence,
       },
     })
   } catch (error) {

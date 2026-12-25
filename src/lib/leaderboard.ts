@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { addDays, dayRange, isDateStr, todayIST } from '@/lib/appTime'
+import { shared } from '@/lib/swr'
 import { microsToNumber, toMicros } from '@/lib/money'
 
 export type BoardType = 'DAILY' | 'WEEKLY' | 'MONTHLY'
@@ -122,17 +123,14 @@ export async function computeBoard(period: Period): Promise<BoardRow[]> {
 }
 
 // ponytail: per-instance memo so polling publishers share one query; move to a shared cache if load grows.
-const cache = new Map<string, { at: number; rows: BoardRow[] }>()
-export async function getBoard(period: Period): Promise<BoardRow[]> {
-  const key = `${period.type}:${period.start}`
-  const ttl = period.end >= todayIST() ? 20_000 : 300_000
-  const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < ttl) return hit.rows
-  const rows = await computeBoard(period)
-  cache.set(key, { at: Date.now(), rows })
-  if (cache.size > 200) cache.delete(cache.keys().next().value!)
-  return rows
+// The month's ranking reads every click of the month, so nobody waits for it once it is known: they
+// get the last ranking while a newer one is worked out.
+const boards = {
+  DAILY: shared<BoardRow[]>(20_000, 300_000),
+  WEEKLY: shared<BoardRow[]>(120_000, 1_800_000),
+  MONTHLY: shared<BoardRow[]>(300_000, 3_600_000),
 }
+export const getBoard = (period: Period) => boards[period.type](period.start, () => computeBoard(period))
 
 /** Public name only, never the email. Names that look like emails keep only the local part. */
 export function displayName(raw: string): string {

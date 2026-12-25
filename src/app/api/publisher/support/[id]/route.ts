@@ -1,13 +1,14 @@
 import { prisma } from '@/lib/prisma'
 import { getPublisherFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { supportMessageSchema } from '@/lib/validators'
-import { appendSupportMessage } from '@/lib/support'
+import { appendSupportMessage, readThread } from '@/lib/support'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/publisher/support/[id] — fetch thread & mark admin replies read by publisher
+// GET /api/publisher/support/[id]?typing=1 — the open chat, polled while it is on screen: messages
+// (marked read), whether support is online or typing, and up to when support has read
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -17,52 +18,11 @@ export async function GET(
     if (!auth) return unauthorizedResponse()
 
     const { id } = await params
-    const conv = await prisma.supportConversation.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        publisherId: true,
-        subject: true,
-        status: true,
-        lastMessageAt: true,
-        unreadByPublisher: true,
-        createdAt: true,
-        messages: {
-          orderBy: { createdAt: 'asc' },
-          select: {
-            id: true,
-            senderType: true,
-            senderName: true,
-            body: true,
-            createdAt: true,
-          },
-        },
-      },
-    })
-
-    if (!conv || conv.publisherId !== auth.publisherId) {
-      return NextResponse.json({ success: false, error: 'Conversation not found' }, { status: 404 })
-    }
-
-    if (conv.unreadByPublisher > 0) {
-      await prisma.supportConversation.update({
-        where: { id: conv.id },
-        data: { unreadByPublisher: 0 },
-      })
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: conv.id,
-        subject: conv.subject,
-        status: conv.status,
-        lastMessageAt: conv.lastMessageAt,
-        unreadByPublisher: 0,
-        createdAt: conv.createdAt,
-        messages: conv.messages,
-      },
-    })
+    const thread = await readThread(id, 'PUBLISHER', request.nextUrl.searchParams.get('typing') === '1', auth.publisherId)
+    if (!thread) return NextResponse.json({ success: false, error: 'Conversation not found' }, { status: 404 })
+    const { publisher: _publisher, ...data } = thread
+    void _publisher
+    return NextResponse.json({ success: true, data: { ...data, unreadByPublisher: 0 } })
   } catch (error) {
     console.error('[publisher/support/[id] GET]', error)
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })

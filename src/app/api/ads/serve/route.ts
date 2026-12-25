@@ -1,7 +1,10 @@
 import { checkRateLimit } from '@/lib/rateLimit'
 import { visitorDevice } from '@/lib/campaigns'
 import { AD_FORMATS, BANNER_SIZES } from '@/lib/bannerAds'
-import { groupsFor, linkInfo, liveInventory, pageFor, selectAds, unitInfo, visitorBrowser, visitorOs } from '@/lib/adServe'
+import {
+  backupsFor, groupsFor, linkInfo, liveInventory, pageFor, selectAds, unitInfo, visitorBrowser, visitorOs, withUnitFirst,
+  type LiveCreative,
+} from '@/lib/adServe'
 import { adMetrics, logRequest, recordLatency, type AdRequestLog } from '@/lib/adLog'
 import { after } from 'next/server'
 import { nanoid } from 'nanoid'
@@ -22,7 +25,9 @@ const list = (param: string | null) => (param ?? '').split(',').slice(0, 50)
 const ids = (param: string | null) => new Set(list(param).filter((id) => ID.test(id)))
 
 // GET /api/ads/serve?c=<link code>&f=<format>&pv=<page view>&p=<placement no.>&u=<ad unit>
-//   &s=<sizes that fit, largest first>&n=<count, native-reco only>&r=<recently seen>&k=<capped>
+//   &s=<sizes that fit, largest first>&n=<count, native-reco only>&r=<recently seen>&k=<capped>&v=2
+// v=2 = this copy of a2p.js can draw backup ads of another size or kind.
+// ?preview=<admin ad unit>&f=<format> answers the panels' previews; it is never logged or counted.
 // Called by a2p.js once per placement. Every answer carries its own request id (rq), which the
 // impression, click and video events send back. Returns { ads: [] } when nothing fits.
 export async function GET(request: NextRequest) {
@@ -43,6 +48,7 @@ export async function GET(request: NextRequest) {
 
 async function serve(request: NextRequest, started: number) {
   const q = request.nextUrl.searchParams
+  if (q.has('preview')) return preview(q)
   const code = q.get('c') ?? ''
   const unitId = q.get('u') ?? ''
   const ua = request.headers.get('user-agent') ?? ''
@@ -108,12 +114,7 @@ async function serve(request: NextRequest, started: number) {
     return finish()
   }
 
-  // Sticky picks its size from the device, responsive formats use what the page says fits.
-  const sizes = format.size
-    ? [format.size]
-    : format.key === 'sticky'
-      ? [device === 'DESKTOP' ? '728x90' : '320x50']
-      : list(q.get('s')).filter((s) => SIZES.has(s) && !inv.off.has(`banner-${s}`))
+  const sizes = sizesFor(format, device, q.get('s')).filter((s) => format.size || !inv.off.has(`banner-${s}`))
   const n = format.key === 'native-reco' ? Math.min(Math.max(Math.trunc(Number(q.get('n'))) || 4, 1), 6) : 1
 
   // Sites still running a cached older a2p.js send no page view id. Their placements all ask within
@@ -121,8 +122,9 @@ async function serve(request: NextRequest, started: number) {
   const page = pageViewId
     ? pageFor(`${code}:${pageViewId}`)
     : pageFor(`old:${ip}|${ua}|${request.headers.get('referer') ?? ''}`, 5000)
+  const own = withUnitFirst(groupsFor(inv, format.kind, sizes), unit?.format ? unit.networkUnitId : null)
   const { ads, repeated, reason } = selectAds(
-    groupsFor(inv, format.kind, sizes),
+    q.get('v') === '2' ? [...own, ...backupsFor(inv, format.key, format.kind, sizes)] : own,
     n,
     { country, device, browser: visitorBrowser(ua), os: visitorOs(ua) },
     { recent: ids(q.get('r')), capped: ids(q.get('k')), page, repeat: inv.repeat === 'repeat' }
@@ -133,16 +135,40 @@ async function serve(request: NextRequest, started: number) {
 
   return finish({
     size: ads[0]?.size ?? undefined,
-    ads: ads.map((c) => ({
-      // Older a2p.js copies expect packaged files to have an empty id and a rotationId.
-      id: c.id.startsWith('static_') ? '' : c.id,
-      rotationId: c.id,
-      img: c.img,
-      title: c.title,
-      body: c.body,
-      cta: c.cta,
-      cap: c.dailyCap,
-      ...(c.videoUrl && { video: c.videoUrl, seconds: c.rewardSeconds }),
-    })),
+    ads: ads.map(publicAd),
   })
+}
+
+type Format = (typeof AD_FORMATS)[number]
+// Sticky picks its size from the device, responsive formats use what the page says fits.
+function sizesFor(format: Format, device: string, fits: string | null) {
+  if (format.size) return [format.size]
+  if (format.key === 'sticky') return [device === 'DESKTOP' ? '728x90' : '320x50']
+  return format.kind === 'BANNER' ? list(fits).filter((s) => SIZES.has(s)) : []
+}
+
+const publicAd = (c: LiveCreative) => ({
+  // Older a2p.js copies expect packaged files to have an empty id and a rotationId.
+  id: c.id.startsWith('static_') ? '' : c.id,
+  rotationId: c.id,
+  kind: c.kind,
+  show: c.show ?? c.size ?? undefined,
+  img: c.img,
+  title: c.title,
+  body: c.body,
+  cta: c.cta,
+  cap: c.dailyCap,
+  ...(c.videoUrl && { video: c.videoUrl, seconds: c.rewardSeconds }),
+})
+
+async function preview(q: URLSearchParams) {
+  const format = FORMATS.get(q.get('f') ?? '')
+  if (!format) return json({ ads: [] })
+  const inv = await liveInventory()
+  const sizes = sizesFor(format, q.get('d') === 'mobile' ? 'ANDROID' : 'DESKTOP', q.get('s'))
+  const own = withUnitFirst(groupsFor(inv, format.kind, sizes), q.get('preview'))
+  const pool = [...own, ...backupsFor(inv, format.key, format.kind, sizes)].find((g) => g.length) ?? []
+  const start = Math.floor(Math.random() * pool.length)
+  const ads = [...pool.slice(start), ...pool.slice(0, start)].slice(0, format.key === 'native-reco' ? 4 : 1)
+  return json({ format: format.key, size: ads[0]?.size ?? undefined, ads: ads.map(publicAd) })
 }

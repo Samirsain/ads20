@@ -68,7 +68,7 @@ async function main() {
   assert.equal((await http('/api/admin/impressions')).status, 401)
   assert.equal((await http('/api/admin/impressions', { token: a.token })).status, 401)
   assert.equal((await http('/api/admin/impressions', { method: 'PUT', token: a.token, body: { publisherId: a.id, percent: 0, reason: 'let me in' } })).status, 401)
-  for (const bad of [-1, 100.5, 12.345, '20', undefined]) assert.equal((await set(a.id, bad)).status, 400, String(bad))
+  for (const bad of [-500.5, 100.5, 12.345, -1.234, '20', undefined]) assert.equal((await set(a.id, bad)).status, 400, String(bad))
   assert.equal((await set(a.id, 20, true, ' ')).status, 400)
   assert.equal((await set('nobody', 20)).status, 404)
   assert.equal(await prisma.impressionAdjustment.count(), 0)
@@ -119,6 +119,21 @@ async function main() {
   await view(b, 8)
   assert.deepEqual(await both(b), [18, 14])
   pass('100%, decimals and beacons from older a2p.js copies')
+
+  {
+    const c = await publisher('c')
+    assert.equal((await set(c.id, -50, true, 'Counting gap on their site')).status, 200)
+    await view(c, 10)
+    assert.deepEqual(await both(c), [10, 15])
+    const shown = (await http('/api/publisher/ad-stats?range=day', { token: c.token })).json.data
+    assert.deepEqual([shown.totals.impressions, shown.totals.measured, shown.adjustment.percent, shown.adjustment.reason], [15, 10, -50, 'Counting gap on their site'])
+    // One row per ad, each rounded
+    const perAd = shown.ads.reduce((n: number, x: { impressions: number }) => n + x.impressions, 0)
+    assert.ok(Math.abs(perAd - 15) <= shown.ads.length / 2, String(perAd))
+    assert.equal((await http(`/api/admin/ads/monitor?range=day&publisherId=${c.id}`, { token: admin })).json.data.report.totals.impressions, 10)
+    assert.equal(await prisma.conversion.count({ where: { publisherId: c.id } }), 0)
+    pass('An increase raises the shown number, with the measured number, percentage and reason next to it')
+  }
 
   const slots = await prisma.adSlotDailyStat.aggregate({ where: { publisherId: a.id }, _sum: { impressions: true, reduced: true } })
   assert.deepEqual([slots._sum.impressions, Number(slots._sum.reduced)], [34, 5])

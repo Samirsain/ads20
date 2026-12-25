@@ -47,3 +47,6 @@ next-env.d.ts
 /.claude/
 /.codex/
 /.gemini/
+
+# uploaded ad pictures and videos (UPLOAD_DIR in production)
+/uploads/

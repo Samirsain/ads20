@@ -62,7 +62,12 @@ export async function GET(
       isAdClick
         ? prisma.adCreative.findUnique({
             where: { id: creativeId },
-            select: { id: true, campaign: { select: servableCampaignSelect } },
+            select: {
+              id: true,
+              clickUrl: true,
+              networkUnit: { select: { clickUrl: true } },
+              campaign: { select: servableCampaignSelect },
+            },
           })
         : null,
     ])
@@ -101,7 +106,9 @@ export async function GET(
 
     // Campaign links: serve the advertiser only when the campaign can pay for this visitor;
     // otherwise fall back to the default offer so the publisher's traffic still earns there.
-    const campaign = creative?.campaign ?? link.campaign
+    // An ad with its own landing page goes there and never bills the link's campaign.
+    const landing = creative && !creative.campaign ? (creative.clickUrl ?? creative.networkUnit?.clickUrl) : null
+    const campaign = creative?.campaign ?? (landing ? null : link.campaign)
     const route = campaign
       ? routeCampaignVisit(campaign, { country, device: visitorDevice(userAgent) })
       : null
@@ -125,7 +132,7 @@ export async function GET(
             referrer,
             country,
             isValid,
-            ...(isAdClick && { adFormat, adUnitId: /^[\w-]{1,40}$/.test(adUnitId) ? adUnitId : null }),
+            ...(isAdClick && { adFormat, adCreativeId: creativeId, adUnitId: /^[\w-]{1,40}$/.test(adUnitId) ? adUnitId : null }),
           },
         }),
         ...(isValid
@@ -165,6 +172,8 @@ export async function GET(
     let landingVariant: 'a' | 'b' | null = null
     if (route?.serve) {
       targetUrl = new URL(campaign!.destinationUrl)
+    } else if (landing) {
+      targetUrl = new URL(landing.replaceAll('{click_id}', clickId).replaceAll('{ref}', code))
     } else {
       const cfg: Record<string, string> = Object.fromEntries(
         (

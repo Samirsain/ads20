@@ -16,6 +16,8 @@ type Creative = {
   body: string
   cta: string
   campaignId: string | null
+  networkUnitId?: string | null
+  clickUrl?: string | null
   targetCountry: string
   targetDevice: string
   targetBrowser: string
@@ -146,9 +148,9 @@ export default function AdminAdsPage() {
 
   const strip = (c: Creative | Form): Form => {
     const { name, kind, size, title, body, cta, campaignId, targetCountry, targetDevice, targetBrowser, targetOs } = c
-    const { priority, startAt, endAt, videoUrl, rewardSeconds, weight, dailyCap, isActive } = c
+    const { networkUnitId, clickUrl, priority, startAt, endAt, videoUrl, rewardSeconds, weight, dailyCap, isActive } = c
     return {
-      name, kind, size, title, body, cta, campaignId, targetCountry, targetDevice, targetBrowser, targetOs,
+      name, kind, size, title, body, cta, campaignId, networkUnitId, clickUrl, targetCountry, targetDevice, targetBrowser, targetOs,
       priority, startAt, endAt, videoUrl: kind === 'VIDEO' ? videoUrl : null, rewardSeconds, weight, dailyCap, isActive,
     }
   }
@@ -261,6 +263,7 @@ export default function AdminAdsPage() {
                 <option value="NATIVE">Native (in-feed, recommendation, image, article)</option>
                 <option value="INTERSTITIAL">Interstitial (full-screen, image, mobile, page transition)</option>
                 <option value="VIDEO">Video (in-page and rewarded)</option>
+                <option value="LINK">Link (popunder and direct link)</option>
               </select>
             </label>
             {form.kind === 'BANNER' && (
@@ -281,7 +284,7 @@ export default function AdminAdsPage() {
             )}
           </div>
 
-          <div className="flex flex-col md:flex-row gap-4 items-start">
+          {form.kind !== 'LINK' && <div className="flex flex-col md:flex-row gap-4 items-start">
             <label className="text-sm text-ink-2 space-y-1 md:w-1/3">
               <span>
                 Image{' '}
@@ -305,9 +308,9 @@ export default function AdminAdsPage() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={form.preview} alt="Preview of the uploaded creative" className="max-h-40 max-w-full border border-rule rounded" />
             )}
-          </div>
+          </div>}
 
-          {form.kind !== 'BANNER' && (
+          {form.kind !== 'BANNER' && form.kind !== 'LINK' && (
             <div className="grid gap-4 md:grid-cols-3">
               <label className="text-sm text-ink-2 space-y-1">
                 <span>Headline (max 90)</span>
@@ -345,13 +348,17 @@ export default function AdminAdsPage() {
 
           <div className="grid gap-4 md:grid-cols-3">
             <label className="text-sm text-ink-2 space-y-1">
+              <span>Landing page (used when no campaign is chosen)</span>
+              <input type="url" className={inputCls} placeholder="https://example.com" value={form.clickUrl ?? ''} onChange={(e) => set({ clickUrl: e.target.value || null })} />
+            </label>
+            <label className="text-sm text-ink-2 space-y-1">
               <span>Advertiser campaign (clicks go there and are billed)</span>
               <select
                 className={inputCls}
                 value={form.campaignId ?? ''}
                 onChange={(e) => set({ campaignId: e.target.value || null })}
               >
-                <option value="">None: the default partner offer</option>
+                <option value="">None: the landing page, or the default partner offer</option>
                 {campaigns.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.advertiser.name}: {c.name} ({c.status.toLowerCase()})
@@ -374,7 +381,7 @@ export default function AdminAdsPage() {
             <label className="text-sm text-ink-2 space-y-1">
               <span>Device</span>
               <select className={inputCls} value={form.targetDevice} onChange={(e) => set({ targetDevice: e.target.value })}>
-                {['ALL', 'ANDROID', 'IOS', 'DESKTOP'].map((d) => (
+                {['ALL', 'MOBILE', 'ANDROID', 'IOS', 'DESKTOP'].map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>
@@ -453,7 +460,7 @@ export default function AdminAdsPage() {
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={c.imageUrl} alt="" className="h-10 w-16 object-contain bg-paper-2 rounded" />
+                        {c.imageUrl && <img src={c.imageUrl} alt="" className="h-10 w-16 object-contain bg-paper-2 rounded" />}
                         <div>
                           <div className="font-medium text-ink">{c.name}</div>
                           {c.title && <div className="text-xs text-muted">{c.title}</div>}
@@ -461,7 +468,7 @@ export default function AdminAdsPage() {
                       </div>
                     </td>
                     <td className="p-3 text-ink-2">{c.kind === 'BANNER' ? c.size : c.kind.toLowerCase()}</td>
-                    <td className="p-3 text-ink-2">{c.campaign ? `${c.campaign.advertiser.name}: ${c.campaign.name}` : 'Default offer'}</td>
+                    <td className="p-3 text-ink-2">{c.campaign ? `${c.campaign.advertiser.name}: ${c.campaign.name}` : c.clickUrl ? 'Own landing page' : 'Default offer'}</td>
                     <td className="p-3 text-ink-2">
                       {c.targetCountry} / {c.targetDevice} / {c.targetOs} / {c.targetBrowser}
                       {(c.startAt || c.endAt) && (

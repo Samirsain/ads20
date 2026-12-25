@@ -264,6 +264,7 @@ model Click {
   // Set when the visit came from a website ad (a2p.js); links ad clicks to their earnings.
   adFormat       String?
   adUnitId       String?
+  adCreativeId   String?
   timestamp      DateTime     @default(now())
 
   @@index([publisherId, timestamp])
@@ -438,6 +439,9 @@ model SupportConversation {
   lastMessagePreview String           @default("")
   unreadByAdmin      Int              @default(0)
   unreadByPublisher  Int              @default(0)
+  // When each side last had the chat open: read ticks and the publisher's last seen.
+  publisherSeenAt    DateTime?
+  adminSeenAt        DateTime?
   messages           SupportMessage[]
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
@@ -606,11 +610,12 @@ model BannerDailyStat {
 }
 
 // Traffic-quality adjustment of website-ad impressions: percent not counted for a publisher.
+// Negative = that percent is added on top. The publisher always sees the measured number too.
 // publisherId 'ALL' is the global setting; a publisher's own row beats it, even when switched off.
 // Applied when an impression is counted (lib/impressionAdjustment.ts). Changes are in AdminAuditLog.
 model ImpressionAdjustment {
   publisherId String   @id
-  percent     Decimal  @db.Decimal(5, 2) // 0 to 100
+  percent     Decimal  @db.Decimal(5, 2) // -500 to 100
   isActive    Boolean  @default(true)
   reason      String // shown to the publisher
   updatedAt   DateTime @default(now()) @updatedAt
@@ -620,35 +625,41 @@ model ImpressionAdjustment {
 
 // One ad creative the a2p.js loader rotates on publisher websites. Formats are in lib/bannerAds.ts.
 model AdCreative {
-  id            String    @id @default(cuid())
+  id            String         @id @default(cuid())
   name          String
-  kind          String // BANNER | NATIVE | INTERSTITIAL | VIDEO
+  kind          String // BANNER | NATIVE | INTERSTITIAL | VIDEO | LINK
   size          String? // BANNER only, e.g. 300x250
-  // Admin-uploaded data:image URL, or a /public path. Served by /api/ads/img/<id>.
+  // Uploaded file (/api/ads/media/...), a /public path, or an older data:image URL served by
+  // /api/ads/img/<id>. Empty = no picture (LINK).
   image         String
-  title         String    @default("") // NATIVE / INTERSTITIAL text
-  body          String    @default("")
-  cta           String    @default("")
+  title         String         @default("") // NATIVE / INTERSTITIAL text
+  body          String         @default("")
+  cta           String         @default("")
   // Clicks open this campaign and bill it the normal way; null = the default partner offer.
   campaignId    String?
-  campaign      Campaign? @relation(fields: [campaignId], references: [id])
-  targetCountry String    @default("ALL") // ISO 3166-1 alpha-2 or ALL
-  targetDevice  String    @default("ALL") // ALL | ANDROID | IOS | DESKTOP
-  targetBrowser String    @default("ALL") // ALL | CHROME | SAFARI | FIREFOX | EDGE | SAMSUNG | OPERA
-  targetOs      String    @default("ALL") // ALL | ANDROID | IOS | WINDOWS | MACOS | LINUX
-  priority      Int       @default(0) // higher is picked before lower; weight splits equal priorities
+  campaign      Campaign?      @relation(fields: [campaignId], references: [id])
+  targetCountry String         @default("ALL") // ISO 3166-1 alpha-2 or ALL
+  targetDevice  String         @default("ALL") // ALL | ANDROID | IOS | DESKTOP
+  targetBrowser String         @default("ALL") // ALL | CHROME | SAFARI | FIREFOX | EDGE | SAMSUNG | OPERA
+  targetOs      String         @default("ALL") // ALL | ANDROID | IOS | WINDOWS | MACOS | LINUX
+  priority      Int            @default(0) // higher is picked before lower; weight splits equal priorities
   startAt       DateTime? // delivery window; null = no limit
   endAt         DateTime?
-  videoUrl      String? // VIDEO only: https MP4; image is its poster
-  rewardSeconds Int       @default(15) // rewarded format: watch time before the reward is granted
-  weight        Int       @default(1) // share of rotation against other eligible creatives
-  dailyCap      Int       @default(0) // max shows per browser per IST day; 0 = no cap
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  videoUrl      String? // VIDEO only: uploaded file or https MP4; image is its poster
+  rewardSeconds Int            @default(15) // rewarded format: watch time before the reward is granted
+  weight        Int            @default(1) // share of rotation against other eligible creatives
+  dailyCap      Int            @default(0) // max shows per browser per IST day; 0 = no cap
+  isActive      Boolean        @default(true)
+  // Admin ad unit this ad was uploaded to; empty settings here fall back to the unit's.
+  networkUnitId String?
+  networkUnit   NetworkAdUnit? @relation(fields: [networkUnitId], references: [id])
+  clickUrl      String? // own landing page when there is no campaign; {click_id} and {ref} are filled in
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
 
   @@index([kind, isActive])
   @@index([campaignId])
+  @@index([networkUnitId])
 }
 
 // Delivery counts per creative, format and IST day. Stats only: no money moves on these.
@@ -666,22 +677,50 @@ model AdDailyStat {
   @@index([date])
 }
 
+// An ad unit the admin creates (/admin/ad-units). Its ads (AdCreative) rotate in every placement
+// publishers make from it, and also fill plain codes of the same kind.
+model NetworkAdUnit {
+  id            String       @id @default(cuid())
+  name          String
+  format        String // key from AD_FORMATS; decides template and dimensions
+  title         String       @default("")
+  description   String       @default("")
+  cta           String       @default("")
+  clickUrl      String?
+  isActive      Boolean      @default(true)
+  isDeleted     Boolean      @default(false)
+  priority      Int          @default(0)
+  dailyCap      Int          @default(0)
+  targetCountry String       @default("ALL") // ALL or comma-separated ISO codes
+  targetDevice  String       @default("ALL") // ALL | MOBILE | ANDROID | IOS | DESKTOP
+  startAt       DateTime?
+  endAt         DateTime?
+  creatives     AdCreative[]
+  placements    AdUnit[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @default(now()) @updatedAt
+}
+
 // A named placement a publisher manages from the dashboard (<ins class="a2p-ad" data-unit="<id>">).
 // Codes without data-unit keep working and are reported per format only.
 model AdUnit {
-  id             String       @id @default(cuid())
+  id             String         @id @default(cuid())
   publisherId    String
   trackingLinkId String
-  trackingLink   TrackingLink @relation(fields: [trackingLinkId], references: [id])
+  trackingLink   TrackingLink   @relation(fields: [trackingLinkId], references: [id])
   name           String
-  format         String // key from AD_FORMATS where slot = true
-  isActive       Boolean      @default(true)
-  isDeleted      Boolean      @default(false)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @default(now()) @updatedAt
+  format         String // key from AD_FORMATS
+  // Set when the placement was made from an admin ad unit; that unit's format then applies.
+  networkUnitId  String?
+  networkUnit    NetworkAdUnit? @relation(fields: [networkUnitId], references: [id])
+  isActive       Boolean        @default(true)
+  isDeleted      Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
 
   @@index([publisherId, isDeleted])
   @@index([trackingLinkId])
+  @@index([networkUnitId])
 }
 
 // One row per placement request, written in batches by lib/adLog.ts. Raw log: rows older than

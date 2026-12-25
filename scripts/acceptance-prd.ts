@@ -493,7 +493,11 @@ async function main() {
   assert.equal(linkBRes.status, 201)
   const linkB = linkBRes.json!.data as { id: string; uniqueCode: string }
   type BoardRow = { key: string; rank: number; displayName: string; clicks: number; impressions: number; cpm: number; earnings: number; isMe: boolean }
+  // The board is shared for 20s and then refreshed behind the first reader, so the second read is new.
   const readBoard = async () => {
+    await new Promise((r) => setTimeout(r, 21_000))
+    await api("/api/publisher/leaderboard?type=DAILY&limit=200", { token: pubB.token })
+    await new Promise((r) => setTimeout(r, 1500))
     const res = await api("/api/publisher/leaderboard?type=DAILY&limit=200", { token: pubB.token })
     assert.equal(res.status, 200)
     assertNoConversionData(res.json, [todayUid], "publisher/leaderboard")
@@ -511,7 +515,6 @@ async function main() {
   assert.ok(pubABefore.earnings > 0, "Pub A has verified earnings today")
   // Pub B out-clicks Pub A but earns nothing: earnings, not clicks, decide the rank.
   for (let i = 0; i < pubABefore.clicks + 2; i++) assert.equal((await api(`/t/${linkB.uniqueCode}`)).status, 302)
-  await new Promise((r) => setTimeout(r, 25_000)) // board memo is 20s
   const after = await readBoard()
   for (const row of after.entries) {
     for (const k of ["email", "walletBalance", "publisherId", "phone", "id"]) assert.equal(k in row, false, `Leaderboard must not expose ${k}`)

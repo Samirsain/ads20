@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 }
 
 // GET /api/ads/reward?id=<rewardId>&c=<link code> - the publisher's server checks a reward before
-// granting it. A reward id stays valid for 2 days; the publisher must accept each id only once.
+// granting it. A reward id stays valid for 1 day; the publisher must accept each id only once.
 export async function GET(request: NextRequest) {
   try {
     const id = request.nextUrl.searchParams.get('id') ?? ''

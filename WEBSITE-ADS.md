@@ -4,16 +4,20 @@
 
 - **Rotation:** ek page view pe har slot ko alag ad milta hai, chahe same code 5 baar laga ho. Jab fit hone wale saare ads page pe aa chuke hon, tab Admin > Website Ads > "When a page has more slots than ads" decide karta hai: sabse kam dikhaya gaya ad repeat ho, ya slot khaali rahe. Purane codes bina badle chalte hain.
 - **Order:** priority, phir page pe naya advertiser, phir weight. Country, device, OS, browser, schedule, campaign budget aur daily cap pehle check hote hain.
-- **Ad units:** Publisher > Website Ads > "Ad units". Code: `<ins class="a2p-ad" data-unit="ID"></ins>` (head code bhi chahiye). Format badalna ya pause karna panel se hota hai, website chhune ki zaroorat nahi.
-- **Video:** Admin > Website Ads mein kind "Video", https MP4 link aur poster image. In-page (`data-format="video"`) aur rewarded dono isi se chalte hain.
+- **Admin ad units (Admin > Ad Units):** "Create new ad unit" se naam, type, size, images (ek baar mein 50 tak) ya video, title, description, destination URL, priority, countries, device aur dates do. Unit apne aap publishers ke Website Ads page pe aa jaata hai aur badlaav lagbhag ek minute mein live hota hai. Types: banner (har size), responsive, sticky, native, interstitial, in-page push, video, rewarded, popunder, direct link. Ek unit mein ads aane ke baad uska format nahi badalta.
+- **Destination URL:** `https://` link. `{click_id}` aur `{ref}` apne aap bhar jaate hain. Khaali ho to click publisher ke tracking link se purane tareeke se jaata hai.
+- **Backup ads:** jis format ka apna ad nahi hai wahan fit hone wala banner dikhta hai. Rewarded mein kabhi nahi: use video chahiye. Kuch bhi fit na ho to slot band ho jaata hai, khaali dabba nahi dikhta.
+- **Uploads:** `/var/www/ads2pub/shared/uploads` mein rehte hain (image 8 MB, video 50 MB tak). Images WebP mein chhoti ho jaati hain aur CDN pe cache hoti hain. Ye folder database backup mein **nahi** aata.
+- **Publisher ad units:** Publisher > Website Ads > "Ad units". Code: `<ins class="a2p-ad" data-unit="ID"></ins>` (head code bhi chahiye). Format badalna ya pause karna panel se hota hai, website chhune ki zaroorat nahi.
+- **Video:** Admin > Ad Units mein video upload karo, ya Admin > Website Ads mein kind "Video" aur https MP4 link do. Poster optional hai. In-page (`data-format="video"`) aur rewarded dono isi se chalte hain.
 - **Rewarded:** publisher button se `a2p.reward(function (r) { if (r.ok) ... })` bulata hai. Reward ki asli keemat ho to publisher ka server `GET /api/ads/reward?id=REWARD_ID&c=LINKCODE` se check kare aur har id ek hi baar maane.
-- **Admin > Ad Monitor:** har request ka log (page view, request id, result, wajah, events), duplicate check, publisher numbers, response time, tracking errors. Raw log 2 din rehta hai, daily totals hamesha.
+- **Admin > Ad Monitor:** har request ka log (page view, request id, result, wajah, events), duplicate check, publisher numbers, response time, tracking errors. Raw log 1 din rehta hai, daily totals hamesha.
 - **Ek hi process:** page view ki memory app process mein hai. App ko ek se zyada process ya server pe chalana ho to pehle ise Redis jaisi shared jagah pe le jaana hoga (`pageFor` in `src/lib/adServe.ts`).
 
 ### Deploy ka order
 
 1. Backup: server pe `ads2pub backup`. Pehli baar chalane pe roz raat 03:00 IST ka backup bhi set ho jaata hai. Files `/var/www/ads2pub/shared/backups` mein, aakhri 7. `pg_dump` database ke version (17) ya usse naya hona chahiye.
-2. Migration **deploy se pehle**: `npx prisma db execute --file prisma/sql/2026-12-24-smart-ads.up.sql`. Ye sirf naye tables aur columns jodta hai, isliye purana app iske saath chalta rehta hai.
+2. Migrations **deploy se pehle**, isi order mein: `npx prisma db execute --file prisma/sql/<file>` for `2026-12-24-smart-ads.up.sql`, `2026-12-24b-impression-adjustment.up.sql`, `2026-12-25-ad-network-units.up.sql`. Ye sirf naye tables aur columns jodta hai, isliye purana app iske saath chalta rehta hai.
 3. `ads2pub deploy`, phir Admin > Ad Monitor dekho.
 4. Wapas jaana ho: `ads2pub rollback`. Tables rehne do, purane app ko farak nahi padta. `...smart-ads.down.sql` naye tables aur unka data mita deta hai, isliye sirf tab chalao jab wo data sach mein nahi chahiye.
 
@@ -53,7 +57,7 @@ Ye hi ek kaam baar-baar karna hai.
    git commit -m "feat(ads): add banner creatives"
    git push origin main
    ```
-   Vercel 1–2 minute mein deploy kar deta hai.
+   Phir server pe `ads2pub deploy`.
 5. Check karo: `https://www.ads2pub.com/a2p.js` kholo, upar `var C = {...}` mein nayi files dikhni chahiye. Publisher panel ke **Website Ads** page pe har size ka preview bhi dikhega.
 
 Shortcut: files seedhe `public/creatives/<size>/` mein bhi daal sakte ho. `npm run build` se pehle list (`src/lib/bannerCreatives.json`) apne aap ban jaati hai. Galat size wali file `IGNORED` warning ke saath chhod di jaati hai.

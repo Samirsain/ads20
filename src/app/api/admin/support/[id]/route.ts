@@ -1,13 +1,13 @@
 import { prisma } from '@/lib/prisma'
 import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { adminUpdateSupportSchema, supportMessageSchema } from '@/lib/validators'
-import { appendSupportMessage } from '@/lib/support'
+import { appendSupportMessage, readThread, touchAgent } from '@/lib/support'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/admin/support/[id] — read conversation & mark unreadByAdmin = 0
+// GET /api/admin/support/[id]?typing=1 — the open chat, polled while it is on screen; marks it read
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -17,53 +17,17 @@ export async function GET(
     if (!admin) return unauthorizedResponse()
 
     const { id } = await params
-    const conv = await prisma.supportConversation.findUnique({
-      where: { id },
-      include: {
-        publisher: {
-          select: { id: true, name: true, email: true, walletBalance: true },
-        },
-        messages: {
-          orderBy: { createdAt: 'asc' },
-          select: {
-            id: true,
-            conversationId: true,
-            senderType: true,
-            senderName: true,
-            body: true,
-            createdAt: true,
-          },
-        },
-      },
-    })
-
-    if (!conv) {
-      return NextResponse.json({ success: false, error: 'Conversation not found' }, { status: 404 })
-    }
-
-    if (conv.unreadByAdmin > 0) {
-      await prisma.supportConversation.update({
-        where: { id: conv.id },
-        data: { unreadByAdmin: 0 },
-      })
-    }
-
+    const [thread] = await Promise.all([
+      readThread(id, 'ADMIN', request.nextUrl.searchParams.get('typing') === '1'),
+      touchAgent(),
+    ])
+    if (!thread) return NextResponse.json({ success: false, error: 'Conversation not found' }, { status: 404 })
     return NextResponse.json({
       success: true,
       data: {
-        id: conv.id,
-        subject: conv.subject,
-        status: conv.status,
-        lastMessageAt: conv.lastMessageAt,
+        ...thread,
         unreadByAdmin: 0,
-        createdAt: conv.createdAt,
-        publisher: {
-          id: conv.publisher.id,
-          name: conv.publisher.name,
-          email: conv.publisher.email,
-          walletBalance: Number(conv.publisher.walletBalance),
-        },
-        messages: conv.messages,
+        publisher: { ...thread.publisher, walletBalance: Number(thread.publisher.walletBalance) },
       },
     })
   } catch (error) {

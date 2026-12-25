@@ -222,6 +222,8 @@ export default function WebsiteAdsPage() {
 
           <AdUnitManager
             units={adUnits.units}
+            available={adUnits.available}
+            origin={origin}
             loadError={adUnits.error}
             links={links!}
             linkId={linkId}

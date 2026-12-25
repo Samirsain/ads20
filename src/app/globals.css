@@ -206,3 +206,5 @@ html:has(.team-dialog[open]) { overflow: clip; }
 }
 @media (prefers-reduced-motion: reduce) { .tg-fab, .tg-fab::before { animation: none; } }
 @media print { .tg-fab { display: none; } }
+/* It would cover the send button of the support chat */
+body:has([data-chat]) .tg-fab { display: none; }

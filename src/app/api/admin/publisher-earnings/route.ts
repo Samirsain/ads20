@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { APP_TIMEZONE, dayRange, isDateStr } from '@/lib/appTime'
+import { shared } from '@/lib/swr'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -27,6 +28,9 @@ interface ConvGroupRow {
   earnings: string | number | null
   unsettled: bigint | number
 }
+
+// Counting every click takes seconds, so visit counts can be a minute old. Money is always live.
+const clickCounts = shared<ClickGroupRow[]>(60_000, 600_000, 50)
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,7 +61,7 @@ export async function GET(request: NextRequest) {
       prisma.publisher.findMany({
         select: { id: true, name: true, email: true, walletBalance: true, reservedBalance: true },
       }),
-      prisma.$queryRaw<ClickGroupRow[]>`
+      clickCounts([range?.gte?.toISOString(), range?.lt?.toISOString(), publisherIdParam].join('|'), () => prisma.$queryRaw<ClickGroupRow[]>`
         SELECT
           "publisherId",
           to_char(("timestamp" AT TIME ZONE 'UTC') AT TIME ZONE ${APP_TIMEZONE}, 'YYYY-MM-DD') AS day,
@@ -66,7 +70,7 @@ export async function GET(request: NextRequest) {
         FROM "Click"
         WHERE ${Prisma.join(clickConds, ' AND ')}
         GROUP BY 1, 2
-      `,
+      `),
       prisma.$queryRaw<ConvGroupRow[]>`
         SELECT
           "publisherId",

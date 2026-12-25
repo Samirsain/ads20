@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, MessageSquare, RefreshCw, RotateCcw, Search } from 'lucide-react'
-import SupportThreadView, { type ChatMessageItem } from '@/components/SupportThreadView'
+import SupportThreadView, { usePolling, type ChatThread } from '@/components/SupportThreadView'
 
 interface AdminConversationSummary {
   id: string
@@ -13,6 +13,7 @@ interface AdminConversationSummary {
   unreadByAdmin: number
   unreadByPublisher: number
   createdAt: string
+  online: boolean
   publisher: {
     id: string
     name: string
@@ -21,21 +22,7 @@ interface AdminConversationSummary {
   }
 }
 
-interface AdminConversationDetail {
-  id: string
-  subject: string
-  status: string
-  lastMessageAt: string
-  unreadByAdmin: number
-  createdAt: string
-  publisher: {
-    id: string
-    name: string
-    email: string
-    walletBalance: number
-  }
-  messages: ChatMessageItem[]
-}
+type AdminConversationDetail = ChatThread & { publisher: AdminConversationSummary['publisher'] }
 
 export default function AdminSupportPage() {
   const [conversations, setConversations] = useState<AdminConversationSummary[]>([])
@@ -46,10 +33,10 @@ export default function AdminSupportPage() {
   const [thread, setThread] = useState<AdminConversationDetail | null>(null)
   const [loadingList, setLoadingList] = useState(true)
   const [loadingThread, setLoadingThread] = useState(false)
-  const [sending, setSending] = useState(false)
   const [togglingStatus, setTogglingStatus] = useState(false)
   const [mobileShowThread, setMobileShowThread] = useState(false)
   const [error, setError] = useState('')
+  const typing = useRef(false)
 
   const fetchList = useCallback(
     async (silent = false) => {
@@ -81,7 +68,7 @@ export default function AdminSupportPage() {
   const fetchThread = useCallback(async (convId: string, silent = false) => {
     if (!silent) setLoadingThread(true)
     try {
-      const res = await fetch(`/api/admin/support/${convId}`, { cache: 'no-store' })
+      const res = await fetch(`/api/admin/support/${convId}${typing.current ? '?typing=1' : ''}`, { cache: 'no-store' })
       const json = await res.json()
       if (!res.ok || !json.success) throw new Error(json.error || 'Failed to load conversation')
       setThread(json.data as AdminConversationDetail)
@@ -96,14 +83,6 @@ export default function AdminSupportPage() {
   }, [])
 
   useEffect(() => {
-    let active = true
-    Promise.resolve().then(() => {
-      if (active) return fetchList(false)
-    })
-    return () => { active = false }
-  }, [fetchList])
-
-  useEffect(() => {
     if (!selectedId) return
     let active = true
     Promise.resolve().then(() => {
@@ -112,27 +91,16 @@ export default function AdminSupportPage() {
     return () => { active = false }
   }, [selectedId, fetchThread])
 
-  // Real-time background polling (5s while visible)
-  useEffect(() => {
-    const tick = () => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
-      void fetchList(true)
-      if (selectedId) void fetchThread(selectedId, true)
-    }
-    const timer = setInterval(tick, 5000)
-    const onVis = () => {
-      if (document.visibilityState === 'visible') tick()
-    }
-    document.addEventListener('visibilitychange', onVis)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', onVis)
-    }
-  }, [selectedId, fetchList, fetchThread])
+  // The open chat feels live; the list may be a few seconds behind.
+  const pollThread = useCallback(async () => {
+    if (selectedId) await fetchThread(selectedId, true)
+  }, [selectedId, fetchThread])
+  const pollList = useCallback(() => fetchList(true), [fetchList])
+  usePolling(pollThread, 2500)
+  usePolling(pollList, 5000)
 
   const handleAdminReply = async (text: string): Promise<boolean> => {
     if (!selectedId) return false
-    setSending(true)
     setError('')
     try {
       const res = await fetch(`/api/admin/support/${selectedId}`, {
@@ -147,8 +115,6 @@ export default function AdminSupportPage() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send reply')
       return false
-    } finally {
-      setSending(false)
     }
   }
 
@@ -239,7 +205,7 @@ export default function AdminSupportPage() {
       {/* Split Inbox */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div
-          className={`lg:col-span-4 bg-paper border border-rule rounded-card overflow-hidden flex flex-col h-[560px] lg:h-[660px] ${
+          className={`lg:col-span-4 bg-paper border border-rule rounded-card overflow-hidden flex flex-col h-[calc(100dvh-11rem)] min-h-[420px] lg:h-[calc(100dvh-9rem)] ${
             mobileShowThread ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -276,7 +242,10 @@ export default function AdminSupportPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-ink truncate">{c.publisher.name}</p>
+                        <p className="font-bold text-sm text-ink truncate">
+                          {c.publisher.name}
+                          {c.online && <span className="ml-2 text-xs font-semibold text-success">online</span>}
+                        </p>
                         <p className="text-xs text-muted truncate">{c.publisher.email}</p>
                       </div>
                       {c.unreadByAdmin > 0 && (
@@ -304,12 +273,15 @@ export default function AdminSupportPage() {
           {selectedId && thread && thread.id === selectedId ? (
             <SupportThreadView
               viewerRole="ADMIN"
-              subject={thread.subject}
-              status={thread.status}
-              subtitle={`${thread.publisher.name} (${thread.publisher.email}) · Wallet: $${thread.publisher.walletBalance.toFixed(2)}`}
+              key={thread.id}
+              title={thread.publisher.name}
+              subtitle={`${thread.publisher.email} · ${thread.subject} · Wallet $${thread.publisher.walletBalance.toFixed(2)}`}
+              presence={thread.presence}
+              typing={thread.otherTyping}
+              otherSeenAt={thread.otherSeenAt}
+              onTyping={(t) => { typing.current = t }}
               messages={thread.messages}
               loading={loadingThread}
-              sending={sending}
               onSend={handleAdminReply}
               onBackMobile={() => setMobileShowThread(false)}
               headerAction={
@@ -332,7 +304,7 @@ export default function AdminSupportPage() {
               }
             />
           ) : (
-            <div className="bg-paper border border-rule rounded-card h-[600px] lg:h-[660px] flex flex-col items-center justify-center text-muted p-6 text-center">
+            <div className="bg-paper border border-rule rounded-card h-[calc(100dvh-11rem)] min-h-[420px] lg:h-[calc(100dvh-9rem)] flex flex-col items-center justify-center text-muted p-6 text-center">
               <MessageSquare className="h-8 w-8 mb-2" />
               <p className="text-sm">Select a publisher conversation to view messages and reply.</p>
             </div>

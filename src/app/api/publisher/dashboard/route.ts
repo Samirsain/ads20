@@ -29,14 +29,13 @@ export async function GET(request: NextRequest) {
     if (!publisher) return unauthorizedResponse()
 
     const publisherId = publisher.publisherId
-    const summary = await getAccountFinancialSummary('PUBLISHER', publisherId)
-    if (!summary) return unauthorizedResponse()
-
     const today = todayIST()
     const todayBounds = dayRange(today, today)!
     const since7 = dayRange(addDays(today, -6), today)!
 
     const [
+      summary,
+      referralCount,
       aggregateClicks,
       totalActiveLinks,
       totalEarningsAgg,
@@ -46,6 +45,8 @@ export async function GET(request: NextRequest) {
       last7ClickRows,
       last7EarnRows,
     ] = await Promise.all([
+      getAccountFinancialSummary('PUBLISHER', publisherId),
+      prisma.publisher.count({ where: { referredById: publisherId } }),
       prisma.trackingLink.aggregate({
         where: { publisherId },
         _sum: { clicks: true },
@@ -110,6 +111,8 @@ export async function GET(request: NextRequest) {
       `,
     ])
 
+    if (!summary) return unauthorizedResponse()
+
     const clickMap = new Map(last7ClickRows.map((r) => [r.day, Number(r.clicks)]))
     const earnMap = new Map(last7EarnRows.map((r) => [r.day, Number(r.earnings ?? 0)]))
     const dailySeries = Array.from({ length: 7 }, (_, idx) => {
@@ -152,7 +155,7 @@ export async function GET(request: NextRequest) {
         recentPayouts,
         dailySeries,
         publisherId,
-        referralCount: await prisma.publisher.count({ where: { referredById: publisherId } }),
+        referralCount,
       },
     })
   } catch (error) {

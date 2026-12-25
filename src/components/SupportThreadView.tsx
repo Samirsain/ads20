@@ -1,218 +1,224 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { MotionConfig, motion } from 'framer-motion'
-import { ArrowLeft, CheckCircle2, Clock, Loader2, MessageSquare, Send } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Check, CheckCheck, Clock, Send } from 'lucide-react'
 
 export interface ChatMessageItem {
   id: string
-  conversationId?: string
   senderType: 'PUBLISHER' | 'ADMIN' | string
   senderName: string
   body: string
   createdAt: string
 }
-
-interface SupportThreadViewProps {
-  viewerRole: 'PUBLISHER' | 'ADMIN'
+export type ChatPresence = { online: boolean; lastSeen: string | null }
+/** What the open chat's API answers with; polled every few seconds. */
+export interface ChatThread {
+  id: string
   subject: string
   status: string
+  messages: ChatMessageItem[]
+  otherSeenAt: string | null
+  otherTyping: boolean
+  presence: ChatPresence
+}
+
+const IST = 'Asia/Kolkata'
+const dayKey = (d: string | number) => new Date(d).toLocaleDateString('en-CA', { timeZone: IST })
+const clock = (d: string) => new Date(d).toLocaleTimeString('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' })
+function dayName(d: string) {
+  if (dayKey(d) === dayKey(Date.now())) return 'Today'
+  if (dayKey(d) === dayKey(Date.now() - 86_400_000)) return 'Yesterday'
+  return new Date(d).toLocaleDateString('en-IN', { timeZone: IST, day: 'numeric', month: 'short', year: 'numeric' })
+}
+export function lastSeenText(p: ChatPresence | null) {
+  if (!p) return ''
+  if (p.online) return 'online'
+  if (!p.lastSeen) return 'offline'
+  const day = dayName(p.lastSeen)
+  return `last seen ${/^\d/.test(day) ? day : day.toLowerCase()} at ${clock(p.lastSeen)}`
+}
+
+/** Runs fn now and again `ms` after each run ends, only while the page is on screen. fn must be stable. */
+export function usePolling(fn: () => Promise<void>, ms: number) {
+  useEffect(() => {
+    let timer = 0
+    let stopped = false
+    const run = async () => {
+      clearTimeout(timer)
+      if (document.visibilityState === 'visible') await fn()
+      if (!stopped) {
+        clearTimeout(timer)
+        timer = window.setTimeout(run, ms)
+      }
+    }
+    const back = () => { if (document.visibilityState === 'visible') void run() }
+    void run()
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [fn, ms])
+}
+
+interface Props {
+  viewerRole: 'PUBLISHER' | 'ADMIN'
+  title: string
   subtitle?: string
+  presence: ChatPresence | null
+  typing?: boolean
+  otherSeenAt?: string | null
   messages: ChatMessageItem[]
   loading: boolean
-  sending: boolean
+  /** Shown as a first message from support while the chat is empty. */
+  greeting?: string
   onSend: (text: string) => Promise<boolean>
+  onTyping?: (typing: boolean) => void
   onBackMobile?: () => void
   headerAction?: React.ReactNode
 }
 
-function formatIstTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
 export default function SupportThreadView({
-  viewerRole,
-  subject,
-  status,
-  subtitle,
-  messages,
-  loading,
-  sending,
-  onSend,
-  onBackMobile,
-  headerAction,
-}: SupportThreadViewProps) {
+  viewerRole, title, subtitle, presence, typing, otherSeenAt, messages, loading, greeting, onSend, onTyping, onBackMobile, headerAction,
+}: Props) {
   const [draft, setDraft] = useState('')
-  const [localError, setLocalError] = useState('')
+  const [pending, setPending] = useState('') // shown at once, before the server has it
   const scrollRef = useRef<HTMLDivElement | null>(null)
-  const prevCountRef = useRef(0)
+  const inputRef = useRef<HTMLTextAreaElement | null>(null)
+  const typingTimer = useRef(0)
+  const lastId = messages[messages.length - 1]?.id
 
   useEffect(() => {
-    if (messages.length > prevCountRef.current && scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-    }
-    prevCountRef.current = messages.length
-  }, [messages.length])
+    const el = scrollRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [lastId, pending, typing, loading])
+  useEffect(() => () => clearTimeout(typingTimer.current), [])
 
-  const submitMessage = async (e?: React.FormEvent) => {
-    e?.preventDefault()
-    const trimmed = draft.trim()
-    if (!trimmed || sending) return
-    if (trimmed.length > 2000) {
-      setLocalError('Message must be 2000 characters or fewer')
-      return
-    }
-    setLocalError('')
-    const ok = await onSend(trimmed)
-    if (ok) {
-      setDraft('')
-    }
+  const change = (el: HTMLTextAreaElement) => {
+    setDraft(el.value)
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`
+    onTyping?.(el.value !== '')
+    clearTimeout(typingTimer.current)
+    typingTimer.current = window.setTimeout(() => onTyping?.(false), 4000)
+  }
+  const send = async () => {
+    const text = draft.trim()
+    if (!text || pending) return
+    setPending(text)
+    setDraft('')
+    if (inputRef.current) inputRef.current.style.height = 'auto'
+    clearTimeout(typingTimer.current)
+    onTyping?.(false)
+    const ok = await onSend(text)
+    setPending('')
+    if (!ok) setDraft((now) => now || text) // nothing the person wrote is lost
+    inputRef.current?.focus()
   }
 
+  const bubble = (own: boolean) =>
+    `max-w-[85%] sm:max-w-[70%] rounded-2xl px-3.5 py-2 text-[15px] leading-snug shadow-xs whitespace-pre-wrap break-words ${
+      own ? 'ml-auto rounded-br-md bg-accent text-white' : 'mr-auto rounded-bl-md border border-rule bg-paper text-ink'
+    }`
+  const stamp = 'mt-1 flex items-center justify-end gap-1 text-[11px] leading-none'
+
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="bg-paper border border-rule rounded-card flex flex-col h-[600px] lg:h-[660px] overflow-hidden shadow-xs">
-        {/* Conversation Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-rule bg-paper flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {onBackMobile && (
-              <button
-                type="button"
-                onClick={onBackMobile}
-                aria-label="Back to conversations"
-                className="lg:hidden flex h-9 w-9 items-center justify-center rounded-btn border border-rule bg-paper-2 text-ink hover:bg-paper-3 shrink-0"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-bold text-ink text-sm sm:text-base truncate">{subject}</h2>
-                <span
-                  className={`badge ${
-                    status === 'RESOLVED' ? 'badge-success' : 'badge-brand'
-                  }`}
-                >
-                  {status === 'RESOLVED' ? (
-                    <>
-                      <CheckCircle2 className="h-3 w-3" /> Resolved
-                    </>
-                  ) : (
-                    <>
-                      <Clock className="h-3 w-3" /> Open
-                    </>
-                  )}
-                </span>
-              </div>
-              {subtitle && (
-                <p className="text-xs text-ink-2 truncate mt-0.5">{subtitle}</p>
-              )}
-            </div>
-          </div>
-          {headerAction && <div className="shrink-0">{headerAction}</div>}
+    <section data-chat
+      aria-label={`Chat with ${title}`}
+      className="flex h-[calc(100dvh-11rem)] min-h-[420px] flex-col overflow-hidden rounded-card border border-rule bg-paper shadow-xs lg:h-[calc(100dvh-9rem)]"
+    >
+      <header className="flex shrink-0 items-center gap-3 border-b border-rule px-3 py-2.5 sm:px-4">
+        {onBackMobile && (
+          <button type="button" onClick={onBackMobile} aria-label="Back to conversations" className="flex h-11 w-9 items-center justify-center text-ink lg:hidden">
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </button>
+        )}
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-base font-bold text-accent" aria-hidden>
+          {title.trim().charAt(0).toUpperCase() || 'P'}
+          {presence?.online && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-paper bg-success" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[15px] font-bold leading-tight text-ink">{title}</h2>
+          <p role="status" className={`mt-0.5 truncate text-xs ${typing || presence?.online ? 'font-semibold text-success' : 'text-ink-2'}`}>
+            {typing ? 'typing…' : lastSeenText(presence)}
+          </p>
+          {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
         </div>
+        {headerAction}
+      </header>
 
-        {/* Messages Stream */}
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 bg-paper-2/60"
-        >
-          {loading ? (
-            <div className="space-y-3 animate-pulse py-4">
-              <div className="h-14 w-2/3 bg-paper-3 rounded-card" />
-              <div className="h-14 w-1/2 bg-paper-3 rounded-card ml-auto" />
-              <div className="h-14 w-3/5 bg-paper-3 rounded-card" />
-            </div>
-          ) : messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center text-muted py-10">
-              <MessageSquare className="h-8 w-8 text-muted mb-2" />
-              <p className="text-sm">No messages yet. Start the conversation below.</p>
-            </div>
-          ) : (
-            messages.map((msg) => {
-              const isOwn = msg.senderType === viewerRole
+      <div ref={scrollRef} role="log" aria-label="Messages" tabIndex={0} className="flex-1 space-y-1.5 overflow-y-auto overscroll-contain bg-paper-2 px-3 py-4 sm:px-5">
+        {loading ? (
+          <div className="animate-pulse space-y-3">
+            <div className="h-12 w-2/3 rounded-2xl bg-paper-3" />
+            <div className="ml-auto h-12 w-1/2 rounded-2xl bg-paper-3" />
+          </div>
+        ) : (
+          <>
+            {messages.length === 0 && !pending && greeting && <div className={bubble(false)}>{greeting}</div>}
+            {messages.map((m, i) => {
+              const own = m.senderType === viewerRole
+              const read = Boolean(otherSeenAt && otherSeenAt >= m.createdAt)
               return (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
-                >
-                  <div className="flex items-center gap-2 mb-1 px-1 text-xs text-muted">
-                    <span className="font-semibold text-ink-2">
-                      {isOwn ? 'You' : msg.senderName}
+                <Fragment key={m.id}>
+                  {(i === 0 || dayKey(messages[i - 1].createdAt) !== dayKey(m.createdAt)) && (
+                    <p className="py-2 text-center">
+                      <span className="rounded-full bg-paper-3 px-3 py-1 text-xs font-medium text-ink-2">{dayName(m.createdAt)}</span>
+                    </p>
+                  )}
+                  <div className={bubble(own)}>
+                    <span className="sr-only">{own ? 'You' : m.senderName}: </span>
+                    {m.body}
+                    <span className={`${stamp} ${own ? 'text-white/80' : 'text-muted'}`}>
+                      <time dateTime={m.createdAt}>{clock(m.createdAt)}</time>
+                      {own && (read
+                        ? <><CheckCheck className="h-4 w-4 text-white" aria-hidden /><span className="sr-only">Read</span></>
+                        : <><Check className="h-4 w-4" aria-hidden /><span className="sr-only">Sent</span></>)}
                     </span>
-                    <span>{formatIstTime(msg.createdAt)}</span>
                   </div>
-                  <div
-                    className={`max-w-[85%] sm:max-w-[75%] rounded-card px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                      isOwn
-                        ? 'bg-accent text-white shadow-xs'
-                        : 'bg-paper border border-rule text-ink'
-                    }`}
-                  >
-                    {msg.body}
-                  </div>
-                </motion.div>
+                </Fragment>
               )
-            })
-          )}
-        </div>
-
-        {/* Message Composer */}
-        <form
-          onSubmit={submitMessage}
-          className="p-3 sm:p-4 border-t border-rule bg-paper shrink-0 space-y-2"
-        >
-          {localError && <p className="text-xs text-error">{localError}</p>}
-          <div className="flex items-end gap-2.5">
-            <textarea
-              rows={2}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  void submitMessage()
-                }
-              }}
-              placeholder={
-                viewerRole === 'PUBLISHER'
-                  ? 'Write your message to Ads2Pub support...'
-                  : 'Write your reply to this publisher...'
-              }
-              maxLength={2000}
-              className="field min-h-[46px] max-h-32 resize-y py-2.5 text-sm"
-            />
-            <button
-              type="submit"
-              disabled={sending || !draft.trim()}
-              className="btn btn-primary shrink-0 px-4 sm:px-5"
-            >
-              {sending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <Send className="h-4 w-4" />
-                  <span className="hidden sm:inline">Send</span>
-                </>
-              )}
-            </button>
-          </div>
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>Enter to send · Shift+Enter for new line</span>
-            <span className="font-mono num">{draft.length}/2000</span>
-          </div>
-        </form>
+            })}
+            {pending && (
+              <div className={bubble(true)}>
+                {pending}
+                <span className={`${stamp} text-white/80`}><Clock className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">Sending</span></span>
+              </div>
+            )}
+          </>
+        )}
       </div>
-    </MotionConfig>
+
+      <form
+        onSubmit={(e) => { e.preventDefault(); void send() }}
+        className="flex shrink-0 items-end gap-2 border-t border-rule bg-paper p-2.5 sm:p-3"
+      >
+        <textarea
+          ref={inputRef}
+          rows={1}
+          value={draft}
+          maxLength={2000}
+          aria-label="Message"
+          placeholder="Type a message"
+          onChange={(e) => change(e.target)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              void send()
+            }
+          }}
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border border-rule-strong bg-paper-2 px-4 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+        />
+        <button
+          type="submit"
+          aria-label="Send"
+          disabled={!draft.trim() || Boolean(pending)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-white transition active:translate-y-px disabled:opacity-50"
+        >
+          <Send className="h-5 w-5" aria-hidden />
+        </button>
+      </form>
+    </section>
   )
 }
-

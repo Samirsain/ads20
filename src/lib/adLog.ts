@@ -8,7 +8,7 @@ import { reducedShare } from '@/lib/impressionAdjustment'
 // succeeds, in the same transaction, so retries and repeated beacons can never count twice.
 // Stats only: nothing here credits a publisher or charges an advertiser.
 
-export const RAW_LOG_DAYS = 2 // the live database is small; daily totals are kept forever
+export const RAW_LOG_DAYS = 1 // the live database is small; daily totals are kept forever
 export type AdEventType = 'IMPRESSION' | 'CLICK' | 'VIDEO_START' | 'VIDEO_COMPLETE' | 'REWARD' | 'FAILED'
 
 export interface AdRequestLog {

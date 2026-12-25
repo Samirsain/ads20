@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { InstallAppButton } from '@/components/PwaManager'
@@ -28,6 +28,7 @@ import {
   Images,
   Gauge,
   Percent,
+  LayoutTemplate,
 } from 'lucide-react'
 
 const navItems = [
@@ -40,6 +41,7 @@ const navItems = [
   { href: '/admin/publishers', label: 'Publishers', icon: Users },
   { href: '/admin/advertisers', label: 'Advertisers', icon: Megaphone },
   { href: '/admin/campaigns', label: 'Campaigns', icon: Target },
+  { href: '/admin/ad-units', label: 'Ad Units', icon: LayoutTemplate },
   { href: '/admin/ads', label: 'Website Ads', icon: Images },
   { href: '/admin/ad-monitor', label: 'Ad Monitor', icon: Gauge },
   { href: '/admin/impressions', label: 'Impressions', icon: Percent },
@@ -59,11 +61,29 @@ export default function AdminSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [unread, setUnread] = useState(0)
+  const signedOut = publicPaths.includes(pathname)
+
+  // Every open admin page reports in, so publishers see support as online, and shows waiting chats.
+  useEffect(() => {
+    if (signedOut) return
+    let active = true
+    const ping = () => {
+      if (document.visibilityState !== 'visible') return
+      fetch('/api/admin/support?summary=1', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((j) => { if (active && j.success) setUnread(j.data.unreadTotal) })
+        .catch(() => {})
+    }
+    ping()
+    const timer = setInterval(ping, 20_000)
+    return () => { active = false; clearInterval(timer) }
+  }, [signedOut])
 
   // See PublisherSidebar: rendering the nav on a public page prefetches the
   // protected routes while logged out, and the resulting cached redirects
   // bounce the user back to login after a successful sign-in.
-  if (publicPaths.includes(pathname)) return null
+  if (signedOut) return null
 
   const handleLogout = async () => {
     try {
@@ -131,6 +151,9 @@ export default function AdminSidebar() {
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 {label}
+                {href === '/admin/support' && unread > 0 && (
+                  <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white num ring-1 ring-white" aria-label={`${unread} unread`}>{unread}</span>
+                )}
               </Link>
             )
           })}

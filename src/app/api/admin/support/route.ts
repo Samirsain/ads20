@@ -1,15 +1,24 @@
 import { prisma } from '@/lib/prisma'
 import { getAdminFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
+import { publisherPresence, touchAgent } from '@/lib/support'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 
 // GET /api/admin/support — list all publisher support conversations for Admin inbox
+// GET /api/admin/support?summary=1 — only the unread count. Every open admin page asks for it, which
+// is also what makes support show as online to publishers.
 export async function GET(request: NextRequest) {
   try {
     const admin = getAdminFromRequest(request)
     if (!admin) return unauthorizedResponse()
+
+    await touchAgent()
+    if (request.nextUrl.searchParams.get('summary')) {
+      const { _sum } = await prisma.supportConversation.aggregate({ _sum: { unreadByAdmin: true } })
+      return NextResponse.json({ success: true, data: { unreadTotal: _sum.unreadByAdmin ?? 0 } })
+    }
 
     const statusParam = request.nextUrl.searchParams.get('status')
     const statusFilter =
@@ -50,6 +59,7 @@ export async function GET(request: NextRequest) {
         unreadByAdmin: c.unreadByAdmin,
         unreadByPublisher: c.unreadByPublisher,
         createdAt: c.createdAt,
+        online: publisherPresence(c.publisherSeenAt).online,
         publisher: {
           id: c.publisher.id,
           name: c.publisher.name,
