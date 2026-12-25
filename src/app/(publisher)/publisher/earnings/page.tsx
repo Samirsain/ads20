@@ -177,7 +177,7 @@ export default function PublisherEarningsPage() {
               ${Number(data?.todayEarnings ?? 0).toFixed(4)}
             </p>
           )}
-          <p className="text-xs text-muted mt-1">Registrations credit instantly</p>
+          <p className="text-xs text-muted mt-1">Since midnight IST</p>
         </div>
 
         <div className="bg-paper border border-success/30 rounded-card p-5">
@@ -364,7 +364,7 @@ export default function PublisherEarningsPage() {
       <WalletHistory load={loadWalletHistory} />
 
       <div className="p-4 rounded-btn bg-accent-subtle border border-accent-soft text-accent text-xs">
-        <strong>Wallet Credit Policy:</strong> Earnings from valid registrations are added to your wallet instantly. Campaign earnings become available the next calendar day (IST). Payouts are processed daily between <strong>12:00 PM – 2:00 PM IST</strong> once your available balance reaches <strong>$15.00</strong>.
+        <strong>Wallet Credit Policy:</strong> Ad earnings are added to your wallet as soon as they are confirmed. Campaign earnings become available the next calendar day (IST). Payouts are processed daily between <strong>12:00 PM – 2:00 PM IST</strong> once your available balance reaches <strong>$15.00</strong>.
       </div>
     </div>
   )

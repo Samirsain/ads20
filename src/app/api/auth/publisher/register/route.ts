@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { signToken } from '@/lib/auth'
+import { setSession, signToken } from '@/lib/auth'
 import { publisherRegisterSchema } from '@/lib/validators'
 import bcrypt from 'bcryptjs'
 import { NextResponse } from 'next/server'
@@ -36,18 +36,11 @@ export async function POST(request: Request) {
       select: { id: true, email: true, name: true, createdAt: true },
     })
 
-    const token = signToken({ id: publisher.id, email: publisher.email }, 'publisher')
+    const token = signToken({ id: publisher.id, email: publisher.email, passwordHash }, 'publisher')
 
     const response = NextResponse.json({ success: true, data: { token, publisher } }, { status: 201 })
 
-    // Set cookie using pub_token
-    response.cookies.set('pub_token', token, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    })
+    setSession(response, 'publisher', token)
 
     return response
   } catch (error) {

@@ -118,3 +118,10 @@ export async function getPublisherWalletHistory(
   })
   return { items, total: counted[0]?.n ?? 0 }
 }
+
+/** What publishers get: amounts only. Registration counts, rates and the word itself are admin-only. */
+export function hideRegistrations({ registrations, rate, ...item }: WalletHistoryItem) {
+  if (registrations === null || rate === null) return item
+  const credit = item.amount >= 0
+  return { ...item, entryType: credit ? 'EARNINGS_CREDIT' : 'EARNINGS_REVERSAL', description: credit ? 'Ad earnings' : 'Ad earnings reversed' }
+}

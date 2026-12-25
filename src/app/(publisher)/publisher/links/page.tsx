@@ -565,7 +565,7 @@ export default function PublisherLinksPage() {
                     What to promote
                   </label>
                   <select id="offer" value={campaignId} onChange={(e) => setCampaignId(e.target.value)} className="field text-sm">
-                    <option value="">Default offer (paid per registration)</option>
+                    <option value="">Default offer</option>
                     {offers.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.name} · ${o.payoutPer1000.toFixed(2)} per 1,000 valid clicks

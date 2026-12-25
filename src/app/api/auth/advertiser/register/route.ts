@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { signToken } from '@/lib/auth'
+import { setSession, signToken } from '@/lib/auth'
 import { advertiserRegisterSchema } from '@/lib/validators'
 import bcrypt from 'bcryptjs'
 import { NextResponse } from 'next/server'
@@ -43,20 +43,14 @@ export async function POST(request: Request) {
       },
     })
 
-    const token = signToken({ id: advertiser.id, email: advertiser.email }, 'advertiser')
+    const token = signToken({ id: advertiser.id, email: advertiser.email, passwordHash }, 'advertiser')
 
     const response = NextResponse.json(
       { success: true, data: { token, advertiser } },
       { status: 201 }
     )
 
-    response.cookies.set('adv_token', token, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 7,
-    })
+    setSession(response, 'advertiser', token)
 
     return response
   } catch (error) {

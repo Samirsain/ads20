@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { signToken } from '@/lib/auth'
+import { setSession, signToken } from '@/lib/auth'
 import { trafficUserRegisterSchema } from '@/lib/validators'
 import bcrypt from 'bcryptjs'
 import { NextResponse } from 'next/server'
@@ -29,18 +29,11 @@ export async function POST(request: Request) {
       select: { id: true, email: true, name: true, createdAt: true },
     })
 
-    const token = signToken({ id: trafficUser.id, email: trafficUser.email }, 'traffic')
+    const token = signToken({ id: trafficUser.id, email: trafficUser.email, passwordHash }, 'traffic')
 
     const response = NextResponse.json({ success: true, data: { token, trafficUser } }, { status: 201 })
 
-    // Set cookie using traffic_token
-    response.cookies.set('traffic_token', token, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    })
+    setSession(response, 'traffic', token)
 
     return response
   } catch (error) {

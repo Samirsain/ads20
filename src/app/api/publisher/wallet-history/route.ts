@@ -1,6 +1,6 @@
 import { getPublisherFromRequest, unauthorizedResponse } from '@/lib/apiAuth'
 import { paginationSchema } from '@/lib/validators'
-import { getPublisherWalletHistory } from '@/lib/walletHistory'
+import { getPublisherWalletHistory, hideRegistrations } from '@/lib/walletHistory'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const { items, total } = await getPublisherWalletHistory(publisher.publisherId, { page, limit })
     return NextResponse.json({
       success: true,
-      data: { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } },
+      data: { items: items.map(hideRegistrations), pagination: { page, limit, total, pages: Math.ceil(total / limit) } },
     })
   } catch (error) {
     console.error('[publisher/wallet-history GET]', error)
