@@ -9,6 +9,7 @@ import {
   visitorDevice,
 } from '@/lib/campaigns'
 import { bumpAdStat } from '@/lib/adServe'
+import { logEvent } from '@/lib/adLog'
 import { AD_FORMAT_KEYS } from '@/lib/bannerAds'
 import { todayIST } from '@/lib/appTime'
 import { DEFAULT_LANDING, LANDING_COOKIE, pickLanding } from '@/lib/landingSplit'
@@ -38,10 +39,14 @@ export async function GET(
       return new Response('Too Many Requests', { status: 429 })
     }
 
-    // a2p.js website ads add ?cr=<creative id>&f=<format>; a creative tied to a campaign sends
-    // the visit to that campaign instead of the link's own.
+    // a2p.js website ads add ?cr=<creative id>&f=<format>&rq=<request id>&u=<ad unit>; a creative
+    // tied to a campaign sends the visit to that campaign instead of the link's own.
     const creativeId = request.nextUrl.searchParams.get('cr') ?? ''
     const adFormat = request.nextUrl.searchParams.get('f') ?? ''
+    const isAdClick = /^\w{1,40}$/.test(creativeId) && AD_FORMAT_KEYS.has(adFormat)
+    const requestId = request.nextUrl.searchParams.get('rq') ?? ''
+    const hasRequest = isAdClick && /^[\w-]{16}$/.test(requestId)
+    const adUnitId = request.nextUrl.searchParams.get('u') ?? ''
     const [link, creative] = await Promise.all([
       prisma.trackingLink.findUnique({
         where: { uniqueCode: code },
@@ -54,7 +59,7 @@ export async function GET(
           campaign: { select: servableCampaignSelect },
         },
       }),
-      /^\w{1,40}$/.test(creativeId) && AD_FORMAT_KEYS.has(adFormat)
+      isAdClick
         ? prisma.adCreative.findUnique({
             where: { id: creativeId },
             select: { id: true, campaign: { select: servableCampaignSelect } },
@@ -104,6 +109,9 @@ export async function GET(
     // Billed once per visitor per campaign per 24h (cookie) and per link per IP (isValid).
     const billable = Boolean(route?.serve && isValid && request.cookies.get(campaignCookie!)?.value !== '1')
 
+    // Counted once per request and ad, against the placement it was shown in.
+    if (isValid && hasRequest) after(() => logEvent({ requestId, creativeId, type: 'CLICK' }))
+
     // Runs after the redirect is sent — tracking never delays or blocks it
     after(() =>
       Promise.all([
@@ -117,6 +125,7 @@ export async function GET(
             referrer,
             country,
             isValid,
+            ...(isAdClick && { adFormat, adUnitId: /^[\w-]{1,40}$/.test(adUnitId) ? adUnitId : null }),
           },
         }),
         ...(isValid
@@ -127,7 +136,8 @@ export async function GET(
               }),
             ]
           : []),
-        ...(isValid && creative ? [bumpAdStat(creative.id, adFormat, todayIST(), 'clicks')] : []),
+        // No request id: the ad came from a cached older a2p.js.
+        ...(isValid && creative && !hasRequest ? [bumpAdStat(creative.id, adFormat, todayIST(), 'clicks')] : []),
       ])
         .then(async () => {
           if (!campaign || !route) return

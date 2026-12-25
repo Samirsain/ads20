@@ -23,6 +23,8 @@ export interface AdvertiserCampaign {
   status: string
   statusReason: string | null
   pausedBy: string | null
+  startAt: string | null
+  endAt: string | null
   createdAt: string
 }
 
@@ -121,6 +123,11 @@ export default function AdvertiserCampaignList({
                   </td>
                   <td className="max-w-[220px]">
                     <StatusBadge status={c.status} />
+                    {(c.startAt || c.endAt) && (
+                      <p className="mt-1 text-xs text-ink-2">
+                        {c.startAt ? new Date(c.startAt).toLocaleString('en-IN') : 'Now'} to {c.endAt ? new Date(c.endAt).toLocaleString('en-IN') : 'no end date'}
+                      </p>
+                    )}
                     {c.statusReason && <p className="mt-1 text-xs text-ink-2">{c.statusReason}</p>}
                   </td>
                   <td className="num">{money(c.cpmRate)}</td>

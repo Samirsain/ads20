@@ -13,6 +13,8 @@
 #   ads2pub deploy         build the latest main, then switch to it (old version serves meanwhile)
 #   ads2pub rollback       go back to the previous release
 #   ads2pub cron           run the leaderboard reward job now
+#   ads2pub backup         save the database to shared/backups and repeat that every night.
+#                          Needs pg_dump of the database's version or newer; restoring: WEBSITE-ADS.md
 #
 # The domain must be proxied by Cloudflare: country targeting reads CF-IPCountry, so nginx refuses
 # ads2pub.com requests that did not come through Cloudflare (they could forge that header).
@@ -299,9 +301,45 @@ run_cron() {
   echo
 }
 
+# Prints the connection as PG* variables, so the password never shows in the process list.
+db_env() { # $1 = env file
+  node -e '
+    const line = (k) => require("fs").readFileSync(process.argv[1], "utf8").match(new RegExp("^" + k + "=(.+)$", "m"))
+    const url = new URL((line("DIRECT_URL") || line("DATABASE_URL"))[1].trim().replace(/^["\x27]|["\x27]$/g, ""))
+    const local = /^(localhost|127\.0\.0\.1)$/.test(url.hostname)
+    const out = { PGHOST: url.hostname, PGPORT: url.port || "5432", PGUSER: decodeURIComponent(url.username),
+      PGPASSWORD: decodeURIComponent(url.password), PGDATABASE: url.pathname.slice(1), PGSSLMODE: local ? "prefer" : "require" }
+    for (const k in out) console.log("export " + k + "=\x27" + out[k].replace(/\x27/g, "\x27\\\x27\x27") + "\x27")
+  ' "$1"
+}
+
+backup() {
+  local dir=$BASE/shared/backups file env
+  command -v pg_dump >/dev/null || die "pg_dump is not installed (package postgresql-client, same major version as the database or newer)"
+  [ "$(df --output=avail -m "$BASE" | tail -n 1)" -gt 1500 ] || die "less than 1.5 GB of disk is free"
+  mkdir -p "$dir"
+  chmod 700 "$dir"
+  rm -f "$dir"/*.part # left by an interrupted run
+  file=$dir/ads2pub-$(date +%Y%m%d-%H%M%S).dump
+  env=$(db_env "$BASE/shared/ads2pub.env")
+  # The raw ad log is deleted after two days anyway; its totals are in AdSlotDailyStat.
+  if ! (umask 077; eval "$env"; nice pg_dump -Fc -n public --no-owner --no-privileges \
+    --exclude-table-data='"AdRequest"' --exclude-table-data='"AdEvent"' -f "$file.part"); then
+    rm -f "$file.part"
+    die "the backup failed, older backups are untouched"
+  fi
+  pg_restore -l "$file.part" | grep 'TABLE DATA public Publisher ' >/dev/null || die "$file.part is incomplete, older backups are untouched"
+  mv "$file.part" "$file"
+  # Only after a good new one: keep the newest 7.
+  find "$dir" -name 'ads2pub-*.dump' | sort -r | tail -n +8 | xargs -r rm --
+  # 21:30 UTC = 03:00 IST
+  echo '30 21 * * * root /usr/local/sbin/ads2pub backup 2>&1 | logger -t ads2pub-backup' > "${CRON_DIR:-/etc/cron.d}/ads2pub-backup"
+  say "Saved $file ($(du -h "$file" | cut -f1)), repeated every night at 03:00 IST"
+}
+
 case "${1:-}" in
-  setup | deploy | rollback | cron) ;;
-  *) sed -n '2,19p' "$SELF"; exit 1 ;;
+  setup | deploy | rollback | cron | backup) ;;
+  *) sed -n '2,21p' "$SELF"; exit 1 ;;
 esac
 [ "$(id -u)" = 0 ] || die "run as root"
 cd / # the app user cannot read /root, and git refuses to run from an unreadable directory

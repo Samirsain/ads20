@@ -99,6 +99,10 @@ export async function PATCH(request: NextRequest, ctx: Ctx) {
       return bad(`Total budget cannot be below the amount already spent ($${Number(c.spent).toFixed(2)}).`)
     }
 
+    const startAt = d.startAt === undefined ? c.startAt : d.startAt && new Date(d.startAt)
+    const endAt = d.endAt === undefined ? c.endAt : d.endAt && new Date(d.endAt)
+    if (startAt && endAt && startAt >= endAt) return bad('The end must be after the start')
+
     // Changing what is advertised, where it goes or who sees it sends the campaign back for review.
     const needsReview =
       c.status === 'REJECTED' ||

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Code2, Copy, Check, Eye, Users, MousePointerClick, CalendarDays } from 'lucide-react'
 import { BANNER_SIZES } from '@/lib/bannerAds'
+import { AdPerformance, AdUnitManager, useAdUnits } from '@/components/AdUnits'
 
 interface LinkRow {
   id: string
@@ -22,6 +23,10 @@ interface StatRow {
   uniqueVisitors: number
 }
 
+const REWARD_CODE = `a2p.reward(function (r) {
+  if (r.ok) unlockContent(r.rewardId)
+  else console.log('No reward:', r.reason)
+})`
 const INTERSTITIALS = [
   { key: 'full', label: 'Full-screen ad once per visit (image, headline and button)' },
   { key: 'image', label: 'Image-only full-screen ad once per visit' },
@@ -33,6 +38,7 @@ const NATIVE = [
   { key: 'native-reco', name: 'Content recommendation', where: 'End of an article: a "You may also like" grid of 4 ads' },
   { key: 'native-image', name: 'Native image', where: 'Wide image with the headline over it' },
   { key: 'native-article', name: 'Native article', where: 'Inside an article: image, headline, text and button' },
+  { key: 'video', name: 'In-page video', where: 'Plays without sound while it is on screen, pauses when it is not' },
 ]
 
 function CodeBlock({ code, copied, onCopy }: { code: string; copied: boolean; onCopy: () => void }) {
@@ -69,6 +75,8 @@ export default function WebsiteAdsPage() {
   const [linkId, setLinkId] = useState('')
   const [sticky, setSticky] = useState(true)
   const [inter, setInter] = useState<string[]>([])
+  const [inPage, setInPage] = useState(false)
+  const adUnits = useAdUnits()
   const [copied, setCopied] = useState('')
   const [error, setError] = useState('')
 
@@ -102,7 +110,7 @@ export default function WebsiteAdsPage() {
   const link = links?.find((l) => l.id === linkId) ?? null
   const origin = link ? new URL(link.trackingUrl).origin : ''
   const headCode = link
-    ? `<script async src="${origin}/a2p.js" data-no-optimize="1" data-cfasync="false" data-code="${link.uniqueCode}"${sticky ? '' : ' data-sticky="off"'}${inter.length ? ` data-interstitial="${inter.join(',')}"` : ''}></script>`
+    ? `<script async src="${origin}/a2p.js" data-no-optimize="1" data-cfasync="false" data-code="${link.uniqueCode}"${sticky ? '' : ' data-sticky="off"'}${inPage ? ' data-inpage="on"' : ''}${inter.length ? ` data-interstitial="${inter.join(',')}"` : ''}></script>`
     : ''
 
   const linkRows = stats?.rows.filter((r) => r.trackingLinkId === linkId) ?? []
@@ -143,6 +151,7 @@ export default function WebsiteAdsPage() {
         </div>
       ) : link ? (
         <>
+          <AdPerformance units={adUnits.units ?? []} />
           <section className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-3">
             <label htmlFor="ad-link" className="block text-sm font-bold text-ink">
               1. Choose the link for this website
@@ -184,6 +193,15 @@ export default function WebsiteAdsPage() {
               />
               Show a sticky banner at the bottom of the screen (320×50 on mobile, 728×90 on desktop, with a close button)
             </label>
+            <label className="flex min-h-11 items-center gap-2.5 text-sm text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={inPage}
+                onChange={(e) => setInPage(e.target.checked)}
+                className="h-4 w-4 accent-[var(--color-accent)]"
+              />
+              Add up to 3 banners between the paragraphs of my articles automatically
+            </label>
             <fieldset className="space-y-1">
               <legend className="text-sm font-semibold text-ink">Full-screen (interstitial) ads, off unless you tick them</legend>
               {INTERSTITIALS.map((o) => (
@@ -202,9 +220,17 @@ export default function WebsiteAdsPage() {
             </fieldset>
           </section>
 
+          <AdUnitManager
+            units={adUnits.units}
+            loadError={adUnits.error}
+            links={links!}
+            linkId={linkId}
+            onChanged={adUnits.reload}
+          />
+
           <section className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-ink">3. Optional: banners inside your page</h2>
+              <h2 className="text-sm font-bold text-ink">4. Optional: plain banner codes, without an ad unit</h2>
               <p className="text-xs text-ink-2 mt-1">
                 Paste a slot where the banner should appear. Without <code className="font-mono">data-size</code>, the
                 largest banner that fits the space is chosen.
@@ -242,7 +268,7 @@ export default function WebsiteAdsPage() {
 
           <section className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-ink">4. Optional: native ads that match your content</h2>
+              <h2 className="text-sm font-bold text-ink">5. Optional: plain native and video codes</h2>
               <p className="text-xs text-ink-2 mt-1">
                 Native ads look like part of your page and are marked &ldquo;Sponsored&rdquo;. A slot with no ad to
                 show hides itself, so your page never shows an empty box.
@@ -262,6 +288,19 @@ export default function WebsiteAdsPage() {
                 )
               })}
             </div>
+          </section>
+
+          <section className="bg-paper border border-rule rounded-card p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold text-ink">6. Optional: rewarded video</h2>
+            <p className="text-xs text-ink-2">
+              Your visitor chooses to watch a video and your website gives them something for it, such as an unlocked
+              download. Call this from a button. You decide and give the reward; Ads2Pub confirms the video was watched.
+            </p>
+            <CodeBlock code={REWARD_CODE} copied={copied === 'reward'} onCopy={() => copy(REWARD_CODE, 'reward')} />
+            <p className="text-xs text-ink-2">
+              If the reward has real value, let your server check it before granting, and accept each reward id once:{' '}
+              <code className="break-all font-mono">{`${origin}/api/ads/reward?id=REWARD_ID&c=${link.uniqueCode}`}</code>
+            </p>
           </section>
         </>
       ) : null}

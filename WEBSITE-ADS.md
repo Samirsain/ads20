@@ -1,5 +1,33 @@
 # Website Ads (a2p.js) guide
 
+## Smart ads: rotation, ad units, reports
+
+- **Rotation:** ek page view pe har slot ko alag ad milta hai, chahe same code 5 baar laga ho. Jab fit hone wale saare ads page pe aa chuke hon, tab Admin > Website Ads > "When a page has more slots than ads" decide karta hai: sabse kam dikhaya gaya ad repeat ho, ya slot khaali rahe. Purane codes bina badle chalte hain.
+- **Order:** priority, phir page pe naya advertiser, phir weight. Country, device, OS, browser, schedule, campaign budget aur daily cap pehle check hote hain.
+- **Ad units:** Publisher > Website Ads > "Ad units". Code: `<ins class="a2p-ad" data-unit="ID"></ins>` (head code bhi chahiye). Format badalna ya pause karna panel se hota hai, website chhune ki zaroorat nahi.
+- **Video:** Admin > Website Ads mein kind "Video", https MP4 link aur poster image. In-page (`data-format="video"`) aur rewarded dono isi se chalte hain.
+- **Rewarded:** publisher button se `a2p.reward(function (r) { if (r.ok) ... })` bulata hai. Reward ki asli keemat ho to publisher ka server `GET /api/ads/reward?id=REWARD_ID&c=LINKCODE` se check kare aur har id ek hi baar maane.
+- **Admin > Ad Monitor:** har request ka log (page view, request id, result, wajah, events), duplicate check, publisher numbers, response time, tracking errors. Raw log 2 din rehta hai, daily totals hamesha.
+- **Ek hi process:** page view ki memory app process mein hai. App ko ek se zyada process ya server pe chalana ho to pehle ise Redis jaisi shared jagah pe le jaana hoga (`pageFor` in `src/lib/adServe.ts`).
+
+### Deploy ka order
+
+1. Backup: server pe `ads2pub backup`. Pehli baar chalane pe roz raat 03:00 IST ka backup bhi set ho jaata hai. Files `/var/www/ads2pub/shared/backups` mein, aakhri 7. `pg_dump` database ke version (17) ya usse naya hona chahiye.
+2. Migration **deploy se pehle**: `npx prisma db execute --file prisma/sql/2026-12-24-smart-ads.up.sql`. Ye sirf naye tables aur columns jodta hai, isliye purana app iske saath chalta rehta hai.
+3. `ads2pub deploy`, phir Admin > Ad Monitor dekho.
+4. Wapas jaana ho: `ads2pub rollback`. Tables rehne do, purane app ko farak nahi padta. `...smart-ads.down.sql` naye tables aur unka data mita deta hai, isliye sirf tab chalao jab wo data sach mein nahi chahiye.
+
+### Backup se data wapas laana
+
+Live database pe seedha restore mat karo. Pehle naye khaali database mein laao, check karo, phir decide karo:
+
+```bash
+pg_restore -l FILE.dump                                         # andar kya hai
+pg_restore --clean --if-exists --no-owner -d "$NAYA_DB_URL" FILE.dump
+```
+
+Sahi lage to app ke env mein `DATABASE_URL` aur `DIRECT_URL` naye database pe karo aur app restart karo. Sirf kuch rows chahiye to unhe naye database se copy karo.
+
 Kisi agent ko banners lagane ka kaam dena hai? Zip ke saath `BANNER-AGENT-TASK.md` do aur bolo: "Read BANNER-AGENT-TASK.md in the ads20 repo and complete it with this zip".
 
 Publishers apni website ke `<head>` mein ek line lagate hain aur Ads2Pub ke banners unke visitors ko dikhte hain. Banner pe click publisher ke tracking link (`/t/<code>`) se jaata hai. Isliye clicks, conversions, settlement aur payout wahi purane system se chalte hain. Views (impressions) sirf gine jaate hain, unpe paisa nahi milta.
@@ -90,6 +118,8 @@ Online Gaming Act 2025, 1 May 2026 se lagu hai. Iske tahat India mein paise wale
 ## Testing
 
 ```bash
+npm run test:ads       # rotation + poora ad flow (sirf local server aur local database pe chalta hai)
+npx tsx scripts/load-ads.ts LINKCODE 5000 15   # load test, sirf local server
 npm run test:banners   # image size padhne wala code (GIF/PNG/JPG/WebP)
 npm run build          # pehle banner list banata hai, phir build karta hai
 ```
@@ -111,6 +141,14 @@ Browser test: ek alag HTML page banao jisme head code ho, aur `data-code` mein k
 
 ## Aage ke kaam (jab zaroorat ho)
 
-- **Single-page-app websites:** page load ke baad bane slots abhi nahi bharte. Zaroorat pade to `window.a2p.fill()` jodna hoga.
+- **Single-page-app websites:** page load ke baad bane slots tab bharte hain jab site `window.a2p.fill()` bulaye.
 - **Admin ke liye views:** abhi views sirf publisher page pe dikhte hain. Admin report mein jodne ke liye `BannerDailyStat` se query karni hogi.
 - **Campaign wale banners:** abhi har banner default offer pe jaata hai. Advertiser campaign ke apne banners ke liye banner ko campaign se jodna hoga.
+
+## Impression adjustment (/admin/impressions)
+
+Lists every publisher's website ad impressions, original and adjusted, and sets a percentage that is not
+counted, for one publisher or for all. A publisher's own setting beats the global one, even switched off.
+It applies to new impressions only; the original count is always kept, and every change is in `AdminAuditLog`.
+A reason is required, and the publisher sees the percentage and reason on Website Ads. No money moves on it:
+advertisers pay and publishers earn per valid visit. Check: `npm run test:impressions` (local server and database).

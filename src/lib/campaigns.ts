@@ -50,6 +50,8 @@ export interface ServableCampaign {
   spentToday: Prisma.Decimal
   spendDate: string | null
   status: string
+  startAt?: Date | null
+  endAt?: Date | null
   advertiser: { walletBalance: Prisma.Decimal; isActive: boolean }
 }
 
@@ -66,12 +68,19 @@ export const servableCampaignSelect = {
   spentToday: true,
   spendDate: true,
   status: true,
+  startAt: true,
+  endAt: true,
   advertiser: { select: { walletBalance: true, isActive: true } },
 } satisfies Prisma.CampaignSelect
 
+/** True inside an optional delivery window (null = no limit on that side). */
+export function inSchedule(w: { startAt?: Date | null; endAt?: Date | null }, now = Date.now()) {
+  return (!w.startAt || w.startAt.getTime() <= now) && (!w.endAt || w.endAt.getTime() > now)
+}
+
 /**
  * Decides where a visit on a campaign link goes. Visits the campaign cannot pay for
- * (not active, out of budget/funds, outside targeting, bots) fall back to the default
+ * (not active, outside its schedule, out of budget/funds, outside targeting, bots) fall back to the default
  * partner offer, so the publisher's traffic is still monetised there.
  */
 export function routeCampaignVisit(c: ServableCampaign, visitor: { country: string; device: VisitorDevice }) {
@@ -86,7 +95,7 @@ export function routeCampaignVisit(c: ServableCampaign, visitor: { country: stri
     (c.targetDevice === 'ALL' || c.targetDevice === visitor.device) &&
     (c.targetCountry === 'ALL' || c.targetCountry === visitor.country.toUpperCase())
   return {
-    serve: c.status === 'ACTIVE' && fundsOk && totalOk && dailyOk && targeted,
+    serve: c.status === 'ACTIVE' && inSchedule(c) && fundsOk && totalOk && dailyOk && targeted,
     exhausted: c.status === 'ACTIVE' ? (!fundsOk ? 'FUNDS' : !totalOk ? 'BUDGET' : null) : null,
   } as const
 }
@@ -253,6 +262,8 @@ export function serializeCampaign(c: Prisma.CampaignGetPayload<object>) {
     clicks: c.clicks,
     status: c.status,
     statusReason: c.statusReason,
+    startAt: c.startAt,
+    endAt: c.endAt,
     pausedBy: c.pausedBy,
     reviewedAt: c.reviewedAt,
     createdAt: c.createdAt,

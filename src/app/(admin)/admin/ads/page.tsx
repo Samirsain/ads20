@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Images, Loader2, AlertCircle, Plus, Trash2, Pencil, X } from 'lucide-react'
-import { AD_FORMATS, BANNER_SIZES, type AdKind } from '@/lib/bannerAds'
+import { AD_FORMATS, BANNER_SIZES, type AdKind, type RepeatPolicy } from '@/lib/bannerAds'
+import { fromLocalInput, toLocalInput } from '@/lib/utils'
 
 type Stats = { served: number; viewable: number; clicks: number }
 type Creative = {
@@ -17,6 +19,12 @@ type Creative = {
   targetCountry: string
   targetDevice: string
   targetBrowser: string
+  targetOs: string
+  priority: number
+  startAt: string | null
+  endAt: string | null
+  videoUrl: string | null
+  rewardSeconds: number
   weight: number
   dailyCap: number
   isActive: boolean
@@ -29,7 +37,8 @@ type Form = Omit<Creative, 'id' | 'imageUrl' | 'stats' | 'campaign'> & { image?:
 
 const EMPTY: Form = {
   name: '', kind: 'BANNER', size: '300x250', title: '', body: '', cta: '', campaignId: null,
-  targetCountry: 'ALL', targetDevice: 'ALL', targetBrowser: 'ALL', weight: 1, dailyCap: 0, isActive: true,
+  targetCountry: 'ALL', targetDevice: 'ALL', targetBrowser: 'ALL', targetOs: 'ALL',
+  priority: 0, startAt: null, endAt: null, videoUrl: null, rewardSeconds: 15, weight: 1, dailyCap: 0, isActive: true,
 }
 const inputCls =
   'w-full bg-paper border border-rule-strong focus:border-accent rounded-btn px-3 py-2 text-sm text-ink placeholder-muted focus:outline-none focus:ring-1 focus:ring-accent'
@@ -75,17 +84,19 @@ export default function AdminAdsPage() {
   const [byFormat, setByFormat] = useState<Record<string, Stats>>({})
   const [formatsOff, setFormatsOff] = useState<string[]>([])
   const [campaigns, setCampaigns] = useState<CampaignOption[]>([])
+  const [policy, setPolicy] = useState<RepeatPolicy>('repeat')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [form, setForm] = useState<Form | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const apply = (data: { creatives: Creative[]; byFormat: Record<string, Stats>; formatsOff: string[]; campaigns: CampaignOption[] }) => {
+  const apply = (data: { creatives: Creative[]; byFormat: Record<string, Stats>; formatsOff: string[]; campaigns: CampaignOption[]; repeatPolicy: RepeatPolicy }) => {
     setCreatives(data.creatives)
     setByFormat(data.byFormat)
     setFormatsOff(data.formatsOff)
     setCampaigns(data.campaigns)
+    setPolicy(data.repeatPolicy)
   }
   const fetchAds = useCallback(async () => {
     const res = await fetch('/api/admin/ads')
@@ -124,9 +135,22 @@ export default function AdminAdsPage() {
     }
   }
 
+  const changePolicy = async (next: RepeatPolicy) => {
+    try {
+      await call('PUT', '/api/admin/ads', { repeatPolicy: next })
+      setPolicy(next)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed')
+    }
+  }
+
   const strip = (c: Creative | Form): Form => {
-    const { name, kind, size, title, body, cta, campaignId, targetCountry, targetDevice, targetBrowser, weight, dailyCap, isActive } = c
-    return { name, kind, size, title, body, cta, campaignId, targetCountry, targetDevice, targetBrowser, weight, dailyCap, isActive }
+    const { name, kind, size, title, body, cta, campaignId, targetCountry, targetDevice, targetBrowser, targetOs } = c
+    const { priority, startAt, endAt, videoUrl, rewardSeconds, weight, dailyCap, isActive } = c
+    return {
+      name, kind, size, title, body, cta, campaignId, targetCountry, targetDevice, targetBrowser, targetOs,
+      priority, startAt, endAt, videoUrl: kind === 'VIDEO' ? videoUrl : null, rewardSeconds, weight, dailyCap, isActive,
+    }
   }
 
   const toggleActive = async (c: Creative) => {
@@ -188,8 +212,10 @@ export default function AdminAdsPage() {
             Website Ads
           </h1>
           <p className="text-ink-2 mt-1 max-w-3xl">
-            Creatives the a2p.js head code rotates on publisher websites. Every slot asks for a fresh ad, weighted by
-            the rotation weight, skipping ads the visitor saw recently and any that hit their daily cap. Banner sizes
+            Creatives the a2p.js head code rotates on publisher websites. Every slot on a page gets a different ad:
+            highest priority first, then by weight, skipping ads the visitor saw recently and any that hit their daily
+            cap. <Link href="/admin/ad-monitor" className="font-semibold text-accent hover:underline">Ad Monitor</Link>{' '}
+            shows what was served and why. Banner sizes
             with no creative here show the static files from <code>public/creatives</code>; other empty slots collapse.
           </p>
         </div>
@@ -234,6 +260,7 @@ export default function AdminAdsPage() {
                 <option value="BANNER">Banner</option>
                 <option value="NATIVE">Native (in-feed, recommendation, image, article)</option>
                 <option value="INTERSTITIAL">Interstitial (full-screen, image, mobile, page transition)</option>
+                <option value="VIDEO">Video (in-page and rewarded)</option>
               </select>
             </label>
             {form.kind === 'BANNER' && (
@@ -260,7 +287,9 @@ export default function AdminAdsPage() {
                 Image{' '}
                 {form.kind === 'BANNER'
                   ? `(exactly ${form.size}, or 2x)`
-                  : form.kind === 'NATIVE'
+                  : form.kind === 'VIDEO'
+                    ? '(poster shown before the video plays, 1280x720)'
+                    : form.kind === 'NATIVE'
                     ? '(landscape 1200x628 works best)'
                     : '(square 1080x1080 works best)'}
               </span>
@@ -291,6 +320,25 @@ export default function AdminAdsPage() {
               <label className="text-sm text-ink-2 space-y-1">
                 <span>Button text (max 24)</span>
                 <input className={inputCls} maxLength={24} value={form.cta} placeholder="Learn more" onChange={(e) => set({ cta: e.target.value })} />
+              </label>
+            </div>
+          )}
+
+          {form.kind === 'VIDEO' && (
+            <div className="grid gap-4 md:grid-cols-3">
+              <label className="text-sm text-ink-2 space-y-1 md:col-span-2">
+                <span>Video link (https, MP4 with H.264 video)</span>
+                <input
+                  type="url"
+                  className={inputCls}
+                  placeholder="https://cdn.example.com/ad.mp4"
+                  value={form.videoUrl ?? ''}
+                  onChange={(e) => set({ videoUrl: e.target.value || null })}
+                />
+              </label>
+              <label className="text-sm text-ink-2 space-y-1">
+                <span>Watch time for a reward (5 to 120 seconds)</span>
+                <input type="number" min={5} max={120} className={inputCls} value={form.rewardSeconds} onChange={(e) => set({ rewardSeconds: Number(e.target.value) })} />
               </label>
             </div>
           )}
@@ -339,6 +387,26 @@ export default function AdminAdsPage() {
                 ))}
               </select>
             </label>
+            <label className="text-sm text-ink-2 space-y-1">
+              <span>Operating system</span>
+              <select className={inputCls} value={form.targetOs} onChange={(e) => set({ targetOs: e.target.value })}>
+                {['ALL', 'ANDROID', 'IOS', 'WINDOWS', 'MACOS', 'LINUX'].map((o) => (
+                  <option key={o}>{o}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm text-ink-2 space-y-1">
+              <span>Priority (0 to 100; higher is always shown first)</span>
+              <input type="number" min={0} max={100} className={inputCls} value={form.priority} onChange={(e) => set({ priority: Number(e.target.value) })} />
+            </label>
+            <label className="text-sm text-ink-2 space-y-1">
+              <span>Start (your local time; empty = now)</span>
+              <input type="datetime-local" className={inputCls} value={toLocalInput(form.startAt)} onChange={(e) => set({ startAt: fromLocalInput(e.target.value) })} />
+            </label>
+            <label className="text-sm text-ink-2 space-y-1">
+              <span>End (empty = no end)</span>
+              <input type="datetime-local" className={inputCls} value={toLocalInput(form.endAt)} onChange={(e) => set({ endAt: fromLocalInput(e.target.value) })} />
+            </label>
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={() => setForm(null)} className="px-4 py-2 rounded-btn border border-rule text-sm text-ink">
@@ -373,7 +441,7 @@ export default function AdminAdsPage() {
                   <th className="p-3">Type</th>
                   <th className="p-3">Advertiser</th>
                   <th className="p-3">Targeting</th>
-                  <th className="p-3 text-right">Weight / cap</th>
+                  <th className="p-3 text-right">Priority / weight / cap</th>
                   <th className="p-3 text-right">7 days: served / viewable / clicks (CTR)</th>
                   <th className="p-3">Status</th>
                   <th className="p-3" />
@@ -395,10 +463,16 @@ export default function AdminAdsPage() {
                     <td className="p-3 text-ink-2">{c.kind === 'BANNER' ? c.size : c.kind.toLowerCase()}</td>
                     <td className="p-3 text-ink-2">{c.campaign ? `${c.campaign.advertiser.name}: ${c.campaign.name}` : 'Default offer'}</td>
                     <td className="p-3 text-ink-2">
-                      {c.targetCountry} / {c.targetDevice} / {c.targetBrowser}
+                      {c.targetCountry} / {c.targetDevice} / {c.targetOs} / {c.targetBrowser}
+                      {(c.startAt || c.endAt) && (
+                        <div className="text-xs text-muted">
+                          {c.startAt ? new Date(c.startAt).toLocaleString('en-IN') : 'now'} to{' '}
+                          {c.endAt ? new Date(c.endAt).toLocaleString('en-IN') : 'no end'}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3 text-right tabular-nums">
-                      {c.weight} / {c.dailyCap || '∞'}
+                      {c.priority} / {c.weight} / {c.dailyCap || '∞'}
                     </td>
                     <td className="p-3 text-right tabular-nums">
                       {c.stats.served} / {c.stats.viewable} / {c.stats.clicks} ({ctr(c.stats)})
@@ -436,6 +510,17 @@ export default function AdminAdsPage() {
         )}
       </section>
 
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold text-ink">When a page has more slots than ads</h2>
+        <label className="block text-sm text-ink-2 space-y-1 max-w-xl">
+          <span>Every fitting ad is already on the page. The extra slot should</span>
+          <select className={inputCls} value={policy} onChange={(e) => changePolicy(e.target.value as RepeatPolicy)}>
+            <option value="repeat">Repeat the ad shown least on that page (the slot keeps earning)</option>
+            <option value="empty">Stay empty and collapse (never the same ad twice on a page)</option>
+          </select>
+        </label>
+      </section>
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-ink">Ad formats ({AD_FORMATS.length})</h2>
         <p className="text-sm text-ink-2">Turning a format off stops it on every publisher site within a minute.</p>
@@ -459,7 +544,7 @@ export default function AdminAdsPage() {
                     <td className="p-3 font-medium text-ink">{f.name}</td>
                     <td className="p-3 text-xs text-muted font-mono">{f.how}</td>
                     <td className="p-3 text-right tabular-nums">
-                      {f.key === 'sticky' ? live('BANNER', '320x50') + live('BANNER', '728x90') : live(f.kind, f.size)}
+                      {f.kind === 'BANNER' && !f.size && f.key !== 'sticky' ? live('BANNER') : f.key === 'sticky' ? live('BANNER', '320x50') + live('BANNER', '728x90') : live(f.kind, f.size)}
                     </td>
                     <td className="p-3 text-right tabular-nums">
                       {s.served} / {s.viewable} / {s.clicks} ({ctr(s)})

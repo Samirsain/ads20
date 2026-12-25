@@ -64,6 +64,7 @@ model TrackingLink {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @default(now()) @updatedAt
   bannerDailyStats BannerDailyStat[]
+  adUnits          AdUnit[]
 
   @@index([publisherId, isDeleted, createdAt])
   @@index([campaignId])
@@ -260,6 +261,9 @@ model Click {
   referrer       String       @default("")
   country        String       @default("Unknown")
   isValid        Boolean      @default(true)
+  // Set when the visit came from a website ad (a2p.js); links ad clicks to their earnings.
+  adFormat       String?
+  adUnitId       String?
   timestamp      DateTime     @default(now())
 
   @@index([publisherId, timestamp])
@@ -499,6 +503,8 @@ model Campaign {
   status              String              @default("PENDING")
   statusReason        String?
   pausedBy            String? // ADVERTISER | ADMIN | FUNDS | BUDGET
+  startAt             DateTime? // delivery window; null = no limit
+  endAt               DateTime?
   reviewedByAdminId   String?
   reviewedAt          DateTime?
   trackingLinks       TrackingLink[]
@@ -592,9 +598,22 @@ model BannerDailyStat {
   date           String // IST YYYY-MM-DD
   impressions    Int          @default(0)
   uniqueVisitors Int          @default(0) // first view per browser per link per IST day
+  // Part of impressions not counted for the publisher (ImpressionAdjustment). counted = impressions - reduced
+  reduced        Decimal      @default(0) @db.Decimal(16, 4)
 
   @@unique([trackingLinkId, date])
   @@index([publisherId, date])
+}
+
+// Traffic-quality adjustment of website-ad impressions: percent not counted for a publisher.
+// publisherId 'ALL' is the global setting; a publisher's own row beats it, even when switched off.
+// Applied when an impression is counted (lib/impressionAdjustment.ts). Changes are in AdminAuditLog.
+model ImpressionAdjustment {
+  publisherId String   @id
+  percent     Decimal  @db.Decimal(5, 2) // 0 to 100
+  isActive    Boolean  @default(true)
+  reason      String // shown to the publisher
+  updatedAt   DateTime @default(now()) @updatedAt
 }
 
 // ─── Website ad rotation (a2p.js) ─────────────────────────────────────────────
@@ -603,7 +622,7 @@ model BannerDailyStat {
 model AdCreative {
   id            String    @id @default(cuid())
   name          String
-  kind          String // BANNER | NATIVE | INTERSTITIAL
+  kind          String // BANNER | NATIVE | INTERSTITIAL | VIDEO
   size          String? // BANNER only, e.g. 300x250
   // Admin-uploaded data:image URL, or a /public path. Served by /api/ads/img/<id>.
   image         String
@@ -616,6 +635,12 @@ model AdCreative {
   targetCountry String    @default("ALL") // ISO 3166-1 alpha-2 or ALL
   targetDevice  String    @default("ALL") // ALL | ANDROID | IOS | DESKTOP
   targetBrowser String    @default("ALL") // ALL | CHROME | SAFARI | FIREFOX | EDGE | SAMSUNG | OPERA
+  targetOs      String    @default("ALL") // ALL | ANDROID | IOS | WINDOWS | MACOS | LINUX
+  priority      Int       @default(0) // higher is picked before lower; weight splits equal priorities
+  startAt       DateTime? // delivery window; null = no limit
+  endAt         DateTime?
+  videoUrl      String? // VIDEO only: https MP4; image is its poster
+  rewardSeconds Int       @default(15) // rewarded format: watch time before the reward is granted
   weight        Int       @default(1) // share of rotation against other eligible creatives
   dailyCap      Int       @default(0) // max shows per browser per IST day; 0 = no cap
   isActive      Boolean   @default(true)
@@ -639,4 +664,82 @@ model AdDailyStat {
 
   @@unique([creativeId, format, date])
   @@index([date])
+}
+
+// A named placement a publisher manages from the dashboard (<ins class="a2p-ad" data-unit="<id>">).
+// Codes without data-unit keep working and are reported per format only.
+model AdUnit {
+  id             String       @id @default(cuid())
+  publisherId    String
+  trackingLinkId String
+  trackingLink   TrackingLink @relation(fields: [trackingLinkId], references: [id])
+  name           String
+  format         String // key from AD_FORMATS where slot = true
+  isActive       Boolean      @default(true)
+  isDeleted      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  @@index([publisherId, isDeleted])
+  @@index([trackingLinkId])
+}
+
+// One row per placement request, written in batches by lib/adLog.ts. Raw log: rows older than
+// RAW_LOG_DAYS are deleted, the counts live on in AdSlotDailyStat. No foreign keys on purpose.
+model AdRequest {
+  id             String   @id
+  pageViewId     String // '' when the site runs a cached copy of an older a2p.js
+  placement      Int      @default(0)
+  trackingLinkId String
+  publisherId    String
+  adUnitId       String   @default("")
+  format         String
+  outcome        String // FILLED | REPEAT | NO_FILL | BLOCKED
+  reason         String   @default("")
+  creativeIds    String[]
+  country        String   @default("")
+  device         String   @default("")
+  latencyMs      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([pageViewId])
+}
+
+// id = <requestId>:<creativeId>:<type>, so the same event can never be counted twice.
+model AdEvent {
+  id             String   @id
+  requestId      String
+  creativeId     String
+  type           String // IMPRESSION | CLICK | VIDEO_START | VIDEO_COMPLETE | REWARD | FAILED
+  trackingLinkId String
+  createdAt      DateTime @default(now())
+
+  @@index([requestId])
+  @@index([createdAt])
+}
+
+// Permanent daily report. creativeId '' holds the request-level counts, other rows the per-ad ones.
+model AdSlotDailyStat {
+  date           String // IST YYYY-MM-DD
+  trackingLinkId String
+  publisherId    String
+  adUnitId       String  @default("")
+  format         String
+  creativeId     String  @default("")
+  requests       Int     @default(0) // eligible requests: FILLED + REPEAT + NO_FILL
+  filled         Int     @default(0)
+  blocked        Int     @default(0)
+  selected       Int     @default(0)
+  repeats        Int     @default(0)
+  impressions    Int     @default(0)
+  reduced        Decimal @default(0) @db.Decimal(16, 4) // part of impressions not counted for the publisher
+  clicks         Int     @default(0)
+  failed         Int     @default(0)
+  videoStarts    Int     @default(0)
+  videoCompletes Int     @default(0)
+  rewards        Int     @default(0)
+
+  @@id([date, trackingLinkId, adUnitId, format, creativeId])
+  @@index([publisherId, date])
 }

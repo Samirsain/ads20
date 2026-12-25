@@ -7,6 +7,7 @@ import AdvertiserCampaignList, {
   DEVICE_LABEL,
   TYPE_LABEL,
 } from '@/components/AdvertiserCampaignList'
+import { fromLocalInput, toLocalInput } from '@/lib/utils'
 
 type Form = {
   name: string
@@ -19,6 +20,8 @@ type Form = {
   cpmRate: string
   dailyBudget: string
   totalBudget: string
+  startAt: string
+  endAt: string
 }
 
 const EMPTY: Form = {
@@ -32,6 +35,8 @@ const EMPTY: Form = {
   cpmRate: '1.00',
   dailyBudget: '10',
   totalBudget: '100',
+  startAt: '',
+  endAt: '',
 }
 const NUMERIC = ['cpmRate', 'dailyBudget', 'totalBudget'] as const
 
@@ -47,6 +52,8 @@ function toForm(c: AdvertiserCampaign): Form {
     cpmRate: c.cpmRate.toFixed(2),
     dailyBudget: String(c.dailyBudget),
     totalBudget: String(c.totalBudget),
+    startAt: toLocalInput(c.startAt),
+    endAt: toLocalInput(c.endAt),
   }
 }
 
@@ -99,11 +106,12 @@ export default function AdvertiserCampaignsPage() {
     setSaving(true)
     setError('')
     try {
-      const payload: Record<string, string | number> = {}
+      const payload: Record<string, string | number | null> = {}
       const base = editing ? toForm(editing) : null
       for (const k of Object.keys(form) as (keyof Form)[]) {
         if (base && base[k] === form[k]) continue
-        payload[k] = (NUMERIC as readonly string[]).includes(k) ? Number(form[k]) : form[k].trim()
+        if (k === 'startAt' || k === 'endAt') payload[k] = fromLocalInput(form[k])
+        else payload[k] = (NUMERIC as readonly string[]).includes(k) ? Number(form[k]) : form[k].trim()
       }
       const res = await fetch(editing ? `/api/advertiser/campaigns/${editing.id}` : '/api/advertiser/campaigns', {
         method: editing ? 'PATCH' : 'POST',
@@ -254,6 +262,15 @@ export default function AdvertiserCampaignsPage() {
                 <label htmlFor="c-total" className="label">Total budget (USD)</label>
                 <input id="c-total" className="field num" type="number" required min={1} step={0.01} value={form.totalBudget} onChange={set('totalBudget')} />
               </div>
+              <div>
+                <label htmlFor="c-start" className="label">Start (optional)</label>
+                <input id="c-start" className="field" type="datetime-local" value={form.startAt} onChange={set('startAt')} aria-describedby="c-window-hint" />
+              </div>
+              <div>
+                <label htmlFor="c-end" className="label">End (optional)</label>
+                <input id="c-end" className="field" type="datetime-local" value={form.endAt} onChange={set('endAt')} aria-describedby="c-window-hint" />
+              </div>
+              <p id="c-window-hint" className="-mt-2 text-xs text-ink-2 sm:col-span-2">Your local time. An approved campaign only runs between these times.</p>
               <div className="sm:col-span-2">
                 <label htmlFor="c-req" className="label">Traffic requirements</label>
                 <textarea

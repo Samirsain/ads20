@@ -15,9 +15,9 @@ export async function GET(request: NextRequest) {
     const today = todayIST()
     const rows = await prisma.bannerDailyStat.findMany({
       where: { publisherId: publisher.publisherId, date: { gte: addDays(today, -6) } },
-      select: { trackingLinkId: true, date: true, impressions: true, uniqueVisitors: true },
+      select: { trackingLinkId: true, date: true, impressions: true, uniqueVisitors: true, reduced: true },
     })
-    return NextResponse.json({ success: true, data: { today, rows } })
+    return NextResponse.json({ success: true, data: { today, rows: rows.map(({ reduced, ...r }) => ({ ...r, impressions: Math.round(r.impressions - Number(reduced)) })) } })
   } catch (error) {
     console.error('[publisher/banner-stats GET]', error)
     return NextResponse.json({ success: false, error: 'Failed to load banner stats' }, { status: 500 })

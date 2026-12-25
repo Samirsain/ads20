@@ -84,7 +84,12 @@ const campaignFields = {
     .refine((v) => hasDecimals(v, 1), 'CPM rate must be in steps of $0.10'),
   dailyBudget: usd(1, 100000, 'Daily budget'),
   totalBudget: usd(1, 1000000, 'Total budget'),
+  // Optional delivery window
+  startAt: z.iso.datetime('Enter a valid start time').nullable().optional(),
+  endAt: z.iso.datetime('Enter a valid end time').nullable().optional(),
 }
+const windowOk = (d: { startAt?: string | null; endAt?: string | null }) => !d.startAt || !d.endAt || d.startAt < d.endAt
+const windowError = { message: 'The end must be after the start', path: ['endAt'] }
 
 export const createCampaignSchema = z
   .object({
@@ -97,11 +102,13 @@ export const createCampaignSchema = z
     message: 'Total budget cannot be less than the daily budget',
     path: ['totalBudget'],
   })
+  .refine(windowOk, windowError)
 
 export const updateCampaignSchema = z
   .object(campaignFields)
   .partial()
   .refine((d) => Object.values(d).some((v) => v !== undefined), { message: 'Nothing to update' })
+  .refine(windowOk, windowError)
 
 export const depositRequestSchema = z.object({
   amount: usd(10, 100000, 'Deposit amount'),

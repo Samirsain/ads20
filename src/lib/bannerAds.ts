@@ -18,24 +18,31 @@ export const BANNER_SIZES: { size: string; name: string; where: string; files: s
   { size: '320x100', name: 'Large Mobile Banner', where: 'Inside content on mobile' },
 ].map((s) => ({ ...s, files: files[s.size] ?? [] }))
 
-export type AdKind = 'BANNER' | 'NATIVE' | 'INTERSTITIAL'
-export const AD_KINDS: AdKind[] = ['BANNER', 'NATIVE', 'INTERSTITIAL']
+export type AdKind = 'BANNER' | 'NATIVE' | 'INTERSTITIAL' | 'VIDEO'
+export const AD_KINDS: AdKind[] = ['BANNER', 'NATIVE', 'INTERSTITIAL', 'VIDEO']
 
 // Every placement a2p.js can fill. Each has its own on/off switch (GlobalConfig ad_formats_off)
-// and its own stats row. Video formats are deliberately absent.
-export const AD_FORMATS: { key: string; kind: AdKind; name: string; size?: string; how: string }[] = [
+// and its own stats row. slot = an <ins> on the page, so publishers can make an AdUnit of it;
+// the others are switched on from the head code. BANNER formats without a size take the largest
+// banner that fits.
+export const AD_FORMATS: { key: string; kind: AdKind; name: string; size?: string; slot?: boolean; how: string }[] = [
+  { key: 'auto', kind: 'BANNER', name: 'Responsive Banner', slot: true, how: '<ins class="a2p-ad"></ins>' },
   ...BANNER_SIZES.map((s) => ({
     key: `banner-${s.size}`,
     kind: 'BANNER' as const,
     name: `${s.size} ${s.name}`,
     size: s.size,
+    slot: true,
     how: `<ins class="a2p-ad" data-size="${s.size}"></ins>`,
   })),
   { key: 'sticky', kind: 'BANNER', name: 'Sticky Bottom Banner', how: 'Automatic with the head code (320x50 on phones, 728x90 on desktop)' },
-  { key: 'native-feed', kind: 'NATIVE', name: 'Native In-Feed', how: '<ins class="a2p-ad" data-format="native-feed"></ins>' },
-  { key: 'native-reco', kind: 'NATIVE', name: 'Native Content Recommendation', how: '<ins class="a2p-ad" data-format="native-reco" data-count="4"></ins>' },
-  { key: 'native-image', kind: 'NATIVE', name: 'Native Image', how: '<ins class="a2p-ad" data-format="native-image"></ins>' },
-  { key: 'native-article', kind: 'NATIVE', name: 'Native Article', how: '<ins class="a2p-ad" data-format="native-article"></ins>' },
+  { key: 'native-feed', kind: 'NATIVE', name: 'Native In-Feed', slot: true, how: '<ins class="a2p-ad" data-format="native-feed"></ins>' },
+  { key: 'native-reco', kind: 'NATIVE', name: 'Native Content Recommendation', slot: true, how: '<ins class="a2p-ad" data-format="native-reco" data-count="4"></ins>' },
+  { key: 'native-image', kind: 'NATIVE', name: 'Native Image', slot: true, how: '<ins class="a2p-ad" data-format="native-image"></ins>' },
+  { key: 'native-article', kind: 'NATIVE', name: 'Native Article', slot: true, how: '<ins class="a2p-ad" data-format="native-article"></ins>' },
+  { key: 'video', kind: 'VIDEO', name: 'In-Page Video', slot: true, how: '<ins class="a2p-ad" data-format="video"></ins>' },
+  { key: 'rewarded', kind: 'VIDEO', name: 'Rewarded Video', how: 'a2p.reward(function (r) { if (r.ok) unlock(r.rewardId) })' },
+  { key: 'in-page', kind: 'BANNER', name: 'Automatic In-Page', how: 'data-inpage="on" on the head code: up to 3 banners between paragraphs' },
   { key: 'inter-full', kind: 'INTERSTITIAL', name: 'Full-Screen Interstitial', how: 'data-interstitial="full" on the head code: once per visit, on page load' },
   { key: 'inter-image', kind: 'INTERSTITIAL', name: 'Image Interstitial', how: 'data-interstitial="image" on the head code: image only, once per visit' },
   { key: 'inter-mobile', kind: 'INTERSTITIAL', name: 'Mobile Interstitial', how: 'data-interstitial="mobile" on the head code: phones only, once per visit' },
@@ -44,3 +51,8 @@ export const AD_FORMATS: { key: string; kind: AdKind; name: string; size?: strin
 
 export const AD_FORMAT_KEYS = new Set(AD_FORMATS.map((f) => f.key))
 export const FORMATS_OFF_KEY = 'ad_formats_off'
+
+// What a slot shows once every fitting ad is already on the page: 'repeat' one (default, keeps
+// the slot earning) or leave it 'empty'.
+export const REPEAT_POLICY_KEY = 'ad_repeat_policy'
+export type RepeatPolicy = 'repeat' | 'empty'

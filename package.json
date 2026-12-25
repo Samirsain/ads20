@@ -17,6 +17,8 @@
     "postinstall": "prisma generate",
     "test:advertiser": "tsx ./scripts/acceptance-advertiser.ts",
     "banners": "node scripts/banners.mjs",
+    "test:ads": "tsx ./scripts/check-ad-rotation.ts && tsx ./scripts/acceptance-ads.ts",
+    "test:impressions": "tsx ./scripts/acceptance-impressions.ts",
     "test:banners": "node scripts/banners.test.mjs"
   },
   "dependencies": {

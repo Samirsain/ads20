@@ -1,8 +1,11 @@
 import { prisma } from '@/lib/prisma'
 import { checkRateLimit } from '@/lib/rateLimit'
 import { todayIST } from '@/lib/appTime'
-import { bumpAdStat, liveCreatives } from '@/lib/adServe'
+import { bumpAdStat, liveInventory } from '@/lib/adServe'
+import { adMetrics, logEvent } from '@/lib/adLog'
 import { AD_FORMAT_KEYS } from '@/lib/bannerAds'
+import { reducedShare } from '@/lib/impressionAdjustment'
+import { Prisma } from '@prisma/client'
 import { after } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -14,8 +17,9 @@ function noContent() {
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
 }
 
-// GET /api/ads/imp?c=<link code>&u=1&cr=<creative id>&f=<format> — fired by a2p.js once an ad has
-// been 50% on screen for 1s. cr/f are absent for the static fallback banners.
+// GET /api/ads/imp?c=<link code>&u=1&rq=<request id>&cr=<creative id> - fired by a2p.js once an ad
+// has been 50% on screen for 1s. With rq the view is counted once per request and ad, however often
+// the beacon arrives. Without it (sites running a cached older a2p.js) it is counted as before.
 // Counts only: impressions never credit a publisher or charge an advertiser.
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('c') ?? ''
@@ -29,28 +33,42 @@ export async function GET(request: NextRequest) {
     '127.0.0.1'
   // ponytail: per-instance memory limit, kept generous because Indian mobile carriers put many
   // users behind one IP (CGNAT). Move to a shared store if impressions ever become billable.
-  if (!checkRateLimit(`imp:${ip}`, 600, 60 * 60 * 1000).allowed) return noContent()
+  if (!checkRateLimit(`imp:${ip}`, 6000, 60 * 60 * 1000).allowed) {
+    adMetrics.rateLimited++
+    return noContent()
+  }
+
+  const requestId = request.nextUrl.searchParams.get('rq') ?? ''
+  const ad = request.nextUrl.searchParams.get('cr') ?? ''
+  if (requestId) {
+    if (/^[\w-]{16}$/.test(requestId) && /^\w{1,40}$/.test(ad)) {
+      const written = logEvent({ requestId, creativeId: ad, type: 'IMPRESSION', firstToday: unique === 1 })
+      after(() => written)
+    }
+    return noContent()
+  }
 
   const today = todayIST()
   // One statement: unknown, inactive or deleted codes insert nothing.
   after(() =>
     prisma.$executeRaw`
-      INSERT INTO "BannerDailyStat" ("id", "trackingLinkId", "publisherId", "date", "impressions", "uniqueVisitors")
-      SELECT 'bds_' || l."id" || '_' || ${today}, l."id", l."publisherId", ${today}, 1, ${unique}::int
+      INSERT INTO "BannerDailyStat" ("id", "trackingLinkId", "publisherId", "date", "impressions", "uniqueVisitors", "reduced")
+      SELECT 'bds_' || l."id" || '_' || ${today}, l."id", l."publisherId", ${today}, 1, ${unique}::int,
+        ${reducedShare(Prisma.sql`l."publisherId"`)}
       FROM "TrackingLink" l
       WHERE l."uniqueCode" = ${code} AND l."isActive" AND NOT l."isDeleted"
       ON CONFLICT ("trackingLinkId", "date") DO UPDATE SET
         "impressions" = "BannerDailyStat"."impressions" + 1,
-        "uniqueVisitors" = "BannerDailyStat"."uniqueVisitors" + EXCLUDED."uniqueVisitors"
+        "uniqueVisitors" = "BannerDailyStat"."uniqueVisitors" + EXCLUDED."uniqueVisitors",
+        "reduced" = "BannerDailyStat"."reduced" + EXCLUDED."reduced"
     `.catch((err) => console.error('[ads/imp]', err))
   )
-  const creativeId = request.nextUrl.searchParams.get('cr') ?? ''
   const format = request.nextUrl.searchParams.get('f') ?? ''
-  if (/^\w{1,40}$/.test(creativeId) && AD_FORMAT_KEYS.has(format)) {
+  if (/^\w{1,40}$/.test(ad) && AD_FORMAT_KEYS.has(format)) {
     after(() =>
-      liveCreatives()
+      liveInventory()
         .then(({ creatives }) =>
-          creatives.some((c) => c.id === creativeId) ? bumpAdStat(creativeId, format, today, 'viewable') : null
+          creatives.some((c) => c.id === ad) ? bumpAdStat(ad, format, today, 'viewable') : null
         )
         .catch((err) => console.error('[ads/imp cr]', err))
     )
