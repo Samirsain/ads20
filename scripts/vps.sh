@@ -280,7 +280,9 @@ deploy() {
     cd "$rel"
     # Not npm ci: the lock file is written on Windows and lacks some Linux-only optional packages.
     limited npm install --no-audit --no-fund
-    limited env NODE_OPTIONS=--max-old-space-size=2048 npm run build
+    # Google Fonts now and then sends an answer next/font cannot read, so a failed build gets one more try.
+    limited env NODE_OPTIONS=--max-old-space-size=2048 npm run build ||
+      limited env NODE_OPTIONS=--max-old-space-size=2048 npm run build
     rm -rf .next/cache/webpack
   )
   trap - ERR
