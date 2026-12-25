@@ -355,8 +355,13 @@ backup() {
   mv "$file.part" "$file"
   # Only after a good new one: keep the newest 7.
   find "$dir" -name 'ads2pub-*.dump' | sort -r | tail -n +8 | xargs -r rm --
-  # 21:30 UTC = 03:00 IST
-  echo '30 21 * * * root /usr/local/sbin/ads2pub backup 2>&1 | logger -t ads2pub-backup' > "${CRON_DIR:-/etc/cron.d}/ads2pub-backup"
+  # 21:30 UTC = 03:00 IST. A systemd timer, because the server has no cron.
+  if [ ! -e /etc/systemd/system/ads2pub-backup.timer ]; then
+    printf '[Unit]\nDescription=Ads2Pub database backup\nWants=network-online.target\nAfter=network-online.target\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/ads2pub backup\nTimeoutStartSec=30min\n' > /etc/systemd/system/ads2pub-backup.service
+    printf '[Unit]\nDescription=Nightly Ads2Pub database backup\n\n[Timer]\nOnCalendar=*-*-* 21:30:00 UTC\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/ads2pub-backup.timer
+    systemctl daemon-reload
+    systemctl enable -q --now ads2pub-backup.timer
+  fi
   say "Saved $file ($(du -h "$file" | cut -f1)), repeated every night at 03:00 IST"
 }
 
