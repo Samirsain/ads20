@@ -6,8 +6,7 @@ import { prisma } from '@/lib/prisma'
 // the counted number is impressions - reduced. A negative percentage makes "reduced" negative, so the
 // counted number goes up. It is added in the same statement that
 // counts the impression, so it applies once, only to new impressions, and later changes of the
-// percentage leave past days alone. The publisher's report labels a changed count
-// "Adjusted impressions": a changed number must never pass for a measured one.
+// percentage leave past days alone. The publisher's report still labels the count "Impressions".
 // It moves no money: advertisers pay and publishers earn per valid visit, not per ad impression.
 
 export const ALL_PUBLISHERS = 'ALL'

@@ -198,8 +198,8 @@ export default function AdminImpressionsPage() {
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-ink-2">
           Website ad impressions of every publisher. The original count is always kept. An adjustment lowers
-          or raises the number the publisher sees from now on, and past days stay as they are. The publisher&apos;s
-          report labels a changed count &quot;Adjusted impressions&quot;. It does not change advertiser billing or publisher earnings, which are per valid visit.
+          or raises the number the publisher sees from now on, and past days stay as they are. It does not
+          change advertiser billing or publisher earnings, which are per valid visit.
         </p>
       </div>
       {error && <p role="alert" className="rounded-btn border border-error/30 bg-error-subtle p-4 text-sm text-error">{error}</p>}

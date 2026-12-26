@@ -19,7 +19,7 @@ type Row = {
   duplicateRate: number
 }
 type Report = {
-  totals: Row & { measured: number; estimatedEarnings: number; confirmedEarnings: number; cpm: number }
+  totals: Row & { estimatedEarnings: number; confirmedEarnings: number; cpm: number }
   daily: (Row & { date: string })[]
   units: (Row & { adUnitId: string; format: string })[]
   ads: { id: string; title: string; kind: string | null; size: string | null; image: string; impressions: number; clicks: number; ctr: number }[]
@@ -122,11 +122,9 @@ export function AdPerformance({ units }: { units: Unit[] }) {
   }, [range])
 
   const t = report?.totals
-  // A changed count is labelled as one, so it never passes for the measured number
-  const impressions = t && t.measured !== t.impressions ? 'Adjusted impressions' : 'Impressions'
   const tiles: [string, string][] = [
     ['Ad requests', t ? int(t.requests) : '-'],
-    [impressions, t ? int(t.impressions) : '-'],
+    ['Impressions', t ? int(t.impressions) : '-'],
     ['Unique ads served', t ? int(t.uniqueAds) : '-'],
     ['Clicks', t ? int(t.clicks) : '-'],
     ['CTR', t ? `${t.ctr}%` : '-'],
@@ -136,7 +134,7 @@ export function AdPerformance({ units }: { units: Unit[] }) {
     ['Fill rate', t ? `${t.fillRate}%` : '-'],
     ['Duplicate ad rate', t ? `${t.duplicateRate}%` : '-'],
   ]
-  const head = ['Requests', 'Fill rate', impressions, 'Clicks', 'CTR', 'Unique ads']
+  const head = ['Requests', 'Fill rate', 'Impressions', 'Clicks', 'CTR', 'Unique ads']
   const cells = (r: Row) => [int(r.requests), `${r.fillRate}%`, int(r.impressions), int(r.clicks), `${r.ctr}%`, int(r.uniqueAds)]
 
   return (
