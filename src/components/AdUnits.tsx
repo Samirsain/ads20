@@ -19,7 +19,6 @@ type Row = {
   duplicateRate: number
 }
 type Report = {
-  adjustment: { percent: number; reason: string; since: string } | null
   totals: Row & { measured: number; estimatedEarnings: number; confirmedEarnings: number; cpm: number }
   daily: (Row & { date: string })[]
   units: (Row & { adUnitId: string; format: string })[]
@@ -123,9 +122,11 @@ export function AdPerformance({ units }: { units: Unit[] }) {
   }, [range])
 
   const t = report?.totals
+  // A changed count is labelled as one, so it never passes for the measured number
+  const impressions = t && t.measured !== t.impressions ? 'Adjusted impressions' : 'Impressions'
   const tiles: [string, string][] = [
     ['Ad requests', t ? int(t.requests) : '-'],
-    ['Impressions', t ? int(t.impressions) : '-'],
+    [impressions, t ? int(t.impressions) : '-'],
     ['Unique ads served', t ? int(t.uniqueAds) : '-'],
     ['Clicks', t ? int(t.clicks) : '-'],
     ['CTR', t ? `${t.ctr}%` : '-'],
@@ -135,7 +136,7 @@ export function AdPerformance({ units }: { units: Unit[] }) {
     ['Fill rate', t ? `${t.fillRate}%` : '-'],
     ['Duplicate ad rate', t ? `${t.duplicateRate}%` : '-'],
   ]
-  const head = ['Requests', 'Fill rate', 'Impressions', 'Clicks', 'CTR', 'Unique ads']
+  const head = ['Requests', 'Fill rate', impressions, 'Clicks', 'CTR', 'Unique ads']
   const cells = (r: Row) => [int(r.requests), `${r.fillRate}%`, int(r.impressions), int(r.clicks), `${r.ctr}%`, int(r.uniqueAds)]
 
   return (
@@ -165,15 +166,6 @@ export function AdPerformance({ units }: { units: Unit[] }) {
           </div>
         ))}
       </dl>
-      {report && (report.adjustment || report.totals.measured !== report.totals.impressions) && (
-        <p role="note" className="rounded-btn border border-rule bg-paper-2 p-3 text-xs text-ink-2">
-          <strong className="text-ink">Impressions adjusted by Ads2Pub. </strong>
-          {report.adjustment &&
-            `${Math.abs(report.adjustment.percent)}% is ${report.adjustment.percent > 0 ? 'taken off' : 'added to'} new ad impressions. Reason: ${report.adjustment.reason}. `}
-          In this period {int(report.totals.measured)} impressions were measured and {int(report.totals.impressions)} are
-          shown. CTR and CPM use the number shown. Clicks and earnings are not changed. Questions? Contact Support.
-        </p>
-      )}
       <p className="text-xs text-muted">
         Earnings here come only from visitors who clicked an ad on your website, and are part of your normal balance.
         Confirmed is already in your wallet; estimated also includes what is still to be settled.

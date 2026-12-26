@@ -104,7 +104,7 @@ const schema = z.object({
     .refine((n) => /^-?\d+(\.\d{1,2})?$/.test(String(n)), 'Use at most 2 decimals')
     .nullable(),
   isActive: z.boolean().default(true),
-  reason: z.string().trim().min(5, 'Give the reason (at least 5 characters). The publisher sees it.').max(300),
+  reason: z.string().trim().min(5, 'Give the reason (at least 5 characters)').max(300),
 })
 
 // PUT: set, switch on/off or clear an adjustment. Applies to impressions counted from now on.
