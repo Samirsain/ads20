@@ -12,6 +12,7 @@ import { bumpAdStat } from '@/lib/adServe'
 import { logEvent } from '@/lib/adLog'
 import { AD_FORMAT_KEYS } from '@/lib/bannerAds'
 import { todayIST } from '@/lib/appTime'
+import { PAISAX_OFFER, isPaisaXLanding, paisaxLandingUrl, readPaisaXSubId } from '@/lib/paisaxOffer'
 import { DEFAULT_LANDING, LANDING_COOKIE, pickLanding } from '@/lib/landingSplit'
 import { after } from 'next/server'
 import { nanoid } from 'nanoid'
@@ -54,6 +55,8 @@ export async function GET(
           id: true,
           publisherId: true,
           targetUrl: true,
+          offerKey: true,
+          publisher: { select: { isActive: true } },
           isActive: true,
           isDeleted: true,
           campaign: { select: servableCampaignSelect },
@@ -75,6 +78,10 @@ export async function GET(
     if (!link || !link.isActive || link.isDeleted) {
       return new Response('Link not found or inactive', { status: 404 })
     }
+
+    const dedicatedPaisaX = link.offerKey === PAISAX_OFFER
+    if (dedicatedPaisaX && !link.publisher.isActive) return new Response('Link not found or inactive', { status: 404 })
+    const adClick = isAdClick && !dedicatedPaisaX
 
     const userAgent = request.headers.get('user-agent') ?? ''
     const referrer = request.headers.get('referer') ?? ''
@@ -107,8 +114,8 @@ export async function GET(
     // Campaign links: serve the advertiser only when the campaign can pay for this visitor;
     // otherwise fall back to the default offer so the publisher's traffic still earns there.
     // An ad with its own landing page goes there and never bills the link's campaign.
-    const landing = creative && !creative.campaign ? (creative.clickUrl ?? creative.networkUnit?.clickUrl) : null
-    const campaign = creative?.campaign ?? (landing ? null : link.campaign)
+    const landing = adClick && creative && !creative.campaign ? (creative.clickUrl ?? creative.networkUnit?.clickUrl) : null
+    const campaign = dedicatedPaisaX ? null : (creative?.campaign ?? (landing ? null : link.campaign))
     const route = campaign
       ? routeCampaignVisit(campaign, { country, device: visitorDevice(userAgent) })
       : null
@@ -116,61 +123,13 @@ export async function GET(
     // Billed once per visitor per campaign per 24h (cookie) and per link per IP (isValid).
     const billable = Boolean(route?.serve && isValid && request.cookies.get(campaignCookie!)?.value !== '1')
 
-    // Counted once per request and ad, against the placement it was shown in.
-    if (isValid && hasRequest) after(() => logEvent({ requestId, creativeId, type: 'CLICK' }))
-
-    // Runs after the redirect is sent — tracking never delays or blocks it
-    after(() =>
-      Promise.all([
-        prisma.click.create({
-          data: {
-            id: clickId,
-            trackingLinkId: link.id,
-            publisherId: link.publisherId,
-            ip,
-            userAgent,
-            referrer,
-            country,
-            isValid,
-            ...(isAdClick && { adFormat, adCreativeId: creativeId, adUnitId: /^[\w-]{1,40}$/.test(adUnitId) ? adUnitId : null }),
-          },
-        }),
-        ...(isValid
-          ? [
-              prisma.trackingLink.update({
-                where: { id: link.id },
-                data: { clicks: { increment: 1 } },
-              }),
-            ]
-          : []),
-        // No request id: the ad came from a cached older a2p.js.
-        ...(isValid && creative && !hasRequest ? [bumpAdStat(creative.id, adFormat, todayIST(), 'clicks')] : []),
-      ])
-        .then(async () => {
-          if (!campaign || !route) return
-          if (billable) {
-            await billCampaignVisit({
-              campaignId: campaign.id,
-              advertiserId: campaign.advertiserId,
-              cpmRate: campaign.cpmRate,
-              clickId,
-              publisherId: link.publisherId,
-              trackingLinkId: link.id,
-            })
-          } else if (route.serve) {
-            await recordCampaignImpression(campaign.id)
-          } else if (route.exhausted) {
-            await autoPause(route.exhausted, campaign.id, campaign.advertiserId)
-          }
-        })
-        .catch((err) => console.error('[tracking click error]', err))
-    )
-
     // PaisaWin must store `ref` and `click_id` through registration and send
     // both back on the postback (an HttpOnly cookie here is not readable cross-domain)
     let targetUrl: URL
     let landingVariant: 'a' | 'b' | null = null
-    if (route?.serve) {
+    if (dedicatedPaisaX) {
+      targetUrl = paisaxLandingUrl()
+    } else if (route?.serve) {
       targetUrl = new URL(campaign!.destinationUrl)
     } else if (landing) {
       targetUrl = new URL(landing.replaceAll('{click_id}', clickId).replaceAll('{ref}', code))
@@ -199,8 +158,72 @@ export async function GET(
       targetUrl.searchParams.set('click_id', clickId)
     }
 
+    // Store the PaisaX click before the visitor can reach signup. The callback
+    // resolves attribution from this record, never from the submitted publisher alone.
+    const paisax = !route?.serve && isPaisaXLanding(targetUrl)
+    const subId = paisax ? readPaisaXSubId(request.nextUrl.searchParams) : null
+    const trackedClick = {
+      id: clickId,
+      trackingLinkId: link.id,
+      publisherId: link.publisherId,
+      ip,
+      userAgent,
+      referrer,
+      country,
+      isValid,
+      ...(adClick && { adFormat, adCreativeId: creativeId, adUnitId: /^[\w-]{1,40}$/.test(adUnitId) ? adUnitId : null }),
+      ...(paisax && { offerKey: PAISAX_OFFER, subId }),
+    }
+    if (paisax) {
+      await prisma.click.create({ data: trackedClick })
+      targetUrl.searchParams.set('ref', code)
+      targetUrl.searchParams.set('click_id', clickId)
+      targetUrl.searchParams.set('publisher_id', link.publisherId)
+      if (subId) targetUrl.searchParams.set('sub_id', subId)
+      else targetUrl.searchParams.delete('sub_id')
+    }
+
+    // Counted once per request and ad, against the placement it was shown in.
+    if (isValid && adClick && hasRequest) after(() => logEvent({ requestId, creativeId, type: 'CLICK' }))
+
+    // Runs after the redirect is sent — tracking never delays or blocks it
+    after(() =>
+      Promise.all([
+        ...(paisax ? [] : [prisma.click.create({ data: trackedClick })]),
+        ...(isValid
+          ? [
+              prisma.trackingLink.update({
+                where: { id: link.id },
+                data: { clicks: { increment: 1 } },
+              }),
+            ]
+          : []),
+        // No request id: the ad came from a cached older a2p.js.
+        ...(isValid && adClick && creative && !hasRequest ? [bumpAdStat(creative.id, adFormat, todayIST(), 'clicks')] : []),
+      ])
+        .then(async () => {
+          if (!campaign || !route) return
+          if (billable) {
+            await billCampaignVisit({
+              campaignId: campaign.id,
+              advertiserId: campaign.advertiserId,
+              cpmRate: campaign.cpmRate,
+              clickId,
+              publisherId: link.publisherId,
+              trackingLinkId: link.id,
+            })
+          } else if (route.serve) {
+            await recordCampaignImpression(campaign.id)
+          } else if (route.exhausted) {
+            await autoPause(route.exhausted, campaign.id, campaign.advertiserId)
+          }
+        })
+        .catch((err) => console.error('[tracking click error]', err))
+    )
+
     const headers = new Headers()
     headers.set('Location', targetUrl.toString())
+    headers.set('Cache-Control', 'private, no-store')
     headers.append(
       'Set-Cookie',
       `ref_code=${code}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`

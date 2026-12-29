@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { postbackBodySchema, type PostbackBody } from '@/lib/validators'
 import { maskSecret, recordConversionEvent, type ConversionEventInput } from '@/lib/postbackLog'
 import { creditRegistrationInTx, getRegistrationRate } from '@/lib/registrationCredit'
+import { PAISAX_OFFER } from '@/lib/paisaxOffer'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -62,6 +63,10 @@ async function processPostback(p: PostbackBody, meta: Meta): Promise<Outcome> {
     return { ...base, outcome: 'REJECTED', reason: 'Invalid secret', secretMatched: false }
   }
 
+  if (p.uid.startsWith('px_')) {
+    return { ...base, secretMatched: true, outcome: 'REJECTED', reason: 'Use the PaisaX offer postback' }
+  }
+
   if (p.status && p.status.toLowerCase() !== REGISTRATION_PENDING && !SUCCESS_STATUSES.has(p.status.toLowerCase())) {
     return { ...base, secretMatched: true, outcome: 'REJECTED', reason: `registration not successful (status=${p.status})` }
   }
@@ -99,6 +104,9 @@ async function creditPublisher(
 ): Promise<Outcome> {
   const link = await prisma.trackingLink.findUnique({ where: { uniqueCode: p.code } })
   if (!link) return { ...ok, outcome: 'REJECTED', reason: 'link not found' }
+  if (link.offerKey === PAISAX_OFFER) {
+    return { ...ok, outcome: 'REJECTED', reason: 'Use the PaisaX offer postback' }
+  }
 
   const attributed = { ...ok, publisherId: link.publisherId, trackingLinkId: link.id }
 
@@ -109,8 +117,11 @@ async function creditPublisher(
   if (p.click_id) {
     const click = await prisma.click.findUnique({
       where: { id: p.click_id },
-      select: { trackingLinkId: true },
+      select: { trackingLinkId: true, offerKey: true },
     })
+    if (click?.offerKey === PAISAX_OFFER) {
+      return { ...attributed, outcome: 'REJECTED', reason: 'Use the PaisaX offer postback' }
+    }
     if (click && click.trackingLinkId !== link.id) {
       return { ...attributed, outcome: 'REJECTED', reason: 'click_id belongs to a different link' }
     }

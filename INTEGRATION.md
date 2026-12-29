@@ -1,5 +1,11 @@
 # PaisaWin Integration Guide
 
+PaisaX.in uses its dedicated CPL offer dashboard and `POST /api/postback/paisax`.
+Configure the same server-only `PAISAX_POSTBACK_SECRET` on both services and apply
+`prisma/sql/2026-12-29-paisax-offer.up.sql` before rollout. The PaisaX receiver
+accepts only backend-verified signups tied to a recorded PaisaX click. Admins review
+those leads under **PaisaX.in Offer**. Approved leads use the registration wallet ledger.
+
 How PaisaWin (or any partner site) reports successful registrations to Ads2Pub.
 Every attributed registration is tracked against its original link. The publisher
 dashboard shows aggregate registration progress, and individual audit records are

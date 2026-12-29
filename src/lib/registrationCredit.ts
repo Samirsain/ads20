@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { PAISAX_OFFER } from '@/lib/paisaxOffer'
 
 // Registration earnings go straight into the publisher's existing walletBalance the moment a
 // valid registration is accepted (owner decision 2026-12-21). Every balance change writes one
@@ -74,22 +75,31 @@ export async function setRegistrationValidity(opts: {
   valid: boolean
   admin: { adminId: string; email?: string | null }
   reason: string
+  offerKey?: typeof PAISAX_OFFER
 }) {
   return prisma.$transaction(async (tx) => {
     const conv = await tx.conversion.findUnique({
       where: { id: opts.conversionId },
       select: {
         id: true, publisherId: true, amount: true, isValid: true,
-        creditedAt: true, settlementId: true, campaignId: true,
+        creditedAt: true, settlementId: true, campaignId: true, offerKey: true, status: true,
       },
     })
     if (!conv) throw new RegistrationStateError('Registration not found')
     if (conv.campaignId) throw new RegistrationStateError('Campaign earnings are not registrations')
+    if (conv.offerKey !== (opts.offerKey ?? null)) {
+      throw new RegistrationStateError('Open the offer dashboard to review this registration')
+    }
+    const offer = opts.offerKey === PAISAX_OFFER
+    const nextStatus = opts.valid ? 'CREDITED' : 'REJECTED'
 
     // Claim the transition first: only one caller can flip isValid.
     const claimed = await tx.conversion.updateMany({
-      where: { id: conv.id, isValid: !opts.valid },
-      data: { isValid: opts.valid, status: opts.valid ? 'CREDITED' : 'REJECTED' },
+      where: { id: conv.id, ...(offer ? { status: { equals: conv.status, not: nextStatus } } : { isValid: !opts.valid }) },
+      data: {
+        isValid: opts.valid, status: nextStatus,
+        ...(offer && { reviewedAt: new Date(), rejectionReason: opts.valid ? null : opts.reason }),
+      },
     })
     if (claimed.count === 0) {
       throw new RegistrationStateError(opts.valid ? 'Already approved' : 'Already rejected')
@@ -102,7 +112,7 @@ export async function setRegistrationValidity(opts: {
         note: `Registration re-approved by admin: ${opts.reason}`,
       })
       ledgerId = entry.id
-    } else if (conv.creditedAt || conv.settlementId) {
+    } else if ((!offer || conv.status === 'CREDITED') && (conv.creditedAt || conv.settlementId)) {
       const seq = await ledgerSeq(tx, conv.id, 'REGISTRATION_REVERSAL')
       const pub = await tx.publisher.update({
         where: { id: conv.publisherId },

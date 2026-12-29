@@ -29,7 +29,7 @@ export async function getPublisherLinkList(publisherId: string, appUrl: string):
 
   const [links, todayClickAgg, convTotals] = await Promise.all([
     prisma.trackingLink.findMany({
-      where: { publisherId, isDeleted: false },
+      where: { publisherId, isDeleted: false, offerKey: null },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,

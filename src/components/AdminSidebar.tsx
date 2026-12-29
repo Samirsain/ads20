@@ -47,6 +47,7 @@ const navItems = [
   { href: '/admin/impressions', label: 'Impressions', icon: Percent },
   { href: '/admin/leaderboard', label: 'Leaderboard', icon: Trophy },
   { href: '/admin/conversions', label: 'Conversions', icon: Activity },
+  { href: '/admin/offers/paisax', label: 'PaisaX.in Offer', icon: Target },
   { href: '/admin/publisher-earnings', label: 'Pub Earnings', icon: BarChart2 },
   { href: '/admin/registration-wallet', label: 'Registration Wallet', icon: Coins },
   { href: '/admin/earnings', label: 'Traffic Earnings', icon: BarChart3 },

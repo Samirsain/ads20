@@ -61,6 +61,8 @@ model TrackingLink {
   // Set when the publisher promotes an advertiser campaign; null = default partner offer.
   campaignId       String?
   campaign         Campaign?         @relation(fields: [campaignId], references: [id])
+  // One dedicated link per publisher for each partner offer.
+  offerKey         String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @default(now()) @updatedAt
   bannerDailyStats BannerDailyStat[]
@@ -68,6 +70,7 @@ model TrackingLink {
 
   @@index([publisherId, isDeleted, createdAt])
   @@index([campaignId])
+  @@unique([publisherId, offerKey])
 }
 
 model Conversion {
@@ -91,6 +94,10 @@ model Conversion {
   // Set on publisher revenue-share rows from billed campaign visits (externalUserId = cmp_<clickId>).
   // Null = a partner registration (lead). Lead counts filter on campaignId = null.
   campaignId     String?
+  offerKey       String?
+  subId          String?
+  reviewedAt     DateTime?
+  rejectionReason String?
   createdAt      DateTime     @default(now())
 
   @@index([publisherId, createdAt])
@@ -98,6 +105,8 @@ model Conversion {
   @@index([trackingLinkId, createdAt])
   @@index([createdAt])
   @@index([settlementId])
+  @@unique([offerKey, clickId])
+  @@index([offerKey, createdAt])
 }
 
 // Audit trail of every conversion callback received — credited, duplicate or
@@ -117,11 +126,14 @@ model ConversionEvent {
   conversionId   String?
   publisherId    String?
   trackingLinkId String?
+  offerKey       String?
+  subId          String?
   ip             String?
   createdAt      DateTime @default(now())
 
   @@index([createdAt])
   @@index([outcome, createdAt])
+  @@index([offerKey, createdAt])
 }
 
 model PubWithdrawal {
@@ -265,6 +277,8 @@ model Click {
   adFormat       String?
   adUnitId       String?
   adCreativeId   String?
+  offerKey       String?
+  subId          String?
   timestamp      DateTime     @default(now())
 
   @@index([publisherId, timestamp])
@@ -272,6 +286,8 @@ model Click {
   @@index([trackingLinkId, ip, timestamp])
   @@index([trackingLinkId, country])
   @@index([timestamp])
+  @@index([offerKey, timestamp])
+  @@index([offerKey, publisherId, timestamp])
 }
 
 // Authoritative next-day settlement per account and IST calendar date.

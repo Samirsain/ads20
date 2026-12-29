@@ -59,7 +59,7 @@ export async function PATCH(
 
     const existing = await prisma.trackingLink.findUnique({
       where: { id },
-      select: { id: true, publisherId: true, isDeleted: true, campaignId: true },
+      select: { id: true, publisherId: true, isDeleted: true, campaignId: true, offerKey: true },
     })
 
     if (!existing || existing.isDeleted) {
@@ -67,6 +67,9 @@ export async function PATCH(
     }
     if (existing.publisherId !== publisher.publisherId) {
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    }
+    if (existing.offerKey) {
+      return NextResponse.json({ success: false, error: 'Manage your dedicated offer link from the offer dashboard.' }, { status: 409 })
     }
     // Campaign links always go to the campaign's approved destination.
     if (existing.campaignId) delete parsed.data.targetUrl
@@ -127,7 +130,7 @@ export async function DELETE(
     const { id } = await params
     const existing = await prisma.trackingLink.findUnique({
       where: { id },
-      select: { id: true, publisherId: true, isDeleted: true },
+      select: { id: true, publisherId: true, isDeleted: true, offerKey: true },
     })
 
     if (!existing || existing.isDeleted) {
@@ -135,6 +138,9 @@ export async function DELETE(
     }
     if (existing.publisherId !== publisher.publisherId) {
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
+    }
+    if (existing.offerKey) {
+      return NextResponse.json({ success: false, error: 'Your dedicated offer link stays available in the offer dashboard.' }, { status: 409 })
     }
 
     await prisma.trackingLink.update({

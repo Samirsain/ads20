@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
     // Leads only: campaign revenue-share rows (campaignId set) are not registrations.
     const where: Prisma.ConversionWhereInput = {
       campaignId: null,
+      offerKey: null,
       ...(publisherId && { publisherId }),
       ...(linkId && { trackingLinkId: linkId }),
       ...(createdAt && { createdAt }),
@@ -72,8 +73,8 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.conversion.count({ where }),
-      prisma.conversion.count({ where: { campaignId: null } }),
-      prisma.conversion.count({ where: { campaignId: null, createdAt: { gte: startOfDay(today) } } }),
+      prisma.conversion.count({ where: { campaignId: null, offerKey: null } }),
+      prisma.conversion.count({ where: { campaignId: null, offerKey: null, createdAt: { gte: startOfDay(today) } } }),
       prisma.conversion.groupBy({
         by: ['publisherId'],
         where,

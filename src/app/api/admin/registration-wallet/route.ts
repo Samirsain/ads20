@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       }),
       prisma.conversion.groupBy({
         by: ['publisherId', 'isValid'],
-        where: { campaignId: null, ...(range && { createdAt: range }) },
+        where: { campaignId: null, status: { not: 'PENDING' }, ...(range && { createdAt: range }) },
         _count: { _all: true },
       }),
       prisma.ledgerTransaction.groupBy({
