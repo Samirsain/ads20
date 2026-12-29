@@ -1,4 +1,3 @@
-import { nanoid } from 'nanoid'
 import { prisma } from '@/lib/prisma'
 
 export const PAISAX_OFFER = 'paisax'
@@ -53,19 +52,4 @@ export async function setPaisaxTrafficShare(percent: number) {
 export function readPaisaXSubId(params: URLSearchParams) {
   const value = params.get('sub_id') ?? params.get('subid')
   return value && SUB_ID.test(value) ? value : null
-}
-
-export function paisaxTrackingLink(publisherId: string) {
-  const offer = { publisherId, offerKey: PAISAX_OFFER }
-  return prisma.trackingLink.upsert({
-    where: { publisherId_offerKey: offer },
-    update: {},
-    create: {
-      ...offer,
-      name: PAISAX_OFFER_NAME,
-      targetUrl: paisaxLandingUrl().toString(),
-      uniqueCode: nanoid(16),
-    },
-    select: { uniqueCode: true, isActive: true, isDeleted: true },
-  })
 }

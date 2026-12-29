@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { Check, Copy } from 'lucide-react'
 import type { PaisaXOfferCounts, paisaxOfferReport, paisaxOfferReview } from '@/lib/paisaxOfferReport'
 
 type Report = Awaited<ReturnType<typeof paisaxOfferReport>>
 type Review = Awaited<ReturnType<typeof paisaxOfferReview>>
-type Payload = { report: Report; review?: Review; trafficShare?: number; trackingUrl?: string | null }
+type Payload = { report: Report; review?: Review; trafficShare?: number }
 type Period = 'today' | 'week' | 'month'
 
 const number = new Intl.NumberFormat('en-IN')
@@ -49,44 +48,6 @@ function CountsTable({ heading, firstLabel, rows }: {
             ))}
           </tbody>
         </table>
-      </div>
-    </section>
-  )
-}
-
-function TrackingLink({ url }: { url: string | null | undefined }) {
-  const [subId, setSubId] = useState('')
-  const [copyMessage, setCopyMessage] = useState('')
-  const valid = subId === '' || /^[A-Za-z0-9._:-]{1,80}$/.test(subId)
-  const link = url ? `${url}${subId && valid ? `?sub_id=${encodeURIComponent(subId)}` : ''}` : ''
-  if (!url) return <p className="hint" role="status">Your offer tracking link is unavailable.</p>
-
-  return (
-    <section className="card grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:p-5">
-      <div className="min-w-0">
-        <label className="label" htmlFor="paisax-tracking-link">Your PaisaX tracking link</label>
-        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
-          <input id="paisax-tracking-link" className="field min-w-0 flex-1 font-mono" value={link} readOnly onFocus={event => event.currentTarget.select()} />
-          <button type="button" disabled={!valid} className="btn btn-primary shrink-0" onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(link)
-              setCopyMessage('Tracking link copied.')
-            } catch {
-              setCopyMessage('Select the link and copy it from the field.')
-            }
-          }}>
-            {copyMessage === 'Tracking link copied.' ? <Check size={16} /> : <Copy size={16} />}
-            Copy link
-          </button>
-        </div>
-        <p className="hint mt-2" role="status">{copyMessage || 'Share this link to send visitors to PaisaX registration.'}</p>
-      </div>
-      <div>
-        <label className="label" htmlFor="paisax-subid">Sub ID <span className="text-ink-2">(optional)</span></label>
-        <input id="paisax-subid" className="field" maxLength={80} aria-invalid={!valid}
-          value={subId} onChange={event => { setSubId(event.target.value); setCopyMessage('') }}
-          placeholder="e.g. telegram" />
-        {!valid && <p className="hint mt-2">Use letters, digits, dots, colons, dashes or underscores.</p>}
       </div>
     </section>
   )
@@ -140,8 +101,8 @@ function TrafficShare({ endpoint, live, onSaved }: { endpoint: string; live: num
   )
 }
 
-export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolean }) {
-  const [period, setPeriod] = useState<Period>(admin ? 'month' : 'week')
+export default function PaisaXOfferDashboard() {
+  const [period, setPeriod] = useState<Period>('month')
   const [through, setThrough] = useState('')
   const [page, setPage] = useState(1)
   const [publisher, setPublisher] = useState('')
@@ -153,17 +114,14 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
   const [rejectId, setRejectId] = useState('')
   const [reason, setReason] = useState('')
   const [saving, setSaving] = useState(false)
-  const endpoint = admin ? '/api/admin/offers/paisax' : '/api/publisher/offers/paisax'
+  const endpoint = '/api/admin/offers/paisax'
 
   useEffect(() => {
     const controller = new AbortController()
-    const params = new URLSearchParams({ period })
-    if (admin) {
-      params.set('page', String(page))
-      if (through) params.set('through', through)
-      if (publisher) params.set('publisher', publisher)
-      if (status) params.set('status', status)
-    }
+    const params = new URLSearchParams({ period, page: String(page) })
+    if (through) params.set('through', through)
+    if (publisher) params.set('publisher', publisher)
+    if (status) params.set('status', status)
     let timer: ReturnType<typeof setTimeout>
     async function load() {
       try {
@@ -180,7 +138,7 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
     }
     void load()
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [admin, endpoint, page, period, through, publisher, refresh, status])
+  }, [page, period, through, publisher, refresh, status])
 
   async function decide(id: string, action: 'approve' | 'reject') {
     if (saving) return
@@ -209,7 +167,7 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
   const review = data?.review
   const metrics = totals ? [
     ['Total clicks', number.format(totals.clicks)],
-    [admin ? 'Total registrations' : 'Total leads', number.format(totals.leads)],
+    ['Total registrations', number.format(totals.leads)],
     ['Pending', number.format(totals.pending)],
     ['Approved', number.format(totals.approved)],
     ['Rejected', number.format(totals.rejected)],
@@ -230,12 +188,12 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
           <p className="mt-1 text-sm text-ink-2">Registration offer · CPL · Advertiser PaisaX.in</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          {admin && <div>
+          <div>
             <label className="label" htmlFor="paisax-through">Period ending</label>
             <input id="paisax-through" type="date" className="field" value={through || data?.report.range.through || ''} onChange={event => {
               setThrough(event.target.value); setPage(1); setPublisher('')
             }} />
-          </div>}
+          </div>
           <div>
             <label className="label" htmlFor="paisax-period">Report period</label>
             <select id="paisax-period" className="field" value={period} onChange={event => {
@@ -252,7 +210,6 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
 
       {data && (
         <>
-          {!admin && <TrackingLink url={data.trackingUrl} />}
           {data.trafficShare !== undefined && (
             <TrafficShare endpoint={endpoint} live={data.trafficShare} onSaved={() => setRefresh(value => value + 1)} />
           )}
@@ -265,7 +222,7 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
             <p className="hint mt-4">Clicks from {data.report.range.from} through {data.report.range.through} · {data.report.timezone}. Earnings per click uses approved leads.</p>
           </section>
 
-          {admin && review && (
+          {review && (
             <section className="space-y-4" aria-labelledby="paisax-registrations">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <h2 id="paisax-registrations" className="text-lg font-semibold text-ink">Review registrations</h2>
@@ -338,35 +295,31 @@ export default function PaisaXOfferDashboard({ admin = false }: { admin?: boolea
           )}
 
           <CountsTable heading="Activity by click date" firstLabel="Date" rows={data.report.daily.map(row => ({ ...row, key: row.date, label: row.date }))} />
-          {admin && (
-            <>
-              <CountsTable heading="Publisher breakdown" firstLabel="Publisher" rows={data.report.publishers.map(row => ({ ...row, key: row.id, label: row.name }))} />
-              {review && (
-                <section aria-labelledby="paisax-flags">
-                  <h2 id="paisax-flags" className="mb-3 text-lg font-semibold text-ink">Duplicate and invalid callbacks</h2>
-                  <dl className="mb-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
-                    {([['Duplicate', review.duplicate], ['Invalid', review.invalid], ['Attribution mismatch', review.fraud]] as const).map(([label, count]) => (
-                      <div key={label} className="flex items-center gap-2"><dt>{label}</dt><dd className="num font-semibold text-ink">{number.format(count)}</dd></div>
+          <CountsTable heading="Publisher breakdown" firstLabel="Publisher" rows={data.report.publishers.map(row => ({ ...row, key: row.id, label: row.name }))} />
+          {review && (
+            <section aria-labelledby="paisax-flags">
+              <h2 id="paisax-flags" className="mb-3 text-lg font-semibold text-ink">Duplicate and invalid callbacks</h2>
+              <dl className="mb-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
+                {([['Duplicate', review.duplicate], ['Invalid', review.invalid], ['Attribution mismatch', review.fraud]] as const).map(([label, count]) => (
+                  <div key={label} className="flex items-center gap-2"><dt>{label}</dt><dd className="num font-semibold text-ink">{number.format(count)}</dd></div>
+                ))}
+              </dl>
+              <div role="region" aria-label="Callback audit" tabIndex={0} className="card overflow-x-auto">
+                <table className="table min-w-[36rem]">
+                  <thead><tr><th>Outcome</th><th>Reason</th><th>Click ID</th><th>Publisher ID</th></tr></thead>
+                  <tbody>
+                    {review.audit.length === 0 && <tr><td colSpan={4}>No flagged callbacks for this period.</td></tr>}
+                    {review.audit.map(event => (
+                      <tr key={event.id}>
+                        <td>{event.outcome === 'FRAUD' ? 'Attribution mismatch' : event.outcome === 'DUPLICATE' ? 'Duplicate' : 'Invalid'}</td>
+                        <td>{event.reason}</td><td className="font-mono text-xs">{event.clickId || '—'}</td>
+                        <td className="font-mono text-xs">{event.publisherId || '—'}</td>
+                      </tr>
                     ))}
-                  </dl>
-                  <div role="region" aria-label="Callback audit" tabIndex={0} className="card overflow-x-auto">
-                    <table className="table min-w-[36rem]">
-                      <thead><tr><th>Outcome</th><th>Reason</th><th>Click ID</th><th>Publisher ID</th></tr></thead>
-                      <tbody>
-                        {review.audit.length === 0 && <tr><td colSpan={4}>No flagged callbacks for this period.</td></tr>}
-                        {review.audit.map(event => (
-                          <tr key={event.id}>
-                            <td>{event.outcome === 'FRAUD' ? 'Attribution mismatch' : event.outcome === 'DUPLICATE' ? 'Duplicate' : 'Invalid'}</td>
-                            <td>{event.reason}</td><td className="font-mono text-xs">{event.clickId || '—'}</td>
-                            <td className="font-mono text-xs">{event.publisherId || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-              )}
-            </>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
         </>
       )}

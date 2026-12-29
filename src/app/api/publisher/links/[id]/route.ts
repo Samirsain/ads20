@@ -69,7 +69,7 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
     }
     if (existing.offerKey) {
-      return NextResponse.json({ success: false, error: 'Manage your dedicated offer link from the offer dashboard.' }, { status: 409 })
+      return NextResponse.json({ success: false, error: 'This link cannot be changed.' }, { status: 409 })
     }
     // Campaign links always go to the campaign's approved destination.
     if (existing.campaignId) delete parsed.data.targetUrl
@@ -140,7 +140,7 @@ export async function DELETE(
       return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 })
     }
     if (existing.offerKey) {
-      return NextResponse.json({ success: false, error: 'Your dedicated offer link stays available in the offer dashboard.' }, { status: 409 })
+      return NextResponse.json({ success: false, error: 'This link cannot be deleted.' }, { status: 409 })
     }
 
     await prisma.trackingLink.update({
